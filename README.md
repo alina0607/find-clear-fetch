@@ -12,8 +12,8 @@ The project targets the low-cost SO-101 arm: learn and measure in MuJoCo first, 
 - [x] Learned search policy, compared with these baselines on identical scenes
 - [x] Camera-only operation: positions from one picture, failure checks and recovery
 - [x] Driver for the physical SO-101 through LeRobot, tested against a stand-in only
+- [x] Spoken requests, understood by a local language model with a searchable memory
 - [ ] Real arm
-- [ ] Spoken requests
 
 ## Setup
 
@@ -21,7 +21,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv venv --python 3.12
-uv pip install -e ".[perception,learning,video,dev]"
+uv pip install -e ".[perception,learning,assistant,video,dev]"
 .venv/bin/python scripts/fetch_arm_model.py   # SO-101 model, 18 MB
 .venv/bin/pytest
 ```
@@ -197,6 +197,58 @@ acceptance limit that was too loose and a grasp that left too little room for ca
 **Limits.** In simulation the masks come from the renderer, not from RF-DETR, which does not recognise a plain box as
 a mouse. Dropped cups often topple; the agent works around them but does not stand them up. A blocked joint and a lost
 connection are tested with a stand-in for the driver, and `robot/so101.py` has not moved a physical arm yet.
+
+## Talking to it
+
+`assistant/` turns a spoken or typed English sentence into something the arm can do. All models run on the Mac.
+
+| Part | Model |
+|---|---|
+| Listening | Qwen3-ASR 0.6B |
+| Understanding | Qwen3.5 9B, 4 bit |
+| Speaking | Kokoro 82M |
+
+The language model can only choose one of five actions: fetch, search the memory, remember, answer, or ask back. Code
+checks every choice, so an unknown object is refused before the arm moves. The model never controls a motor.
+
+**Memory.** While it looks at the desk, the robot stores what changed: which object lay where, from when until when,
+what it did, and what it was told. That goes into SQLite with full-text search. Before each request it gets the last
+sighting of every object and the facts that share words with the sentence. For anything older the model searches
+itself. Code works out the dates, because the model often got them wrong.
+
+**Does the memory help?** 105 questions about 15 invented two-week histories. The wording differs from the questions
+used during development, and the test ran once.
+
+| Question | No memory | Latest 20 entries in the prompt | Search |
+|---|---|---|---|
+| "Can I have Gizmo?" (a nickname it was told) | 0/15 | 0/15 | 15/15 |
+| The same, after the user corrected it | 0/15 | 1/15 | 14/15 |
+| Where was it last seen? | 0/30 | 7/30 | 23/30 |
+| When was it last seen? | 0/15 | 2/15 | 15/15 |
+| Where was it on Sunday at 11:33? | 0/15 | 5/15 | 12/15 |
+| Something it never saw (should say so) | 15/15 | 15/15 | 8/15 |
+| All | 15/105 | 30/105 | 87/105 |
+
+In the seven misses of the last question type it said "I do not have a passport in my memory" or similar. That is
+right, but the scoring did not know this wording. The table shows the score as it was fixed before the test. The other
+misses are real: asked "Any idea where the banana went?", it often says that it does not know instead of naming the
+last place.
+
+**Understanding requests.** 30 of 34 sentences led to the right action. All 6 impossible requests were declined and
+all 4 unclear ones led to a question. The 4 misses were hints such as "I need to click on something and my touchpad is
+dead", for which it wanted to bring the remote.
+
+**Listening.** 33 of 34 sentences were transcribed exactly, and 32 of 34 with noise as loud as the voice.
+
+```bash
+.venv/bin/python scripts/talk.py            # typed, simulated desk
+.venv/bin/python scripts/talk.py --voice    # microphone and loudspeaker
+.venv/bin/python scripts/evaluate_assistant.py --split test
+.venv/bin/python scripts/evaluate_voice.py
+```
+
+**Limits.** The voice in the listening test is synthetic, which is easier than real people in a real room. The
+histories are invented, and four kinds of object are known. The microphone path has not been tested with a person.
 
 ## Credits
 
