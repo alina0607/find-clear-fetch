@@ -5,7 +5,7 @@
     "failures": {
       "missed goal": 2
     },
-    "median_error_mm": 7.7,
+    "median_error_mm": 6.5,
     "failed_seeds": [
       4,
       35

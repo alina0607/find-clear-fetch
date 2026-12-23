@@ -38,6 +38,7 @@ class Placement:
     x: float
     y: float
     yaw: float = 0.0
+    size: tuple[float, float, float] | None = None  # overrides the usual size of this kind
 
 
 def build_model(placements: dict[str, Placement]) -> mujoco.MjModel:
@@ -59,7 +60,7 @@ def build_model(placements: dict[str, Placement]) -> mujoco.MjModel:
 
     for name, p in placements.items():
         kind = OBJECTS[p.kind]
-        half = np.array(kind.size) / 2
+        half = np.array(p.size or kind.size) / 2
         body = world.add_body(
             name=name, pos=[p.x, p.y, half[2] + 0.001], quat=[np.cos(p.yaw / 2), 0, 0, np.sin(p.yaw / 2)]
         )

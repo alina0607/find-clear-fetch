@@ -1,6 +1,7 @@
 """Joint control, inverse kinematics and the skills we need: grasp, place and move aside."""
 
-from collections.abc import Callable
+import copy
+from collections.abc import Callable, Iterable
 
 import mujoco
 import numpy as np
@@ -15,6 +16,7 @@ GRIPPER_CLOSED = -0.17
 SHOULDER_X = 0.0388
 HOVER = 0.13  # fingertip height that clears a 10 cm cup with an empty hand
 CARRY = 0.17  # fingertip height that lets a carried cup clear another cup
+SAFETY = 0.003  # obstacles are planned around as if they were this much larger
 TILTS = np.radians([0, 10, 20, 30, 40, 50, 60, 70])
 
 
@@ -37,7 +39,12 @@ class Arm:
         self.ctrl = np.array([model.actuator(j).id for j in JOINTS])
         self.grip_ctrl = model.actuator("gripper").id
         self.body = model.body("gripper").id
-        self._scratch = mujoco.MjData(model)
+        # Plan on a copy of the model, so obstacles can be inflated without touching the simulation.
+        self._plan_model = copy.copy(model)
+        self._scratch = mujoco.MjData(self._plan_model)
+        self._table = model.geom("table").id
+        self._obstacle = np.zeros(model.ngeom, bool)
+        self._obstacle[self._table] = True
         hand = {self.body, model.body("camera_mount").id, model.body("moving_jaw_so101_v1").id}
         # 1 = forearm and base, 2 = hand, 0 = everything that is not the arm
         self._part = np.array([0] * model.nbody)
@@ -77,12 +84,13 @@ class Arm:
             goal = lean @ _rotation([0, 0, 1], yaw)
         tool = np.array([tool_x, 0, TIP_Z])
         d = self._scratch
+        d.qpos[:] = self.data.qpos
         for roll in (0.0, 1.5, -1.5):
             d.qpos[self.qadr] = [-heading, -0.3, 0.6, 1.2 - tilt, roll]
             best, stalled = np.inf, 0
             for _ in range(80):
-                mujoco.mj_kinematics(self.model, d)
-                mujoco.mj_comPos(self.model, d)
+                mujoco.mj_kinematics(self._plan_model, d)
+                mujoco.mj_comPos(self._plan_model, d)
                 rot = d.xmat[self.body].reshape(3, 3)
                 tip = d.xpos[self.body] + rot @ tool
                 turn = 0.5 * np.cross(rot, goal, axis=0).sum(axis=1)
@@ -90,7 +98,7 @@ class Arm:
                     turn = turn + 0.3 * goal[:, 2]  # leave the 180 degree saddle point
                 error = np.concatenate([point - tip, 0.15 * turn])
                 if np.linalg.norm(error[:3]) < 5e-4 and np.linalg.norm(turn) < 5e-3:
-                    if self._hits_itself(d):
+                    if self._collides(d):
                         break
                     return d.qpos[self.qadr].copy()
                 size = np.linalg.norm(error)
@@ -99,18 +107,34 @@ class Arm:
                 if stalled > 12:
                     break
                 jacp, jacr = np.zeros((3, self.model.nv)), np.zeros((3, self.model.nv))
-                mujoco.mj_jac(self.model, d, jacp, jacr, tip, self.body)
+                mujoco.mj_jac(self._plan_model, d, jacp, jacr, tip, self.body)
                 jac = np.vstack([jacp[:, self.dadr], 0.15 * jacr[:, self.dadr]])
                 dq = jac.T @ np.linalg.solve(jac @ jac.T + 1e-5 * np.eye(6), error)
                 q = d.qpos[self.qadr] + np.clip(dq, -0.4, 0.4)
                 d.qpos[self.qadr] = np.clip(q, self.limits[:, 0], self.limits[:, 1])
         raise Unreachable(f"point {np.round(point, 3)} yaw {yaw:.2f} tilt {tilt:.2f}")
 
-    def _hits_itself(self, d: mujoco.MjData) -> bool:
-        """Whether the hand, including its camera mount, touches the rest of the arm."""
-        mujoco.mj_collision(self.model, d)
-        parts = self._part[self.model.geom_bodyid[d.contact.geom]] if d.ncon else np.zeros((0, 2))
-        return bool((parts.prod(axis=1) == 2).any())
+    def set_obstacles(self, names: Iterable[str]) -> None:
+        """Round objects the hand has to avoid besides the table. Only list what the robot knows about."""
+        self._obstacle[:] = False
+        self._obstacle[self._table] = True
+        self._plan_model.geom_size[:] = self.model.geom_size
+        for name in names:
+            g = self.model.geom(name).id
+            self._obstacle[g] = True
+            self._plan_model.geom_size[g, :2] += SAFETY
+
+    def _collides(self, d: mujoco.MjData) -> bool:
+        """Whether the hand touches the rest of the arm, or any part of the arm touches an obstacle."""
+        mujoco.mj_collision(self._plan_model, d)
+        if not d.ncon:
+            return False
+        geoms = d.contact.geom
+        parts = self._part[self.model.geom_bodyid[geoms]]
+        blocked = self._obstacle[geoms]
+        hits_itself = parts.prod(axis=1) == 2
+        hits_obstacle = blocked.any(axis=1) & (parts.max(axis=1) > 0) & (d.contact.dist < 0)
+        return bool((hits_itself | hits_obstacle).any())
 
     def least_tilt(self, point, yaw: float, tool_x: float) -> float:
         """Smallest outward lean that makes `point` reachable. The wrist cannot stay vertical when raised."""
@@ -133,8 +157,11 @@ class Arm:
     def move_line(self, start, end, yaw: float, tool_x: float, speed: float = 0.10) -> None:
         """Move the fingertips along a straight line at `speed` m/s, continuing from the current lean."""
         path = self.plan_line(start, end, yaw, tool_x, self.tilt)
-        seconds = np.linalg.norm(np.subtract(end, start)) / speed / len(path)
-        steps = max(1, round(seconds / self.model.opt.timestep))
+        self.follow(path, np.linalg.norm(np.subtract(end, start)) / speed)
+
+    def follow(self, path: list[tuple[np.ndarray, float]], seconds: float) -> None:
+        """Run through planned joint angles at an even pace."""
+        steps = max(1, round(seconds / len(path) / self.model.opt.timestep))
         for q, tilt in path:
             begin = self.data.ctrl[self.ctrl].copy()
             for k in range(1, steps + 1):
@@ -201,8 +228,8 @@ class Arm:
         center = np.asarray(center[:2], float)
         # The fixed jaw stops 6 mm from the object; the moving jaw closes the rest of the way.
         tool_x = FIXED_TIP_X + 0.006 + width / 2
-        yaw, travel = self._best_yaw([*center, height], close_along, tool_x, both_ways)
         self.set_gripper(opening_angle(width + margin))
+        yaw, travel = self._best_yaw([*center, height], close_along, tool_x, both_ways)
         self.hover_over(center, yaw, tool_x)
         self.move_line([*center, HOVER], [*center, height], yaw, tool_x)
         self.set_gripper(GRIPPER_CLOSED, seconds=0.8)
@@ -215,9 +242,11 @@ class Arm:
         tool_x = FIXED_TIP_X + width / 2
         yaw, travel = self._best_yaw([*xy, height], yaw, tool_x)
         self.hover_over(xy, yaw, tool_x, travel)
-        self.move_line([*xy, travel], [*xy, height], yaw, tool_x)
-        self.set_gripper(opening_angle(width + 0.030))
-        self.move_line([*xy, height], [*xy, HOVER], yaw, tool_x)
+        path = self.plan_line([*xy, travel], [*xy, height], yaw, tool_x, self.tilt)
+        seconds = (travel - height) / 0.10
+        self.follow(path, seconds)
+        self.set_gripper(opening_angle(width + 0.016))
+        self.follow(path[::-1], seconds)  # the way in is known to be free
 
     def move_aside(self, center, goal, width: float, height: float, close_along: float | None = None) -> None:
         """Pick up an upright round object and stand it at `goal`.

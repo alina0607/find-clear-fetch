@@ -8,8 +8,8 @@ The project targets the low-cost SO-101 arm: learn and measure in MuJoCo first, 
 
 - [x] Object detection with pretrained RF-DETR segmentation, benchmarked on labelled photos
 - [x] MuJoCo tabletop with the SO-101 arm: grasp, place, and move clutter aside
-- [ ] Rule-based search baseline
-- [ ] Learned search policy, compared with the baseline on identical scenes
+- [x] Search among several cups: simple rules, and planning over possible hiding places
+- [ ] Learned search policy, compared with these baselines on identical scenes
 - [ ] Real arm
 
 ## Setup
@@ -92,7 +92,45 @@ actions is fixed, and nothing is learned yet. Objects are simple boxes and cylin
   picks the smallest lean that reaches.
 - **The wrist camera limits close grasps.** Near the base its mount can hit the shoulder. Every planned pose is
   checked for self-collision, which fixed all five failures of the first version (95/100).
+- **Collision checks use the simulator itself.** Every waypoint is tested against the known cups, enlarged by 3 mm.
+  A target that has not been seen yet is never part of the check.
+- **Look again after every move.** A cup that slipped is searched around again instead of being assumed parked.
 - **Fold, turn, extend.** The arm folds up before turning, so it does not sweep objects off the table.
+
+## Search
+
+Three to five cups of random size stand at random positions, and the target is somewhere the camera cannot recognise
+it (less than half visible, the limit measured above). Which cup should move first?
+
+```bash
+.venv/bin/python scripts/search_demo.py --seed 1008   # writes results/search_demo.mp4
+.venv/bin/python scripts/evaluate_search.py           # 1000 scenes, geometry only
+.venv/bin/python scripts/evaluate_search_arm.py       # 100 scenes with the simulated arm
+```
+
+| Policy | Cups moved until found (1000 scenes, 95% CI) | Right on first try |
+|---|---|---|
+| Nearest to the arm first | 2.99 (2.93-3.05) | 5% |
+| Random | 2.46 (2.39-2.53) | 26% |
+| Largest first | 2.38 (2.30-2.44) | 28% |
+| Closest to the camera first | 1.83 (1.77-1.89) | 45% |
+| **Planning over hiding places** | **1.30 (1.27-1.34)** | **75%** |
+| Lower bound: already knows the answer | 1.01 (1.00-1.02) | 99% |
+
+With the arm, on 100 scenes that were not used during development:
+
+| Policy | Target delivered | Mean time | Scenes with a toppled cup |
+|---|---|---|---|
+| Nearest to the arm first | 97/100 | 59 s | 5 |
+| Closest to the camera first | 98/100 | 42 s | 6 |
+| **Planning over hiding places** | **98/100** | **34 s** | **2** |
+
+The planner samples target poses that fit between the cups, casts rays to the camera to see which of them are
+hidden, and picks the order of cups with the fewest expected moves. After each look it drops the poses that would
+have been visible. It is not learned.
+
+Assumptions that favour the planner: it is given exact cup positions and sizes, and targets really are spread
+evenly over the hidden poses. All remaining failures are targets that the hand cannot reach between the cups.
 
 ## Credits
 

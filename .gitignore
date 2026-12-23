@@ -17,3 +17,5 @@ results/*
 !results/evaluation.json
 !results/occlusion.json
 !results/skills.json
+!results/search.json
+!results/search_arm.json

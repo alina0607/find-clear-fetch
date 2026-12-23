@@ -1,0 +1,52 @@
+{
+  "scenes": 100,
+  "first_seed": 1000,
+  "policies": {
+    "nearest": {
+      "success": 97,
+      "failures": {
+        "unreachable": 3
+      },
+      "failed_seeds": [
+        1002,
+        1023,
+        1062
+      ],
+      "mean_moves_to_find": 2.98,
+      "mean_extra_moves": 0.19,
+      "median_seconds": 59.4,
+      "mean_seconds": 59.2,
+      "scenes_with_toppled_cup": 5
+    },
+    "frontmost": {
+      "success": 98,
+      "failures": {
+        "unreachable": 2
+      },
+      "failed_seeds": [
+        1023,
+        1062
+      ],
+      "mean_moves_to_find": 1.67,
+      "mean_extra_moves": 0.34,
+      "median_seconds": 43.8,
+      "mean_seconds": 42.1,
+      "scenes_with_toppled_cup": 6
+    },
+    "belief": {
+      "success": 98,
+      "failures": {
+        "unreachable": 2
+      },
+      "failed_seeds": [
+        1023,
+        1062
+      ],
+      "mean_moves_to_find": 1.17,
+      "mean_extra_moves": 0.3,
+      "median_seconds": 30.2,
+      "mean_seconds": 34.0,
+      "scenes_with_toppled_cup": 2
+    }
+  }
+}
