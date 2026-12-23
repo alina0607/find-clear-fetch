@@ -1,0 +1,173 @@
+{
+  "scenes": 50,
+  "first_seed": 8000,
+  "faults": {
+    "none": {
+      "with checks": {
+        "delivered": 49,
+        "claimed_but_not_delivered": 0,
+        "recoveries": 8,
+        "mean_seconds": 37.5,
+        "scenes_with_toppled_cup": 6,
+        "failures": {
+          "8033: too many attempts": 1
+        }
+      },
+      "without checks": {
+        "delivered": 48,
+        "claimed_but_not_delivered": 2,
+        "recoveries": 0,
+        "mean_seconds": 34.7,
+        "scenes_with_toppled_cup": 6,
+        "failures": {
+          "8033: Here is the mouse.": 1,
+          "8034: Here is the mouse.": 1
+        }
+      }
+    },
+    "slip": {
+      "with checks": {
+        "delivered": 49,
+        "claimed_but_not_delivered": 0,
+        "recoveries": 58,
+        "mean_seconds": 37.5,
+        "scenes_with_toppled_cup": 39,
+        "failures": {
+          "8011: I moved everything I could and still do not see the mouse": 1
+        }
+      },
+      "without checks": {
+        "delivered": 46,
+        "claimed_but_not_delivered": 3,
+        "recoveries": 0,
+        "mean_seconds": 40.0,
+        "scenes_with_toppled_cup": 40,
+        "failures": {
+          "8011: I moved everything I could and still do not see the mouse": 1,
+          "8029: Here is the mouse.": 1,
+          "8041: Here is the mouse.": 1,
+          "8045: Here is the mouse.": 1
+        }
+      }
+    },
+    "nudge": {
+      "with checks": {
+        "delivered": 50,
+        "claimed_but_not_delivered": 0,
+        "recoveries": 39,
+        "mean_seconds": 32.7,
+        "scenes_with_toppled_cup": 10,
+        "failures": {}
+      },
+      "without checks": {
+        "delivered": 48,
+        "claimed_but_not_delivered": 2,
+        "recoveries": 0,
+        "mean_seconds": 36.0,
+        "scenes_with_toppled_cup": 9,
+        "failures": {
+          "8025: Here is the mouse.": 1,
+          "8047: Here is the mouse.": 1
+        }
+      }
+    },
+    "camera": {
+      "with checks": {
+        "delivered": 49,
+        "claimed_but_not_delivered": 0,
+        "recoveries": 156,
+        "mean_seconds": 38.8,
+        "scenes_with_toppled_cup": 6,
+        "failures": {
+          "8033: too many attempts": 1
+        }
+      },
+      "without checks": {
+        "delivered": 31,
+        "claimed_but_not_delivered": 1,
+        "recoveries": 0,
+        "mean_seconds": 46.9,
+        "scenes_with_toppled_cup": 13,
+        "failures": {
+          "8004: I moved everything I could and still do not see the mouse": 1,
+          "8007: I moved everything I could and still do not see the mouse": 1,
+          "8008: I moved everything I could and still do not see the mouse": 1,
+          "8011: I moved everything I could and still do not see the mouse": 1,
+          "8013: I moved everything I could and still do not see the mouse": 1,
+          "8016: Here is the mouse.": 1,
+          "8018: I moved everything I could and still do not see the mouse": 1,
+          "8020: I moved everything I could and still do not see the mouse": 1,
+          "8023: too many attempts": 1,
+          "8024: I moved everything I could and still do not see the mouse": 1,
+          "8027: I moved everything I could and still do not see the mouse": 1,
+          "8030: I moved everything I could and still do not see the mouse": 1,
+          "8031: I moved everything I could and still do not see the mouse": 1,
+          "8033: I moved everything I could and still do not see the mouse": 1,
+          "8034: I moved everything I could and still do not see the mouse": 1,
+          "8036: I moved everything I could and still do not see the mouse": 1,
+          "8039: too many attempts": 1,
+          "8046: I moved everything I could and still do not see the mouse": 1,
+          "8049: I moved everything I could and still do not see the mouse": 1
+        }
+      }
+    },
+    "all": {
+      "with checks": {
+        "delivered": 49,
+        "claimed_but_not_delivered": 0,
+        "recoveries": 259,
+        "mean_seconds": 48.0,
+        "scenes_with_toppled_cup": 27,
+        "failures": {
+          "8033: too many attempts": 1
+        }
+      },
+      "without checks": {
+        "delivered": 13,
+        "claimed_but_not_delivered": 14,
+        "recoveries": 0,
+        "mean_seconds": 38.7,
+        "scenes_with_toppled_cup": 26,
+        "failures": {
+          "8001: I moved everything I could and still do not see the mouse": 1,
+          "8003: I moved everything I could and still do not see the mouse": 1,
+          "8004: I moved everything I could and still do not see the mouse": 1,
+          "8006: I moved everything I could and still do not see the mouse": 1,
+          "8007: I moved everything I could and still do not see the mouse": 1,
+          "8009: I moved everything I could and still do not see the mouse": 1,
+          "8010: I moved everything I could and still do not see the mouse": 1,
+          "8011: I moved everything I could and still do not see the mouse": 1,
+          "8014: I moved everything I could and still do not see the mouse": 1,
+          "8015: I moved everything I could and still do not see the mouse": 1,
+          "8017: Here is the mouse.": 1,
+          "8018: Here is the mouse.": 1,
+          "8020: I moved everything I could and still do not see the mouse": 1,
+          "8021: Here is the mouse.": 1,
+          "8022: I moved everything I could and still do not see the mouse": 1,
+          "8023: I moved everything I could and still do not see the mouse": 1,
+          "8024: I moved everything I could and still do not see the mouse": 1,
+          "8025: I moved everything I could and still do not see the mouse": 1,
+          "8026: Here is the mouse.": 1,
+          "8027: Here is the mouse.": 1,
+          "8031: Here is the mouse.": 1,
+          "8032: Here is the mouse.": 1,
+          "8033: Here is the mouse.": 1,
+          "8034: I moved everything I could and still do not see the mouse": 1,
+          "8035: I moved everything I could and still do not see the mouse": 1,
+          "8036: I moved everything I could and still do not see the mouse": 1,
+          "8037: I moved everything I could and still do not see the mouse": 1,
+          "8038: Here is the mouse.": 1,
+          "8040: I moved everything I could and still do not see the mouse": 1,
+          "8041: I moved everything I could and still do not see the mouse": 1,
+          "8042: I moved everything I could and still do not see the mouse": 1,
+          "8043: Here is the mouse.": 1,
+          "8044: Here is the mouse.": 1,
+          "8045: Here is the mouse.": 1,
+          "8047: Here is the mouse.": 1,
+          "8048: Here is the mouse.": 1,
+          "8049: I moved everything I could and still do not see the mouse": 1
+        }
+      }
+    }
+  }
+}

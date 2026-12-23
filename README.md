@@ -10,7 +10,10 @@ The project targets the low-cost SO-101 arm: learn and measure in MuJoCo first, 
 - [x] MuJoCo tabletop with the SO-101 arm: grasp, place, and move clutter aside
 - [x] Search among several cups: simple rules, and planning over possible hiding places
 - [x] Learned search policy, compared with these baselines on identical scenes
+- [x] Camera-only operation: positions from one picture, failure checks and recovery
+- [x] Driver for the physical SO-101 through LeRobot, tested against a stand-in only
 - [ ] Real arm
+- [ ] Spoken requests
 
 ## Setup
 
@@ -81,8 +84,8 @@ puts it down on the free side of the table.
 | Move cup aside | 98/100 | upright, within 2 cm of the goal |
 | Full clear-and-fetch | 100/100 | target within 4 cm of the drop point |
 
-**These numbers describe the motion only.** Object poses come from the simulator, not from the camera, the order of
-actions is fixed, and nothing is learned yet. Objects are simple boxes and cylinders, so real grasps will be harder.
+**These numbers describe the motion only.** Object poses come from the simulator, not from the camera, and the order
+of actions is fixed. Objects are simple boxes and cylinders, so real grasps will be harder.
 
 ### Design notes
 
@@ -146,6 +149,54 @@ With the simulated arm, on 100 further fully hidden scenes and exact cup positio
 - Whether the target is found is decided by the simulator, not yet by the detector.
 - Shadows help a little: without them the network's first try is right in 86% of scenes instead of 90%.
 - Training was stopped after 10 of 14 epochs. The weights are from epoch 7, the best on validation scenes.
+
+## Sensing and recovery
+
+In the sections above the arm is told where objects are. The agent in `agent.py` is not. It gets pictures with object
+masks and the angle of its own gripper, and it checks after every step whether that step worked.
+
+| What goes wrong | How it notices | What it does |
+|---|---|---|
+| Old or empty picture | time stamp stands still, or known objects vanish | looks again |
+| Jaws close on nothing | they close further than any object allows | looks again, grasps slightly beside it |
+| Object slips on the way | the same signal while carrying | looks where it went, picks it up there |
+| Something was moved | every step starts from a fresh picture | plans again |
+| Cup fell over | its outline does not fit a standing cup | avoids it |
+| Joint blocked, connection lost | it trails its goal, or the driver raises an error | holds still and reports |
+
+**Positions from one colour camera.** The table is flat and the camera's place is known, so an outline fixes the
+position. Distance to the truth on 200 tables, with ragged masks and a slightly misplaced camera:
+
+| Object | Median | 90% within |
+|---|---|---|
+| Mouse | 5 mm | 11 mm |
+| Cup in view | 5 mm | 10 mm |
+| Cup partly covered | 6 mm | 17 mm |
+
+**Same tables, same faults, with and without the checks.** 50 fully hidden scenes per row. "False claim" means the
+agent says it delivered the target but did not.
+
+| Injected fault | With checks | False claims | Without checks | False claims |
+|---|---|---|---|---|
+| None | 49/50 | 0 | 48/50 | 2 |
+| Grip fails once | 49/50 | 0 | 46/50 | 3 |
+| Object nudged by 5 cm | 50/50 | 0 | 48/50 | 2 |
+| Three bad pictures in a row | 49/50 | 0 | 31/50 | 1 |
+| All of them | 49/50 | 0 | 13/50 | 14 |
+
+The version without checks still looks at the table after every move; it only never verifies a grasp, a picture or the
+delivery. These are final numbers on seeds that were not used before. Two earlier rounds on other seeds exposed an
+acceptance limit that was too loose and a grasp that left too little room for camera error, and both were fixed.
+
+```bash
+.venv/bin/python scripts/evaluate_localisation.py
+.venv/bin/python scripts/evaluate_recovery.py
+.venv/bin/python scripts/recovery_demo.py --seed 8001
+```
+
+**Limits.** In simulation the masks come from the renderer, not from RF-DETR, which does not recognise a plain box as
+a mouse. Dropped cups often topple; the agent works around them but does not stand them up. A blocked joint and a lost
+connection are tested with a stand-in for the driver, and `robot/so101.py` has not moved a physical arm yet.
 
 ## Credits
 
