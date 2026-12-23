@@ -9,7 +9,7 @@ The project targets the low-cost SO-101 arm: learn and measure in MuJoCo first, 
 - [x] Object detection with pretrained RF-DETR segmentation, benchmarked on labelled photos
 - [x] MuJoCo tabletop with the SO-101 arm: grasp, place, and move clutter aside
 - [x] Search among several cups: simple rules, and planning over possible hiding places
-- [ ] Learned search policy, compared with these baselines on identical scenes
+- [x] Learned search policy, compared with these baselines on identical scenes
 - [ ] Real arm
 
 ## Setup
@@ -18,7 +18,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv venv --python 3.12
-uv pip install -e ".[perception,video,dev]"
+uv pip install -e ".[perception,learning,video,dev]"
 .venv/bin/python scripts/fetch_arm_model.py   # SO-101 model, 18 MB
 .venv/bin/pytest
 ```
@@ -99,38 +99,53 @@ actions is fixed, and nothing is learned yet. Objects are simple boxes and cylin
 
 ## Search
 
-Three to five cups of random size stand at random positions, and the target is somewhere the camera cannot recognise
-it (less than half visible, the limit measured above). Which cup should move first?
+Three to five cups of random size stand at random positions, and the target is hidden behind them. Which cup should
+move first? The target counts as found once half of it shows, the limit measured above.
+
+- **Rule:** the cup closest to the camera first, the best of four simple rules.
+- **Geometric planner:** samples target poses and cup measurements, casts rays to the camera, discards what
+  disagrees with each look, and picks the order with the fewest expected moves. It is told how large the
+  measurement error is.
+- **Neural network:** a U-Net with 1.6 M weights that sees one 160x96 camera picture and roughly where the cups are,
+  not their size. It was trained on 84,000 rendered pictures with random colours, light and camera shake.
+
+Cups moved until found, on 500 fully hidden scenes that were not used for training or development (95% intervals in
+`results/search.json`):
+
+| Error in the measured cup positions | Rule | Planner | Network | Knows the answer |
+|---|---|---|---|---|
+| 0 mm | 1.85 | 1.12 | 1.10 | 1.01 |
+| 10 mm | 1.83 | 1.27 | **1.10** | 1.01 |
+| 20 mm | 1.85 | 1.49 | **1.10** | 1.01 |
+| 30 mm | 1.89 | 1.67 | **1.11** | 1.01 |
+
+With exact measurements the network only ties with the planner. Its advantage is that it hardly needs them: it reads
+the geometry from the picture. When up to 5% of the target may peek out, the network is ahead at every error level
+(1.13 against 1.30 at 0 mm).
+
+With the simulated arm, on 100 further fully hidden scenes and exact cup positions:
+
+| Policy | Delivered | Mean time | Scenes with a toppled cup |
+|---|---|---|---|
+| Rule | 100/100 | 46 s | 12 |
+| Planner | 100/100 | 33 s | 5 |
+| Network | 100/100 | 33 s | 4 |
 
 ```bash
-.venv/bin/python scripts/search_demo.py --seed 1008   # writes results/search_demo.mp4
-.venv/bin/python scripts/evaluate_search.py           # 1000 scenes, geometry only
-.venv/bin/python scripts/evaluate_search_arm.py       # 100 scenes with the simulated arm
+.venv/bin/python scripts/make_training_data.py        # 4 GB in data/search
+.venv/bin/python scripts/train_search.py
+.venv/bin/python scripts/evaluate_search.py --first-seed 3000 --learned
+.venv/bin/python scripts/evaluate_search_arm.py --strict
+.venv/bin/python scripts/search_demo.py --seed 4000 --strict
 ```
 
-| Policy | Cups moved until found (1000 scenes, 95% CI) | Right on first try |
-|---|---|---|
-| Nearest to the arm first | 2.99 (2.93-3.05) | 5% |
-| Random | 2.46 (2.39-2.53) | 26% |
-| Largest first | 2.38 (2.30-2.44) | 28% |
-| Closest to the camera first | 1.83 (1.77-1.89) | 45% |
-| **Planning over hiding places** | **1.30 (1.27-1.34)** | **75%** |
-| Lower bound: already knows the answer | 1.01 (1.00-1.02) | 99% |
+### What these numbers do not show
 
-With the arm, on 100 scenes that were not used during development:
-
-| Policy | Target delivered | Mean time | Scenes with a toppled cup |
-|---|---|---|---|
-| Nearest to the arm first | 97/100 | 59 s | 5 |
-| Closest to the camera first | 98/100 | 42 s | 6 |
-| **Planning over hiding places** | **98/100** | **34 s** | **2** |
-
-The planner samples target poses that fit between the cups, casts rays to the camera to see which of them are
-hidden, and picks the order of cups with the fewest expected moves. After each look it drops the poses that would
-have been visible. It is not learned.
-
-Assumptions that favour the planner: it is given exact cup positions and sizes, and targets really are spread
-evenly over the hidden poses. All remaining failures are targets that the hand cannot reach between the cups.
+- Everything is simulated, and the test pictures come from the same renderer as the training pictures.
+- The position error reaches the search policies only; the arm still grasps with exact positions.
+- Whether the target is found is decided by the simulator, not yet by the detector.
+- Shadows help a little: without them the network's first try is right in 86% of scenes instead of 90%.
+- Training was stopped after 10 of 14 epochs. The weights are from epoch 7, the best on validation scenes.
 
 ## Credits
 

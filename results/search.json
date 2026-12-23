@@ -1,98 +1,530 @@
 {
-  "scenes": 1000,
-  "mean_cups": 4.034,
-  "policies": {
-    "random": {
-      "mean_moves": 2.461,
-      "ci95": [
-        2.39,
-        2.53
-      ],
-      "found_on_first_move": 0.259,
-      "mean_moves_by_cups": {
-        "3": 2.05,
-        "4": 2.46,
-        "5": 2.83
+  "scenes": 500,
+  "first_seed": 3000,
+  "suites": {
+    "almost hidden": {
+      "0": {
+        "random": {
+          "mean_moves": 2.598,
+          "ci95": [
+            2.49,
+            2.71
+          ],
+          "first_try": 0.232
+        },
+        "nearest": {
+          "mean_moves": 3.102,
+          "ci95": [
+            3.01,
+            3.19
+          ],
+          "first_try": 0.048
+        },
+        "largest": {
+          "mean_moves": 2.15,
+          "ci95": [
+            2.05,
+            2.25
+          ],
+          "first_try": 0.358
+        },
+        "frontmost": {
+          "mean_moves": 1.866,
+          "ci95": [
+            1.79,
+            1.95
+          ],
+          "first_try": 0.434
+        },
+        "belief": {
+          "mean_moves": 1.3,
+          "ci95": [
+            1.24,
+            1.36
+          ],
+          "first_try": 0.782
+        },
+        "learned": {
+          "mean_moves": 1.126,
+          "ci95": [
+            1.09,
+            1.17
+          ],
+          "first_try": 0.91
+        },
+        "knows the answer": {
+          "mean_moves": 1.03,
+          "ci95": [
+            1.02,
+            1.05
+          ],
+          "first_try": 0.97
+        },
+        "learned_saves_vs_belief": {
+          "mean": 0.174,
+          "ci95": [
+            0.12,
+            0.23
+          ]
+        }
+      },
+      "10": {
+        "random": {
+          "mean_moves": 2.598,
+          "ci95": [
+            2.49,
+            2.71
+          ],
+          "first_try": 0.232
+        },
+        "nearest": {
+          "mean_moves": 3.106,
+          "ci95": [
+            3.01,
+            3.2
+          ],
+          "first_try": 0.048
+        },
+        "largest": {
+          "mean_moves": 2.334,
+          "ci95": [
+            2.23,
+            2.45
+          ],
+          "first_try": 0.314
+        },
+        "frontmost": {
+          "mean_moves": 1.836,
+          "ci95": [
+            1.75,
+            1.92
+          ],
+          "first_try": 0.454
+        },
+        "belief": {
+          "mean_moves": 1.436,
+          "ci95": [
+            1.37,
+            1.5
+          ],
+          "first_try": 0.7
+        },
+        "learned": {
+          "mean_moves": 1.128,
+          "ci95": [
+            1.09,
+            1.17
+          ],
+          "first_try": 0.908
+        },
+        "knows the answer": {
+          "mean_moves": 1.03,
+          "ci95": [
+            1.02,
+            1.05
+          ],
+          "first_try": 0.97
+        },
+        "learned_saves_vs_belief": {
+          "mean": 0.308,
+          "ci95": [
+            0.25,
+            0.37
+          ]
+        }
+      },
+      "20": {
+        "random": {
+          "mean_moves": 2.598,
+          "ci95": [
+            2.49,
+            2.71
+          ],
+          "first_try": 0.232
+        },
+        "nearest": {
+          "mean_moves": 3.068,
+          "ci95": [
+            2.97,
+            3.16
+          ],
+          "first_try": 0.07
+        },
+        "largest": {
+          "mean_moves": 2.412,
+          "ci95": [
+            2.31,
+            2.53
+          ],
+          "first_try": 0.292
+        },
+        "frontmost": {
+          "mean_moves": 1.86,
+          "ci95": [
+            1.78,
+            1.94
+          ],
+          "first_try": 0.446
+        },
+        "belief": {
+          "mean_moves": 1.582,
+          "ci95": [
+            1.51,
+            1.66
+          ],
+          "first_try": 0.62
+        },
+        "learned": {
+          "mean_moves": 1.132,
+          "ci95": [
+            1.09,
+            1.17
+          ],
+          "first_try": 0.904
+        },
+        "knows the answer": {
+          "mean_moves": 1.03,
+          "ci95": [
+            1.02,
+            1.05
+          ],
+          "first_try": 0.97
+        },
+        "learned_saves_vs_belief": {
+          "mean": 0.45,
+          "ci95": [
+            0.37,
+            0.53
+          ]
+        }
+      },
+      "30": {
+        "random": {
+          "mean_moves": 2.598,
+          "ci95": [
+            2.49,
+            2.71
+          ],
+          "first_try": 0.232
+        },
+        "nearest": {
+          "mean_moves": 3.046,
+          "ci95": [
+            2.95,
+            3.14
+          ],
+          "first_try": 0.086
+        },
+        "largest": {
+          "mean_moves": 2.438,
+          "ci95": [
+            2.33,
+            2.55
+          ],
+          "first_try": 0.298
+        },
+        "frontmost": {
+          "mean_moves": 1.904,
+          "ci95": [
+            1.82,
+            1.99
+          ],
+          "first_try": 0.426
+        },
+        "belief": {
+          "mean_moves": 1.734,
+          "ci95": [
+            1.66,
+            1.81
+          ],
+          "first_try": 0.538
+        },
+        "learned": {
+          "mean_moves": 1.148,
+          "ci95": [
+            1.1,
+            1.19
+          ],
+          "first_try": 0.894
+        },
+        "knows the answer": {
+          "mean_moves": 1.03,
+          "ci95": [
+            1.02,
+            1.05
+          ],
+          "first_try": 0.97
+        },
+        "learned_saves_vs_belief": {
+          "mean": 0.586,
+          "ci95": [
+            0.5,
+            0.67
+          ]
+        }
       }
     },
-    "nearest": {
-      "mean_moves": 2.987,
-      "ci95": [
-        2.93,
-        3.05
-      ],
-      "found_on_first_move": 0.05,
-      "mean_moves_by_cups": {
-        "3": 2.42,
-        "4": 3.08,
-        "5": 3.42
-      }
-    },
-    "frontmost": {
-      "mean_moves": 1.831,
-      "ci95": [
-        1.77,
-        1.89
-      ],
-      "found_on_first_move": 0.447,
-      "mean_moves_by_cups": {
-        "3": 1.51,
-        "4": 1.8,
-        "5": 2.14
-      }
-    },
-    "largest": {
-      "mean_moves": 2.375,
-      "ci95": [
-        2.3,
-        2.44
-      ],
-      "found_on_first_move": 0.282,
-      "mean_moves_by_cups": {
-        "3": 1.98,
-        "4": 2.4,
-        "5": 2.71
-      }
-    },
-    "belief": {
-      "mean_moves": 1.302,
-      "ci95": [
-        1.27,
-        1.34
-      ],
-      "found_on_first_move": 0.751,
-      "mean_moves_by_cups": {
-        "3": 1.28,
-        "4": 1.29,
-        "5": 1.33
-      }
-    },
-    "knows the answer": {
-      "mean_moves": 1.011,
-      "ci95": [
-        1.0,
-        1.02
-      ],
-      "found_on_first_move": 0.989,
-      "mean_moves_by_cups": {
-        "3": 1.0,
-        "4": 1.02,
-        "5": 1.02
+    "fully hidden": {
+      "0": {
+        "random": {
+          "mean_moves": 2.528,
+          "ci95": [
+            2.42,
+            2.64
+          ],
+          "first_try": 0.258
+        },
+        "nearest": {
+          "mean_moves": 3.062,
+          "ci95": [
+            2.98,
+            3.15
+          ],
+          "first_try": 0.048
+        },
+        "largest": {
+          "mean_moves": 1.914,
+          "ci95": [
+            1.83,
+            2.0
+          ],
+          "first_try": 0.44
+        },
+        "frontmost": {
+          "mean_moves": 1.852,
+          "ci95": [
+            1.77,
+            1.94
+          ],
+          "first_try": 0.444
+        },
+        "belief": {
+          "mean_moves": 1.12,
+          "ci95": [
+            1.09,
+            1.15
+          ],
+          "first_try": 0.894
+        },
+        "learned": {
+          "mean_moves": 1.102,
+          "ci95": [
+            1.07,
+            1.13
+          ],
+          "first_try": 0.91
+        },
+        "knows the answer": {
+          "mean_moves": 1.014,
+          "ci95": [
+            1.0,
+            1.03
+          ],
+          "first_try": 0.986
+        },
+        "learned_saves_vs_belief": {
+          "mean": 0.018,
+          "ci95": [
+            -0.01,
+            0.05
+          ]
+        }
+      },
+      "10": {
+        "random": {
+          "mean_moves": 2.528,
+          "ci95": [
+            2.42,
+            2.64
+          ],
+          "first_try": 0.258
+        },
+        "nearest": {
+          "mean_moves": 3.082,
+          "ci95": [
+            3.0,
+            3.17
+          ],
+          "first_try": 0.05
+        },
+        "largest": {
+          "mean_moves": 2.134,
+          "ci95": [
+            2.03,
+            2.24
+          ],
+          "first_try": 0.39
+        },
+        "frontmost": {
+          "mean_moves": 1.832,
+          "ci95": [
+            1.75,
+            1.91
+          ],
+          "first_try": 0.456
+        },
+        "belief": {
+          "mean_moves": 1.272,
+          "ci95": [
+            1.22,
+            1.33
+          ],
+          "first_try": 0.79
+        },
+        "learned": {
+          "mean_moves": 1.098,
+          "ci95": [
+            1.07,
+            1.13
+          ],
+          "first_try": 0.914
+        },
+        "knows the answer": {
+          "mean_moves": 1.014,
+          "ci95": [
+            1.0,
+            1.03
+          ],
+          "first_try": 0.986
+        },
+        "learned_saves_vs_belief": {
+          "mean": 0.174,
+          "ci95": [
+            0.12,
+            0.23
+          ]
+        }
+      },
+      "20": {
+        "random": {
+          "mean_moves": 2.528,
+          "ci95": [
+            2.42,
+            2.64
+          ],
+          "first_try": 0.258
+        },
+        "nearest": {
+          "mean_moves": 3.032,
+          "ci95": [
+            2.94,
+            3.12
+          ],
+          "first_try": 0.076
+        },
+        "largest": {
+          "mean_moves": 2.232,
+          "ci95": [
+            2.13,
+            2.34
+          ],
+          "first_try": 0.344
+        },
+        "frontmost": {
+          "mean_moves": 1.85,
+          "ci95": [
+            1.77,
+            1.93
+          ],
+          "first_try": 0.456
+        },
+        "belief": {
+          "mean_moves": 1.494,
+          "ci95": [
+            1.42,
+            1.57
+          ],
+          "first_try": 0.666
+        },
+        "learned": {
+          "mean_moves": 1.098,
+          "ci95": [
+            1.07,
+            1.13
+          ],
+          "first_try": 0.916
+        },
+        "knows the answer": {
+          "mean_moves": 1.014,
+          "ci95": [
+            1.0,
+            1.03
+          ],
+          "first_try": 0.986
+        },
+        "learned_saves_vs_belief": {
+          "mean": 0.396,
+          "ci95": [
+            0.33,
+            0.46
+          ]
+        }
+      },
+      "30": {
+        "random": {
+          "mean_moves": 2.528,
+          "ci95": [
+            2.42,
+            2.64
+          ],
+          "first_try": 0.258
+        },
+        "nearest": {
+          "mean_moves": 3.012,
+          "ci95": [
+            2.92,
+            3.11
+          ],
+          "first_try": 0.088
+        },
+        "largest": {
+          "mean_moves": 2.29,
+          "ci95": [
+            2.19,
+            2.4
+          ],
+          "first_try": 0.33
+        },
+        "frontmost": {
+          "mean_moves": 1.894,
+          "ci95": [
+            1.81,
+            1.98
+          ],
+          "first_try": 0.442
+        },
+        "belief": {
+          "mean_moves": 1.668,
+          "ci95": [
+            1.59,
+            1.75
+          ],
+          "first_try": 0.56
+        },
+        "learned": {
+          "mean_moves": 1.114,
+          "ci95": [
+            1.08,
+            1.15
+          ],
+          "first_try": 0.904
+        },
+        "knows the answer": {
+          "mean_moves": 1.014,
+          "ci95": [
+            1.0,
+            1.03
+          ],
+          "first_try": 0.986
+        },
+        "learned_saves_vs_belief": {
+          "mean": 0.554,
+          "ci95": [
+            0.48,
+            0.63
+          ]
+        }
       }
     }
-  },
-  "belief_saves_vs_nearest": {
-    "mean": 1.685,
-    "ci95": [
-      1.61,
-      1.76
-    ]
-  },
-  "belief_saves_vs_frontmost": {
-    "mean": 0.529,
-    "ci95": [
-      0.47,
-      0.59
-    ]
   }
 }

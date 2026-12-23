@@ -1,6 +1,6 @@
 """Search policies on the simulated arm, all on the same random tables.
 
-Seeds start at 1000 because seeds below that were used while developing the arm skills.
+Seeds start at 4000 because lower ones were used during development.
 
 Usage: python scripts/evaluate_search_arm.py --scenes 100
 """
@@ -15,17 +15,19 @@ import numpy as np
 
 from find_clear_fetch.sim.search_task import run_search
 
-POLICIES = ("nearest", "frontmost", "belief")
-FIRST_SEED = 1000
+POLICIES = ("frontmost", "belief", "learned")
+FIRST_SEED = 4000
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenes", type=int, default=100)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--strict", action="store_true", help="nothing of the target shows at the start")
     args = parser.parse_args()
 
-    jobs = [(seed, p) for seed in range(FIRST_SEED, FIRST_SEED + args.scenes) for p in POLICIES]
+    seeds = range(FIRST_SEED, FIRST_SEED + args.scenes)
+    jobs = [(seed, p, None, args.strict) for seed in seeds for p in POLICIES]
     with ProcessPoolExecutor(args.workers) as pool:
         results = list(pool.map(run_search, *zip(*jobs, strict=True)))
 

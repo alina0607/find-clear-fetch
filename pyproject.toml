@@ -12,6 +12,7 @@ dependencies = ["mujoco>=4.2", "numpy", "pillow"]
 
 [project.optional-dependencies]
 perception = ["rfdetr>=1.13", "supervision", "torch"]
+learning = ["torch"]
 video = ["imageio", "imageio-ffmpeg"]
 dev = ["pytest", "ruff"]
 

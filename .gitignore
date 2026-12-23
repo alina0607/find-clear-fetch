@@ -19,3 +19,5 @@ results/*
 !results/skills.json
 !results/search.json
 !results/search_arm.json
+!results/training.json
+!results/shadow_cue.json

@@ -10,14 +10,13 @@ from dataclasses import dataclass, field, replace
 import mujoco
 import numpy as np
 
-from find_clear_fetch.search.clutter import FOUND_AT, random_clutter
-from find_clear_fetch.search.policies import POLICIES
+from find_clear_fetch.search.clutter import FOUND_AT, PARKING, random_clutter
+from find_clear_fetch.search.policies import POLICIES, View
 
 from .arm import Arm, Unreachable, tangent
-from .scene import OBJECTS, Placement, build_model, visible_fraction
+from .scene import CAMERA, OBJECTS, Placement, build_model, visible_fraction
 from .trials import LIFTED, UPRIGHT, grasp_height
 
-PARKING = [(0.04, 0.29), (0.04, 0.16), (-0.05, 0.225), (0.04, -0.29), (0.04, -0.16), (-0.05, -0.225)]
 DELIVERY = (0.13, -0.28)
 JAW_MARGINS = (0.030, 0.016)  # extra opening: generous first, then tight
 MAX_ACTIONS = 12
@@ -39,8 +38,15 @@ class SearchResult:
 
 
 class SearchTask:
-    def __init__(self, seed: int, policy: str, target: str = "mouse", make_recorder: Callable | None = None):
-        self.clutter = random_clutter(seed)
+    def __init__(
+        self,
+        seed: int,
+        policy: str,
+        target: str = "mouse",
+        make_recorder: Callable | None = None,
+        strict: bool = False,
+    ):
+        self.clutter = random_clutter(seed, strict)
         self.target = target
         t = self.clutter.target
         placements = {"target": Placement(target, t.x, t.y, t.yaw)}
@@ -50,18 +56,31 @@ class SearchTask:
         self.data = mujoco.MjData(self.model)
         recorder = make_recorder(self) if make_recorder else None
         self.arm = Arm(self.model, self.data, recorder)
-        self.make_policy = lambda cups: POLICIES[policy](cups, seed)
-        self.policy = self.make_policy(self.clutter.cups)
+        self.policy_name = policy
         self.present = tuple(range(len(self.clutter.cups)))  # cups still in the search area
         self.cups = list(self.clutter.cups)  # where the robot believes they are
         self.actions = 0
         self.result = SearchResult(seed, policy)
+        self.policy = self.make_policy(self.clutter.cups)
 
     def cup_xy(self, i: int) -> np.ndarray:
         return self.data.body(f"cup{i}").xpos[:2].copy()
 
-    def can_see_target(self) -> bool:
-        return visible_fraction(self.model, self.data, "target") >= FOUND_AT
+    def make_policy(self, cups):
+        if self.policy_name == "learned":
+            from find_clear_fetch.learning.policy import Learned  # keeps PyTorch optional
+
+            return Learned(cups)
+        return POLICIES[self.policy_name](cups, self.result.seed)
+
+    def look(self) -> View:
+        visible = visible_fraction(self.model, self.data, "target")
+        image = None
+        if getattr(self.policy, "needs_image", False):
+            with mujoco.Renderer(self.model, 96, 160) as renderer:
+                renderer.update_scene(self.data, CAMERA)
+                image = renderer.render().copy()
+        return View(self.present, visible, image)
 
     def grasp(self, xy, directions, width: float, height: float, skip: int | None = None) -> None:
         """Grasp with the first of `directions` (preferred first) that keeps the hand clear of the cups."""
@@ -74,6 +93,9 @@ class SearchTask:
                     continue
         raise Unreachable(f"no free grasp at {np.round(xy, 3)}")
 
+    def is_lifted(self) -> bool:
+        return bool(self.data.body("target").xpos[2] - OBJECTS[self.target].size[2] / 2 > LIFTED)
+
     def is_upright(self, i: int) -> bool:
         return bool(self.data.body(f"cup{i}").xmat[8] > UPRIGHT)
 
@@ -81,6 +103,16 @@ class SearchTask:
         taken = [self.cup_xy(i) for i in range(len(self.clutter.cups))]
         free = [s for s in PARKING if all(np.linalg.norm(s - t) > 0.085 for t in taken)]
         return sorted(free, key=lambda s: np.linalg.norm(s - near))
+
+    def grasp_along(self, xy, across: float, width: float, height: float) -> None:
+        """Grasp a long object at its middle or, if the hand does not fit there, 2 cm towards either end."""
+        lengthwise = np.array([np.sin(across), -np.cos(across)])
+        for offset in (0.0, 0.02, -0.02):
+            try:
+                return self.grasp(xy + offset * lengthwise, (across, across + np.pi), width, height)
+            except Unreachable:
+                continue
+        raise Unreachable(f"no free grasp along the object at {np.round(xy, 3)}")
 
     def move_cup(self, i: int) -> None:
         """Park cup `i`, then look where it really ended up."""
@@ -130,15 +162,19 @@ class SearchTask:
 
     def fetch_target(self) -> None:
         width, height = OBJECTS[self.target].size[1], grasp_height(self.target)
-        body = self.data.body("target")
+        body, tries = self.data.body("target"), 0
         while True:
             xy, across = body.xpos[:2].copy(), np.arctan2(body.xmat[3], body.xmat[0]) + np.pi / 2
             try:
-                self.grasp(xy, (across, across + np.pi), width, height)
-                break
+                self.grasp_along(xy, across, width, height)
             except Unreachable:
                 self.clear_neighbour(xy)
-        if body.xpos[2] - OBJECTS[self.target].size[2] / 2 < LIFTED:
+                continue
+            tries += 1
+            if self.is_lifted() or tries == 3:
+                break
+            self.arm.rest()  # let go, look again and retry
+        if not self.is_lifted():
             self.result.note = "not lifted"
             return
         self.arm.place(DELIVERY, tangent(DELIVERY), width, height + 0.004)
@@ -150,8 +186,8 @@ class SearchTask:
         r = self.result
         self.arm.step(0.3)
         try:
-            while not (seen := self.can_see_target()) and self.present:
-                cup = self.policy.choose(self.present)
+            while not (seen := (view := self.look()).visible >= FOUND_AT) and self.present:
+                cup = self.policy.choose(view)
                 try:
                     self.move_cup(cup)
                     r.moves += 1
@@ -170,5 +206,7 @@ class SearchTask:
         return r
 
 
-def run_search(seed: int, policy: str = "belief", make_recorder: Callable | None = None) -> SearchResult:
-    return SearchTask(seed, policy, make_recorder=make_recorder).run()
+def run_search(
+    seed: int, policy: str = "belief", make_recorder: Callable | None = None, strict: bool = False
+) -> SearchResult:
+    return SearchTask(seed, policy, make_recorder=make_recorder, strict=strict).run()

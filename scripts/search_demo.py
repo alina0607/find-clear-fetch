@@ -1,6 +1,9 @@
-"""Two policies on the same table, side by side, with a top view of where the target could still be.
+"""Two policies on the same table, side by side, with what each one is thinking.
 
-Usage: python scripts/search_demo.py --seed 1000 --left frontmost --right belief
+The inset is the picture from the robot's own camera. For the learned policy, the glow shows where the network
+expects the target and the numbers are its estimates that moving a cup uncovers it.
+
+Usage: python scripts/search_demo.py --seed 1000 --left frontmost --right learned
 """
 
 import argparse
@@ -11,46 +14,51 @@ import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from find_clear_fetch.search.policies import Belief
-from find_clear_fetch.sim.scene import DEMO_CAMERA
+from find_clear_fetch.learning.policy import camera_model
+from find_clear_fetch.learning.render import IMAGE_SIZE, project
+from find_clear_fetch.sim.scene import CAMERA, DEMO_CAMERA
 from find_clear_fetch.sim.search_task import SearchTask
 
 FPS, SPEEDUP, WIDTH, HEIGHT = 25, 4, 640, 480
+INSET = (272, 163)
 TITLES = {
     "nearest": "Rule: nearest cup first",
     "frontmost": "Rule: cup closest to the camera first",
     "largest": "Rule: largest cup first",
-    "belief": "Reasoning about hiding places",
+    "belief": "Geometric planner",
+    "learned": "Neural network, from the picture",
 }
-MAP, SCALE, MAP_X, MAP_Y = (190, 150), 500, 0.05, 0.19
 
 
-def draw_map(image: Image.Image, task: SearchTask, belief: Belief, found: bool) -> None:
-    """Top view: orange dots are places the target could still be, circles are cups."""
-    left, top = WIDTH - MAP[0] - 12, HEIGHT - MAP[1] - 12
-    draw = ImageDraw.Draw(image, "RGBA")
-    draw.rectangle([left, top, left + MAP[0], top + MAP[1]], fill=(20, 24, 32, 215))
+def draw_inset(image: Image.Image, task: SearchTask, camera_image: np.ndarray, small) -> None:
+    inset = Image.fromarray(camera_image).resize(INSET)
+    policy = task.policy
+    thinking = hasattr(policy, "reveal") and not task.result.found
+    if thinking:
+        heat = np.sqrt(policy.where / policy.where.max())
+        glow = Image.fromarray((heat * 200).astype(np.uint8)).resize(INSET, Image.BICUBIC)
+        inset.paste(Image.new("RGB", INSET, (255, 150, 0)), mask=glow)
+    draw = ImageDraw.Draw(inset)
+    if thinking:
+        scale = INSET[0] / IMAGE_SIZE[1]
+        for i in task.present:
+            cup = task.cups[i]
+            u, v = project([cup.x, cup.y, cup.height + 0.02], camera_model()) * scale
+            text = f"{policy.reveal[i]:.0%}"
+            draw.text(
+                (u, v), text, fill="white", font=small, anchor="ms", stroke_width=2, stroke_fill="black"
+            )
+    draw.rectangle([0, 0, INSET[0] - 1, INSET[1] - 1], outline="white")
+    image.paste(inset, (WIDTH - INSET[0] - 10, HEIGHT - INSET[1] - 10))
 
-    def at(x, y):
-        return left + (y + MAP_Y) * SCALE, top + (x - MAP_X) * SCALE
 
-    if not found:
-        for x, y, _ in belief.hiding_places(task.present)[:700]:
-            u, v = at(x, y)
-            draw.ellipse([u - 1.5, v - 1.5, u + 1.5, v + 1.5], fill=(255, 170, 60, 150))
-    for i in task.present:
-        (u, v), r = at(*task.cup_xy(i)), task.clutter.cups[i].radius * SCALE
-        if left < u - r and u + r < left + MAP[0] and top < v - r and v + r < top + MAP[1]:
-            draw.ellipse([u - r, v - r, u + r, v + r], outline=(235, 110, 95, 255), width=2)
-
-
-def record(seed: int, policy: str) -> tuple[list[np.ndarray], object]:
+def record(seed: int, policy: str, strict: bool) -> tuple[list[np.ndarray], object]:
     frames: list[np.ndarray] = []
-    font, small = ImageFont.load_default(22), ImageFont.load_default(17)
+    font, small = ImageFont.load_default(22), ImageFont.load_default(16)
 
     def make_recorder(task: SearchTask):
         renderer = mujoco.Renderer(task.model, HEIGHT, WIDTH)
-        belief = Belief(task.clutter.cups, seed)
+        robot_eye = mujoco.Renderer(task.model, 288, 480)
         every, count = round(SPEEDUP / FPS / task.model.opt.timestep), 0
 
         def on_step() -> None:
@@ -60,7 +68,8 @@ def record(seed: int, policy: str) -> tuple[list[np.ndarray], object]:
                 return
             renderer.update_scene(task.data, DEMO_CAMERA)
             image = Image.fromarray(renderer.render())
-            draw_map(image, task, belief, task.result.found)
+            robot_eye.update_scene(task.data, CAMERA)
+            draw_inset(image, task, robot_eye.render(), small)
             draw = ImageDraw.Draw(image)
             status = "found" if task.result.found else "searching"
             draw.text((14, 10), TITLES[policy], fill="white", font=font)
@@ -70,7 +79,7 @@ def record(seed: int, policy: str) -> tuple[list[np.ndarray], object]:
 
         return on_step
 
-    result = SearchTask(seed, policy, make_recorder=make_recorder).run()
+    result = SearchTask(seed, policy, make_recorder=make_recorder, strict=strict).run()
     return frames, result
 
 
@@ -78,11 +87,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=1000)
     parser.add_argument("--left", choices=TITLES, default="frontmost")
-    parser.add_argument("--right", choices=TITLES, default="belief")
+    parser.add_argument("--right", choices=TITLES, default="learned")
+    parser.add_argument("--strict", action="store_true", help="nothing of the target shows at the start")
     parser.add_argument("--out", type=Path, default=Path("results/search_demo.mp4"))
     args = parser.parse_args()
 
-    (a, left), (b, right) = record(args.seed, args.left), record(args.seed, args.right)
+    a, left = record(args.seed, args.left, args.strict)
+    b, right = record(args.seed, args.right, args.strict)
     length = max(len(a), len(b)) + FPS
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with imageio.get_writer(args.out, fps=FPS, quality=8) as video:

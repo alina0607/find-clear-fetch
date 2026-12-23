@@ -2,9 +2,9 @@ import mujoco
 import numpy as np
 import pytest
 
-from find_clear_fetch.search.clutter import FOUND_AT, Clutter, is_found, random_clutter
+from find_clear_fetch.search.clutter import FOUND_AT, HIDDEN_AT, Clutter, random_clutter, visible_share
 from find_clear_fetch.search.geometry import Cup, Pose, Visibility, overlaps_cup, poses_to_array
-from find_clear_fetch.search.policies import POLICIES, Belief, fewest_moves, moves_until_found
+from find_clear_fetch.search.policies import POLICIES, Belief, View, fewest_moves, moves_until_found
 from find_clear_fetch.sim.scene import ARM_XML
 
 needs_arm = pytest.mark.skipif(not ARM_XML.exists(), reason="run scripts/fetch_arm_model.py first")
@@ -29,23 +29,33 @@ def test_overlap_respects_rotation():
 def test_scenes_start_hidden_and_every_policy_finishes(seed):
     clutter = random_clutter(seed)
     n = len(clutter.cups)
-    assert not is_found(clutter, np.ones(n, bool))
+    assert visible_share(clutter, np.ones(n, bool)) < HIDDEN_AT
     for make in POLICIES.values():
         moves = moves_until_found(clutter, make(clutter.cups, seed))
         assert fewest_moves(clutter) <= moves <= n
 
 
-def test_belief_predicts_its_own_performance():
-    """Moves on targets drawn independently of the belief must match what the plan expects."""
+@pytest.mark.parametrize("seed", range(5))
+def test_strict_scenes_show_nothing(seed):
+    clutter = random_clutter(seed, strict=True)
+    assert visible_share(clutter, np.ones(len(clutter.cups), bool)) == 0
+
+
+@pytest.mark.parametrize("sigma", [0.0, 0.02])
+def test_belief_predicts_its_own_performance(sigma):
+    """Moves for targets and cups drawn from an independent belief must match what the plan expects."""
     expected, actual = [], []
-    for seed in range(30):
+    for seed in range(40):
         cups = random_clutter(seed).cups
-        everything = tuple(range(len(cups)))
-        belief = Belief(cups, seed)
-        expected.append(belief.plan(everything)[0] / belief.hidden(everything).mean())
-        targets = Belief(cups, seed + 500).hiding_places(everything)[:20]
-        actual += [moves_until_found(Clutter(cups, Pose(*t)), belief) for t in targets]
-    assert np.mean(actual) == pytest.approx(np.mean(expected), abs=0.1)
+        view = View(tuple(range(len(cups))), 0.0)
+        belief, other = Belief(cups, seed, sigma), Belief(cups, seed + 500, sigma)
+        belief.choose(view)
+        expected.append(belief.expected_moves)
+        other.observe(view)
+        for k in np.flatnonzero(other.alive)[:10]:
+            world = Clutter([Cup(*c) for c in other.guesses[k]], Pose(*other.poses[k]))
+            actual.append(moves_until_found(world, Belief(cups, seed, sigma, samples=4000)))
+    assert np.mean(actual) == pytest.approx(np.mean(expected), abs=0.12)
 
 
 @needs_arm
@@ -69,3 +79,23 @@ def test_search_with_the_arm():
     result = run_search(1000)
     assert result.ok, result.note
     assert result.toppled == 0
+
+
+@needs_arm
+def test_learned_policy_beats_the_best_rule():
+    pytest.importorskip("torch")
+    from find_clear_fetch.learning.policy import WEIGHTS, Learned
+    from find_clear_fetch.learning.render import TableRenderer
+
+    if not WEIGHTS.exists():
+        pytest.skip("run scripts/train_search.py first")
+    renderer, learned, rule = TableRenderer(), [], []
+    for seed in range(5000, 5040):
+        clutter = random_clutter(seed, strict=True)
+
+        def picture(present, clutter=clutter):
+            return renderer.render([clutter.cups[i] for i in present], clutter.target)
+
+        learned.append(moves_until_found(clutter, Learned(clutter.cups), picture))
+        rule.append(moves_until_found(clutter, POLICIES["frontmost"](clutter.cups)))
+    assert np.mean(learned) < np.mean(rule) - 0.3
