@@ -13,7 +13,8 @@ FIXED_TIP_X, TIP_Z = -0.008, -0.102
 GRIPPER_CLOSED = -0.17
 
 SHOULDER_X = 0.0388
-HOVER = 0.13  # fingertip height that clears a cup while travelling
+HOVER = 0.13  # fingertip height that clears a 10 cm cup with an empty hand
+CARRY = 0.17  # fingertip height that lets a carried cup clear another cup
 TILTS = np.radians([0, 10, 20, 30, 40, 50, 60, 70])
 
 
@@ -29,6 +30,7 @@ class Arm:
         on_step: Callable[[], None] | None = None,
     ):
         self.model, self.data, self.on_step = model, data, on_step
+        self.tilt = 0.0  # current outward lean of the fingers
         self.qadr = np.array([model.joint(j).qposadr[0] for j in JOINTS])
         self.dadr = np.array([model.joint(j).dofadr[0] for j in JOINTS])
         self.limits = np.array([model.joint(j).range for j in JOINTS])
@@ -36,6 +38,12 @@ class Arm:
         self.grip_ctrl = model.actuator("gripper").id
         self.body = model.body("gripper").id
         self._scratch = mujoco.MjData(model)
+        hand = {self.body, model.body("camera_mount").id, model.body("moving_jaw_so101_v1").id}
+        # 1 = forearm and base, 2 = hand, 0 = everything that is not the arm
+        self._part = np.array([0] * model.nbody)
+        for i in range(model.nbody):
+            if model.body(model.body_rootid[i]).name == "base":
+                self._part[i] = 2 if i in hand else 1
         self.reset()
 
     def reset(self) -> None:
@@ -82,6 +90,8 @@ class Arm:
                     turn = turn + 0.3 * goal[:, 2]  # leave the 180 degree saddle point
                 error = np.concatenate([point - tip, 0.15 * turn])
                 if np.linalg.norm(error[:3]) < 5e-4 and np.linalg.norm(turn) < 5e-3:
+                    if self._hits_itself(d):
+                        break
                     return d.qpos[self.qadr].copy()
                 size = np.linalg.norm(error)
                 stalled = 0 if size < 0.98 * best else stalled + 1
@@ -95,6 +105,12 @@ class Arm:
                 q = d.qpos[self.qadr] + np.clip(dq, -0.4, 0.4)
                 d.qpos[self.qadr] = np.clip(q, self.limits[:, 0], self.limits[:, 1])
         raise Unreachable(f"point {np.round(point, 3)} yaw {yaw:.2f} tilt {tilt:.2f}")
+
+    def _hits_itself(self, d: mujoco.MjData) -> bool:
+        """Whether the hand, including its camera mount, touches the rest of the arm."""
+        mujoco.mj_collision(self.model, d)
+        parts = self._part[self.model.geom_bodyid[d.contact.geom]] if d.ncon else np.zeros((0, 2))
+        return bool((parts.prod(axis=1) == 2).any())
 
     def least_tilt(self, point, yaw: float, tool_x: float) -> float:
         """Smallest outward lean that makes `point` reachable. The wrist cannot stay vertical when raised."""
@@ -115,28 +131,41 @@ class Arm:
             self.step(self.model.opt.timestep)
 
     def move_line(self, start, end, yaw: float, tool_x: float, speed: float = 0.10) -> None:
-        """Move the fingertips along a straight line at `speed` m/s."""
-        for q, seconds in self.plan_line(start, end, yaw, tool_x, speed):
+        """Move the fingertips along a straight line at `speed` m/s, continuing from the current lean."""
+        path = self.plan_line(start, end, yaw, tool_x, self.tilt)
+        seconds = np.linalg.norm(np.subtract(end, start)) / speed / len(path)
+        steps = max(1, round(seconds / self.model.opt.timestep))
+        for q, tilt in path:
             begin = self.data.ctrl[self.ctrl].copy()
-            steps = max(1, round(seconds / self.model.opt.timestep))
             for k in range(1, steps + 1):
                 self.data.ctrl[self.ctrl] = begin + (q - begin) * k / steps
                 self.step(self.model.opt.timestep)
+            self.tilt = tilt
 
-    def plan_line(self, start, end, yaw, tool_x, speed=0.10) -> list[tuple[np.ndarray, float]]:
+    def plan_line(self, start, end, yaw: float, tool_x: float, tilt: float) -> list[tuple[np.ndarray, float]]:
+        """Joint angles and lean every centimetre. It drifts towards the least lean the end needs."""
         start, end = np.asarray(start, float), np.asarray(end, float)
-        length = np.linalg.norm(end - start)
-        n = max(1, int(np.ceil(length / 0.01)))
-        tilts = np.linspace(self.least_tilt(start, yaw, tool_x), self.least_tilt(end, yaw, tool_x), n + 1)
-        return [
-            (self.solve(start + (end - start) * k / n, yaw, tool_x, tilts[k]), length / speed / n)
-            for k in range(1, n + 1)
-        ]
+        n = max(1, int(np.ceil(np.linalg.norm(end - start) / 0.01)))
+        final, path = self.least_tilt(end, yaw, tool_x), []
+        for k in range(1, n + 1):
+            wanted = tilt + (final - tilt) / (n - k + 1)
+            for offset in np.radians([0, 5, -5, 10, -10]):
+                try:
+                    q = self.solve(start + (end - start) * k / n, yaw, tool_x, max(0.0, wanted + offset))
+                except Unreachable:
+                    continue
+                tilt = max(0.0, wanted + offset)
+                path.append((q, tilt))
+                break
+            else:
+                raise Unreachable(f"line from {np.round(start, 3)} to {np.round(end, 3)} yaw {yaw:.2f}")
+        return path
 
-    def hover_over(self, xy, yaw: float, tool_x: float) -> None:
+    def hover_over(self, xy, yaw: float, tool_x: float, height: float = HOVER) -> None:
         """Fold up, turn towards `xy`, then reach out above it, so nothing on the table is swept away."""
-        point = [*xy, HOVER]
-        goal = self.solve(point, yaw, tool_x, self.least_tilt(point, yaw, tool_x))
+        point = [*xy, height]
+        self.tilt = self.least_tilt(point, yaw, tool_x)
+        goal = self.solve(point, yaw, tool_x, self.tilt)
         folded = self.data.ctrl[self.ctrl].copy()
         folded[1:4] = REST[1:4]
         self.move_joints(folded)
@@ -156,54 +185,79 @@ class Arm:
 
     # --- skills ----------------------------------------------------------------------------------
 
-    def grasp(self, center, close_along: float, width: float, height: float) -> None:
-        """Close on an object of `width` along `close_along` (radians), then lift it to HOVER."""
+    def grasp(
+        self,
+        center,
+        close_along: float,
+        width: float,
+        height: float,
+        margin: float = 0.030,
+        both_ways: bool = True,
+    ) -> None:
+        """Close on an object of `width` along `close_along` (radians), then lift it clear.
+
+        `margin` is the extra jaw opening. `both_ways` allows the hand to be turned round by 180 degrees.
+        """
         center = np.asarray(center[:2], float)
         # The fixed jaw stops 6 mm from the object; the moving jaw closes the rest of the way.
         tool_x = FIXED_TIP_X + 0.006 + width / 2
-        yaw = self._best_yaw([*center, height], close_along, tool_x)
-        self.set_gripper(opening_angle(width + 0.030))
+        yaw, travel = self._best_yaw([*center, height], close_along, tool_x, both_ways)
+        self.set_gripper(opening_angle(width + margin))
         self.hover_over(center, yaw, tool_x)
         self.move_line([*center, HOVER], [*center, height], yaw, tool_x)
         self.set_gripper(GRIPPER_CLOSED, seconds=0.8)
         self.step(0.2)
-        self.move_line([*center, height], [*center, HOVER], yaw, tool_x)
+        self.move_line([*center, height], [*center, travel], yaw, tool_x)
 
     def place(self, xy, yaw: float, width: float, height: float) -> None:
         """Carry the held object to `xy`, lower the fingertips to `height` and let go."""
         xy = np.asarray(xy[:2], float)
         tool_x = FIXED_TIP_X + width / 2
-        yaw = self._best_yaw([*xy, height], yaw, tool_x)
-        self.hover_over(xy, yaw, tool_x)
-        self.move_line([*xy, HOVER], [*xy, height], yaw, tool_x)
+        yaw, travel = self._best_yaw([*xy, height], yaw, tool_x)
+        self.hover_over(xy, yaw, tool_x, travel)
+        self.move_line([*xy, travel], [*xy, height], yaw, tool_x)
         self.set_gripper(opening_angle(width + 0.030))
         self.move_line([*xy, height], [*xy, HOVER], yaw, tool_x)
 
-    def move_aside(self, center, goal, width: float, height: float) -> None:
+    def move_aside(self, center, goal, width: float, height: float, close_along: float | None = None) -> None:
         """Pick up an upright round object and stand it at `goal`.
 
-        Pushing is not an option for cups: the SO-101 fingers widen towards the palm, so a vertical finger
-        meets the rim first and tips the cup over.
+        `close_along` fixes the grasp direction when neighbours restrict it. Pushing is not an option for
+        cups: the SO-101 fingers widen towards the palm, so a vertical finger meets the rim first and tips
+        the cup over.
         """
-        center, goal = np.asarray(center[:2], float), np.asarray(goal[:2], float)
-        self.grasp(center, _tangent(center), width, height)
-        self.place(goal, _tangent(goal), width, height)
+        if close_along is None:
+            self.grasp(center, tangent(center), width, height)
+        else:
+            self.grasp(center, close_along, width, height, margin=0.016, both_ways=False)
+        self.place(goal, tangent(goal), width, height)
 
-    def _best_yaw(self, point, yaw: float, tool_x: float) -> float:
-        """The jaws may face either way round; pick the reachable one with the smaller wrist roll."""
+    def _best_yaw(self, point, yaw: float, tool_x: float, both_ways: bool = True) -> tuple[float, float]:
+        """Hand orientation and travel height: the highest travel first, then the smallest wrist roll.
+
+        Close to the base the arm cannot reach CARRY height, so it falls back to HOVER there.
+        """
         options = []
-        for candidate in (yaw, yaw + np.pi):
-            try:
-                q = self.solve(point, candidate, tool_x, self.least_tilt(point, candidate, tool_x))
-                options.append((abs(q[4]), candidate))
-            except Unreachable:
-                continue
+        xy = point[:2]
+        for candidate in (yaw, yaw + np.pi) if both_ways else (yaw,):
+            for travel in (CARRY, HOVER):
+                try:
+                    lean = self.least_tilt([*xy, HOVER], candidate, tool_x)
+                    q, lean = self.plan_line([*xy, HOVER], point, candidate, tool_x, lean)[-1]
+                    self.plan_line(point, [*xy, travel], candidate, tool_x, lean)
+                    lean = self.least_tilt([*xy, travel], candidate, tool_x)
+                    self.plan_line([*xy, travel], point, candidate, tool_x, lean)
+                except Unreachable:
+                    continue
+                options.append((-travel, abs(q[4]), candidate))
+                break
         if not options:
             raise Unreachable(f"no wrist roll reaches {np.round(point, 3)}")
-        return min(options)[1]
+        travel, _, best = min(options)
+        return best, -travel
 
 
-def _tangent(xy) -> float:
+def tangent(xy) -> float:
     """Direction across the arm's reach; closing the jaws this way needs the least wrist roll."""
     return float(np.arctan2(xy[1], xy[0] - SHOULDER_X) + np.pi / 2)
 

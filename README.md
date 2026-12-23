@@ -79,9 +79,7 @@ puts it down on the free side of the table.
 | Grasp mouse | 100/100 | held 1 s after lifting |
 | Grasp remote | 100/100 | held 1 s after lifting |
 | Move cup aside | 98/100 | upright, within 2 cm of the goal |
-| Full clear-and-fetch | 95/100 | target within 4 cm of the drop point |
-
-The five full-sequence failures are all targets that were not lifted.
+| Full clear-and-fetch | 100/100 | target within 4 cm of the drop point |
 
 **These numbers describe the motion only.** Object poses come from the simulator, not from the camera, the order of
 actions is fixed, and nothing is learned yet. Objects are simple boxes and cylinders, so real grasps will be harder.
@@ -92,6 +90,8 @@ actions is fixed, and nothing is learned yet. Objects are simple boxes and cylin
   first and tips the cup over (0/40 successful pushes). The cup tilts while it is carried, so it has to be empty.
 - **The fingers lean outwards when raised.** The wrist cannot stay vertical at travel height, so the planner
   picks the smallest lean that reaches.
+- **The wrist camera limits close grasps.** Near the base its mount can hit the shoulder. Every planned pose is
+  checked for self-collision, which fixed all five failures of the first version (95/100).
 - **Fold, turn, extend.** The arm folds up before turning, so it does not sweep objects off the table.
 
 ## Credits

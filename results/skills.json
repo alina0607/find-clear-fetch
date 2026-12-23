@@ -5,7 +5,7 @@
     "failures": {
       "missed goal": 2
     },
-    "median_error_mm": 6.4,
+    "median_error_mm": 7.7,
     "failed_seeds": [
       4,
       35
@@ -27,18 +27,10 @@
   },
   "full fetch": {
     "trials": 100,
-    "success": 95,
-    "failures": {
-      "not lifted": 5
-    },
+    "success": 100,
+    "failures": {},
     "median_error_mm": null,
-    "failed_seeds": [
-      11,
-      12,
-      29,
-      65,
-      94
-    ],
+    "failed_seeds": [],
     "median_visible_before": 0.0,
     "median_visible_after": 0.999
   }
