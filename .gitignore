@@ -16,3 +16,4 @@ photos/
 results/*
 !results/evaluation.json
 !results/occlusion.json
+!results/skills.json

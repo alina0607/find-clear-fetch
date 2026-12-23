@@ -1,0 +1,45 @@
+{
+  "move cup": {
+    "trials": 100,
+    "success": 98,
+    "failures": {
+      "missed goal": 2
+    },
+    "median_error_mm": 6.4,
+    "failed_seeds": [
+      4,
+      35
+    ]
+  },
+  "grasp mouse": {
+    "trials": 100,
+    "success": 100,
+    "failures": {},
+    "median_error_mm": null,
+    "failed_seeds": []
+  },
+  "grasp remote": {
+    "trials": 100,
+    "success": 100,
+    "failures": {},
+    "median_error_mm": null,
+    "failed_seeds": []
+  },
+  "full fetch": {
+    "trials": 100,
+    "success": 95,
+    "failures": {
+      "not lifted": 5
+    },
+    "median_error_mm": null,
+    "failed_seeds": [
+      11,
+      12,
+      29,
+      65,
+      94
+    ],
+    "median_visible_before": 0.0,
+    "median_visible_after": 0.999
+  }
+}

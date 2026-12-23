@@ -1,13 +1,13 @@
 # Find It, Clear It, Fetch It
 
-A robot arm that looks for an object hidden in clutter, decides what to push aside, and brings the object back.
+A robot arm that looks for an object hidden in clutter, decides what to move aside, and brings the object back.
 
 The project targets the low-cost SO-101 arm: learn and measure in MuJoCo first, then transfer to the real arm.
 
 ## Status
 
 - [x] Object detection with pretrained RF-DETR segmentation, benchmarked on labelled photos
-- [ ] MuJoCo tabletop with the SO-101 arm
+- [x] MuJoCo tabletop with the SO-101 arm: grasp, place, and move clutter aside
 - [ ] Rule-based search baseline
 - [ ] Learned search policy, compared with the baseline on identical scenes
 - [ ] Real arm
@@ -19,6 +19,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 ```bash
 uv venv --python 3.12
 uv pip install -e ".[perception,video,dev]"
+.venv/bin/python scripts/fetch_arm_model.py   # SO-101 model, 18 MB
 .venv/bin/pytest
 ```
 
@@ -62,3 +63,38 @@ Reproduce:
 .venv/bin/python scripts/evaluate_detection.py
 .venv/bin/python scripts/evaluate_occlusion.py
 ```
+
+## Simulation
+
+A target sits behind a cup, out of sight of the table camera. The arm moves the cup away, picks up the target and
+puts it down on the free side of the table.
+
+```bash
+.venv/bin/python scripts/sim_demo.py --seed 0        # writes results/sim_demo.mp4
+.venv/bin/python scripts/evaluate_skills.py          # 100 random scenes per row
+```
+
+| Task | Success | Criterion |
+|---|---|---|
+| Grasp mouse | 100/100 | held 1 s after lifting |
+| Grasp remote | 100/100 | held 1 s after lifting |
+| Move cup aside | 98/100 | upright, within 2 cm of the goal |
+| Full clear-and-fetch | 95/100 | target within 4 cm of the drop point |
+
+The five full-sequence failures are all targets that were not lifted.
+
+**These numbers describe the motion only.** Object poses come from the simulator, not from the camera, the order of
+actions is fixed, and nothing is learned yet. Objects are simple boxes and cylinders, so real grasps will be harder.
+
+### Design notes
+
+- **Cups are lifted, not pushed.** The SO-101 fingers widen towards the palm, so a vertical finger meets the rim
+  first and tips the cup over (0/40 successful pushes). The cup tilts while it is carried, so it has to be empty.
+- **The fingers lean outwards when raised.** The wrist cannot stay vertical at travel height, so the planner
+  picks the smallest lean that reaches.
+- **Fold, turn, extend.** The arm folds up before turning, so it does not sweep objects off the table.
+
+## Credits
+
+SO-101 model from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache 2.0).
+Benchmark photos from [COCO](https://cocodataset.org).
