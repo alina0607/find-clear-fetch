@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "find-clear-fetch"
+version = "0.1.0"
+description = "Find a hidden object on a cluttered table, clear the way, and fetch it."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["mujoco>=4.2", "numpy", "pillow"]
+
+[project.optional-dependencies]
+perception = ["rfdetr>=1.13", "supervision", "torch"]
+video = ["imageio", "imageio-ffmpeg"]
+dev = ["pytest", "ruff"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/find_clear_fetch"]
+
+[tool.ruff]
+line-length = 110
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

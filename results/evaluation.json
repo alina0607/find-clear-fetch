@@ -1,0 +1,185 @@
+{
+  "nano": {
+    "recall": 0.6569920844327177,
+    "precision": 0.8469387755102041,
+    "median_ms": 74.58333397516981,
+    "per_class": {
+      "bottle": {
+        "real": 55,
+        "found": 36,
+        "answers": 38,
+        "right": 36
+      },
+      "cup": {
+        "real": 74,
+        "found": 57,
+        "answers": 66,
+        "right": 57
+      },
+      "bowl": {
+        "real": 50,
+        "found": 31,
+        "answers": 36,
+        "right": 31
+      },
+      "remote": {
+        "real": 35,
+        "found": 28,
+        "answers": 29,
+        "right": 28
+      },
+      "mouse": {
+        "real": 21,
+        "found": 18,
+        "answers": 21,
+        "right": 18
+      },
+      "apple": {
+        "real": 44,
+        "found": 23,
+        "answers": 40,
+        "right": 23
+      },
+      "teddy bear": {
+        "real": 36,
+        "found": 28,
+        "answers": 33,
+        "right": 28
+      },
+      "scissors": {
+        "real": 21,
+        "found": 13,
+        "answers": 13,
+        "right": 13
+      },
+      "book": {
+        "real": 43,
+        "found": 15,
+        "answers": 18,
+        "right": 15
+      }
+    }
+  },
+  "small": {
+    "recall": 0.6701846965699209,
+    "precision": 0.8758620689655172,
+    "median_ms": 88.0640420364216,
+    "per_class": {
+      "bottle": {
+        "real": 55,
+        "found": 40,
+        "answers": 43,
+        "right": 40
+      },
+      "cup": {
+        "real": 74,
+        "found": 55,
+        "answers": 62,
+        "right": 55
+      },
+      "bowl": {
+        "real": 50,
+        "found": 29,
+        "answers": 32,
+        "right": 29
+      },
+      "remote": {
+        "real": 35,
+        "found": 30,
+        "answers": 32,
+        "right": 30
+      },
+      "mouse": {
+        "real": 21,
+        "found": 17,
+        "answers": 20,
+        "right": 17
+      },
+      "apple": {
+        "real": 44,
+        "found": 23,
+        "answers": 35,
+        "right": 23
+      },
+      "teddy bear": {
+        "real": 36,
+        "found": 31,
+        "answers": 36,
+        "right": 31
+      },
+      "scissors": {
+        "real": 21,
+        "found": 13,
+        "answers": 13,
+        "right": 13
+      },
+      "book": {
+        "real": 43,
+        "found": 16,
+        "answers": 17,
+        "right": 16
+      }
+    }
+  },
+  "medium": {
+    "recall": 0.6912928759894459,
+    "precision": 0.8618421052631579,
+    "median_ms": 115.14287500176579,
+    "per_class": {
+      "bottle": {
+        "real": 55,
+        "found": 43,
+        "answers": 44,
+        "right": 43
+      },
+      "cup": {
+        "real": 74,
+        "found": 57,
+        "answers": 63,
+        "right": 57
+      },
+      "bowl": {
+        "real": 50,
+        "found": 28,
+        "answers": 32,
+        "right": 28
+      },
+      "remote": {
+        "real": 35,
+        "found": 31,
+        "answers": 33,
+        "right": 31
+      },
+      "mouse": {
+        "real": 21,
+        "found": 18,
+        "answers": 20,
+        "right": 18
+      },
+      "apple": {
+        "real": 44,
+        "found": 23,
+        "answers": 41,
+        "right": 23
+      },
+      "teddy bear": {
+        "real": 36,
+        "found": 30,
+        "answers": 35,
+        "right": 30
+      },
+      "scissors": {
+        "real": 21,
+        "found": 14,
+        "answers": 15,
+        "right": 14
+      },
+      "book": {
+        "real": 43,
+        "found": 18,
+        "answers": 21,
+        "right": 18
+      }
+    }
+  }
+}
