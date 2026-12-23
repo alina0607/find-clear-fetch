@@ -1,0 +1,20 @@
+{
+  "mouse": {
+    "count": 100,
+    "median_mm": 5.1,
+    "p90_mm": 11.4,
+    "max_mm": 15.5
+  },
+  "cup in view": {
+    "count": 309,
+    "median_mm": 4.6,
+    "p90_mm": 10.1,
+    "max_mm": 20.8
+  },
+  "cup partly covered": {
+    "count": 98,
+    "median_mm": 6.4,
+    "p90_mm": 17.0,
+    "max_mm": 46.0
+  }
+}
