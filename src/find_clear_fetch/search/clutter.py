@@ -39,13 +39,13 @@ def random_points(rng: np.random.Generator, n: int, reach: tuple[float, float]) 
     return points[:n]
 
 
-def possible_poses(rng: np.random.Generator, n: int, cups: list[Cup]) -> np.ndarray:
+def possible_poses(rng: np.random.Generator, n: int, cups: list[Cup], target: str = "mouse") -> np.ndarray:
     """`n` target poses, spread evenly over the search area, that do not touch any cup."""
     poses = np.zeros((0, 3))
     for _ in range(200):
         xy = random_points(rng, 2 * n, TARGET_REACH)
         batch = np.column_stack([xy, rng.uniform(-np.pi / 2, np.pi / 2, len(xy))])
-        poses = np.concatenate([poses, batch[~overlaps_cup(batch, cups)]])
+        poses = np.concatenate([poses, batch[~overlaps_cup(batch, cups, target)]])
         if len(poses) >= n:
             return poses[:n]
     raise ValueError("the cups leave no room for the target")
@@ -65,17 +65,19 @@ def random_cups(rng: np.random.Generator, n: int) -> list[Cup]:
     return cups
 
 
-def random_layout(rng: np.random.Generator, strict: bool = False) -> tuple[list[Cup], np.ndarray]:
+def random_layout(
+    rng: np.random.Generator, strict: bool = False, target: str = "mouse"
+) -> tuple[list[Cup], np.ndarray]:
     """Random cups, plus target poses drawn evenly from everywhere that is hidden from the camera."""
     while True:
         cups = random_cups(rng, int(rng.choice(CUP_COUNTS)))
         try:
-            poses = possible_poses(rng, 500, cups)
+            poses = possible_poses(rng, 500, cups, target)
         except ValueError:  # too crowded, try another layout
             continue
-        hidden = poses[Visibility(poses, cups).fraction(np.ones(len(cups))) < HIDDEN_AT]
+        hidden = poses[Visibility(poses, cups, target).fraction(np.ones(len(cups))) < HIDDEN_AT]
         if strict and len(hidden):
-            hidden = hidden[Visibility(hidden, cups, per_side=15).fraction(np.ones(len(cups))) == 0]
+            hidden = hidden[Visibility(hidden, cups, target, per_side=15).fraction(np.ones(len(cups))) == 0]
         if len(hidden):
             return cups, hidden
 

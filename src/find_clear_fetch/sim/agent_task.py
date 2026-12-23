@@ -13,7 +13,8 @@ from find_clear_fetch.search.policies import POLICIES
 
 from .arm import GRIPPER_CLOSED, REST, Arm
 from .camera import Frame, SimCamera
-from .scene import Placement, build_model
+from .desk import Desk
+from .scene import build_model
 from .trials import UPRIGHT
 
 FAULTS = ("none", "slip", "nudge", "camera", "all")
@@ -68,6 +69,7 @@ class Outcome:
     seconds: float
     recoveries: int
     toppled: int
+    moves: int  # cups moved
     report: Report
 
 
@@ -79,25 +81,29 @@ class AgentTask:
         recover: bool = True,
         policy: str = "learned",
         make_recorder: Callable | None = None,
+        desk: Desk | None = None,
+        remembered: tuple[float, float] | None = None,
     ):
+        """`desk` replaces the usual cups and mouse. `remembered` is where the target was seen last."""
         self.seed, self.fault = seed, fault
-        self.clutter = random_clutter(seed, strict=True)
-        t = self.clutter.target
-        placements = {"target": Placement("mouse", t.x, t.y, t.yaw)}
-        for i, c in enumerate(self.clutter.cups):
-            placements[f"cup{i}"] = Placement("cup", c.x, c.y, size=(2 * c.radius, 2 * c.radius, c.height))
+        desk = desk or mouse_desk(seed)
+        self.clutter, self.target = desk.clutter, desk.target
+        placements = desk.placements()
         self.names = list(placements)
         self.model = build_model(placements)
         self.data = mujoco.MjData(self.model)
         self.rng = np.random.default_rng(seed + 40_000)
-        self.camera = FaultyCamera(
-            self.model, self.data, {n: "mouse" if n == "target" else "cup" for n in self.names}, seed
-        )
+        self.camera = FaultyCamera(self.model, self.data, {n: p.kind for n, p in placements.items()}, seed)
         recorder = make_recorder(self) if make_recorder else None
         self.robot = FaultyRobot(self.model, self.data, lambda: self.on_step(recorder))
         self.robot.reset(REST, GRIPPER_CLOSED)
         self.agent = FetchAgent(
-            Arm(self.robot, planning_model()), self.camera, policy_maker(policy), recover=recover
+            Arm(self.robot, planning_model()),
+            self.camera,
+            policy_maker(policy),
+            target=desk.target,
+            recover=recover,
+            remembered=remembered,
         )
         self.nudge_at = None
         if fault in ("slip", "all"):
@@ -134,7 +140,7 @@ class AgentTask:
         report = self.agent.run()
         self.camera.close()
         ok = bool(np.linalg.norm(self.data.body("target").xpos[:2] - DELIVERY) < 0.05)
-        toppled = sum(self.data.body(n).xmat[8] < UPRIGHT for n in self.names if n != "target")
+        toppled = sum(self.data.body(n).xmat[8] < UPRIGHT for n in self.names if n.startswith("cup"))
         return Outcome(
             self.seed,
             self.fault,
@@ -145,8 +151,14 @@ class AgentTask:
             float(self.data.time),
             report.recoveries,
             toppled,
+            sum(kind == "clear" for _, kind, _ in report.events),
             report,
         )
+
+
+def mouse_desk(seed: int) -> Desk:
+    clutter = random_clutter(seed, strict=True)
+    return Desk("mouse", clutter, clutter.target, {})
 
 
 def policy_maker(name: str) -> Callable:

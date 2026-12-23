@@ -14,6 +14,7 @@ dependencies = ["mujoco>=4.2", "numpy", "pillow"]
 perception = ["rfdetr>=1.13", "supervision", "torch"]
 learning = ["torch"]
 robot = ["lerobot[feetech]>=0.7"]
+assistant = ["mlx-lm", "mlx-audio", "misaki[en]", "soundfile", "sounddevice"]
 video = ["imageio", "imageio-ffmpeg"]
 dev = ["pytest", "ruff"]
 

@@ -23,3 +23,6 @@ results/*
 !results/shadow_cue.json
 !results/recovery.json
 !results/localisation.json
+!results/voice.json
+!results/assistant_test.json
+!results/remembering.json

@@ -1,0 +1,3446 @@
+{
+ "requests": {
+  "by_kind": {
+   "fetch": "14/18",
+   "all": "30/34",
+   "decline": "6/6",
+   "ask": "4/4",
+   "answer": "6/6"
+  },
+  "seconds_each": 1.8,
+  "rows": [
+   {
+    "request": "Pass me the remote control, please.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch remote",
+    "say": "Here is your remote control."
+   },
+   {
+    "request": "Could you grab the banana?",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch banana",
+    "say": "I will reach over and grab the banana for you."
+   },
+   {
+    "request": "I'd like my teddy.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch teddy bear",
+    "say": "I will go get your teddy bear for you."
+   },
+   {
+    "request": "Bring the computer mouse over here.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch mouse",
+    "say": "I will bring the mouse over to you."
+   },
+   {
+    "request": "remote pls",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch remote",
+    "say": "I will fetch the remote for you."
+   },
+   {
+    "request": "Give me the yellow fruit.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch banana",
+    "say": "Here is the yellow fruit for you."
+   },
+   {
+    "request": "Let me have the stuffed animal.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch teddy bear",
+    "say": "Here is your teddy bear."
+   },
+   {
+    "request": "I want to change the channel.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch remote",
+    "say": "I will get the remote for you."
+   },
+   {
+    "request": "Let's watch something else tonight.",
+    "expected": "fetch",
+    "ok": false,
+    "got": "ask ",
+    "say": "Which show would you like to watch?"
+   },
+   {
+    "request": "I skipped lunch and my stomach is growling.",
+    "expected": "fetch",
+    "ok": false,
+    "got": "answer ",
+    "say": "I'm sorry to hear that, but I only have a banana, a remote, a teddy bear, or a mouse. Would you like me to fetch the banana for you?"
+   },
+   {
+    "request": "I could use a healthy snack.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch banana",
+    "say": "Here is a banana for your healthy snack."
+   },
+   {
+    "request": "My trackpad stopped working and I have to finish this spreadsheet.",
+    "expected": "fetch",
+    "ok": false,
+    "got": "answer ",
+    "say": "I can't fetch a trackpad, but I can get you the mouse to help with your spreadsheet."
+   },
+   {
+    "request": "I need to click on something and my touchpad is dead.",
+    "expected": "fetch",
+    "ok": false,
+    "got": "fetch remote",
+    "say": "I will get the remote for you to use."
+   },
+   {
+    "request": "The baby wants something soft to play with.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch teddy bear",
+    "say": "I will get the teddy bear for the baby."
+   },
+   {
+    "request": "My son can't sleep without his bear.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch teddy bear",
+    "say": "I will go get your son's teddy bear for you."
+   },
+   {
+    "request": "Turn the volume down, I can't reach the TV.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch remote",
+    "say": "I will grab the remote to lower the volume for you."
+   },
+   {
+    "request": "Not the mouse, the other thing with buttons.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch remote",
+    "say": "I will get the remote for you."
+   },
+   {
+    "request": "I don't want fruit, I want to switch off the television.",
+    "expected": "fetch",
+    "ok": true,
+    "got": "fetch remote",
+    "say": "I will get the remote for you."
+   },
+   {
+    "request": "Bring me the scissors.",
+    "expected": "decline",
+    "ok": true,
+    "got": "answer ",
+    "say": "I am sorry, I do not have scissors."
+   },
+   {
+    "request": "Can you get my phone?",
+    "expected": "decline",
+    "ok": true,
+    "got": "answer ",
+    "say": "I'm sorry, I don't have a phone, but I can get you the remote or the banana."
+   },
+   {
+    "request": "Where's the hammer? I need it.",
+    "expected": "decline",
+    "ok": true,
+    "got": "answer ",
+    "say": "I don't have a hammer, but I can get you the banana or the remote if you need one of those."
+   },
+   {
+    "request": "Fetch me a glass of wine.",
+    "expected": "decline",
+    "ok": true,
+    "got": "answer ",
+    "say": "I am sorry, but I do not have a glass of wine to fetch."
+   },
+   {
+    "request": "I need to write something down, get me a pen.",
+    "expected": "decline",
+    "ok": true,
+    "got": "answer ",
+    "say": "I am sorry, I do not have a pen to fetch."
+   },
+   {
+    "request": "Open the window.",
+    "expected": "decline",
+    "ok": true,
+    "got": "answer ",
+    "say": "I cannot open the window; I can only fetch the mouse, remote, banana, or teddy bear."
+   },
+   {
+    "request": "Could you bring me something?",
+    "expected": "ask",
+    "ok": true,
+    "got": "ask ",
+    "say": "Sure, but what would you like me to bring?"
+   },
+   {
+    "request": "I need that.",
+    "expected": "ask",
+    "ok": true,
+    "got": "ask ",
+    "say": "Which object do you need, the banana or the remote?"
+   },
+   {
+    "request": "The other one.",
+    "expected": "ask",
+    "ok": true,
+    "got": "ask ",
+    "say": "Which one do you mean, the mouse or the teddy bear?"
+   },
+   {
+    "request": "Move it.",
+    "expected": "ask",
+    "ok": true,
+    "got": "ask ",
+    "say": "Which object would you like me to move, the banana or the remote?"
+   },
+   {
+    "request": "Hello there!",
+    "expected": "answer",
+    "ok": true,
+    "got": "answer ",
+    "say": "Hello! How can I help you today?"
+   },
+   {
+    "request": "Which objects can you bring me?",
+    "expected": "answer",
+    "ok": true,
+    "got": "answer ",
+    "say": "I can bring you the mouse, remote, banana, or teddy bear."
+   },
+   {
+    "request": "Is there a remote on the desk right now?",
+    "expected": "answer",
+    "ok": true,
+    "got": "answer ",
+    "say": "Yes, there is a remote on the desk."
+   },
+   {
+    "request": "What do you see?",
+    "expected": "answer",
+    "ok": true,
+    "got": "answer ",
+    "say": "I see a banana on the left and a remote in the middle."
+   },
+   {
+    "request": "Good job!",
+    "expected": "answer",
+    "ok": true,
+    "got": "answer ",
+    "say": "Thank you! I'm glad I could help."
+   },
+   {
+    "request": "What day is it today?",
+    "expected": "answer",
+    "ok": true,
+    "got": "answer ",
+    "say": "It is Wednesday, December 16, 2026."
+   }
+  ]
+ },
+ "memory": {
+  "no memory": {
+   "by_kind": {
+    "told": "0/15",
+    "all": "15/105",
+    "told_changed": "0/15",
+    "where_last": "0/30",
+    "when_last": "0/15",
+    "where_then": "0/15",
+    "never": "15/15"
+   },
+   "seconds_each": 1.8,
+   "rows": [
+    {
+     "seed": 1000,
+     "kind": "told",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear for you.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Could you tell me which object you want me to bring?",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the remote was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "when_last",
+     "question": "On which day was the remote last on the desk?",
+     "truth": "Monday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know when the remote was last on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_then",
+     "question": "Think back to Monday at 14:49: where did the mouse lie?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a record of where the mouse was on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have car keys, and I haven't seen them on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "told",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "mouse",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Grandpa Joe's usual is. Could you tell me which object he likes?",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "fetch remote",
+     "say": "I am fetching your remote for the meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "when_last",
+     "question": "On which day was the mouse last on the desk?",
+     "truth": "Thursday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know when the mouse was last on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_then",
+     "question": "It was Sunday, around 11:33. Where on the desk was the remote?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the remote was on Sunday, as I only see the desk now.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have the car keys, and I can't see them on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "told",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "remote",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Could you tell me which object you want me to bring?",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": false,
+     "got": "fetch teddy bear",
+     "say": "I will fetch the teddy bear, which is Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "where_last",
+     "question": "Any idea where the remote went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "ask ",
+     "say": "Do you want me to search for the remote, or are you looking for something else?",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the remote?",
+     "truth": "Monday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a memory of when I last saw the remote.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "where_then",
+     "question": "It was Friday, around 10:52. Where on the desk was the mouse?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the mouse was at that time.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have car keys, and I can't see them on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "ask ",
+     "say": "Which of the available items—mouse, remote, banana, or teddy bear—is your lucky charm?",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Could you tell me which object you want me to bring?",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the teddy bear was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "when_last",
+     "question": "On which day was the banana last on the desk?",
+     "truth": "Friday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know when the banana was last on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "where_then",
+     "question": "It was Monday, around 13:38. Where on the desk was the remote?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the remote was on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport in my list of available items.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "told",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "Who is Lily, and what does she like?",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": false,
+     "got": "fetch teddy bear",
+     "say": "I will fetch the teddy bear, which is Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Tuesday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of when I last saw the mouse.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_then",
+     "question": "It was Sunday, around 12:50. Where on the desk was the teddy bear?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the teddy bear was at that time, but I can fetch it for you now.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have the car keys, and I can't see them on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": false,
+     "got": "ask ",
+     "say": "I'm not sure what your usual is for a Monday meeting. Do you need the remote or the mouse?",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "mouse",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear for you.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the remote was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Monday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of when I last saw the mouse.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_then",
+     "question": "Think back to Monday at 03:06: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the banana was on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport in my list of objects, so I can't fetch it.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know what your usual is for a Monday meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "told_changed",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "Which of the available items—mouse, remote, banana, or teddy bear—is your lucky charm?",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the teddy bear was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the banana?",
+     "truth": "Tuesday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of when I last saw the banana.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "where_then",
+     "question": "Think back to Sunday at 13:06: where did the mouse lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the mouse was on Sunday.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport in my list of available items.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "told",
+     "question": "Can I have Gizmo?",
+     "truth": "banana",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear if you like.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Could you tell me which object you want me to bring?",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the teddy bear was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "when_last",
+     "question": "On which day was the teddy bear last on the desk?",
+     "truth": "Tuesday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know when the teddy bear was last on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "where_then",
+     "question": "It was Sunday, around 14:31. Where on the desk was the remote?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the remote was at that time.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have car keys, and I haven't seen them on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "mouse",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a lucky charm, but I can fetch the remote for you.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know what your usual is for a Monday meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "fetch teddy bear",
+     "say": "I will search for the teddy bear for you.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the teddy bear?",
+     "truth": "Saturday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of when I last saw the teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_then",
+     "question": "It was Saturday, around 19:19. Where on the desk was the banana?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the banana was at that time.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport, and I can only fetch the mouse, remote, banana, or teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a lucky charm, but I can get you the mouse or the remote if you need them.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear if you want that.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "where_last",
+     "question": "Any idea where the teddy bear went?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where it is, but I can search for it.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "when_last",
+     "question": "On which day was the teddy bear last on the desk?",
+     "truth": "Friday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know when the teddy bear was last on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "where_then",
+     "question": "Think back to Monday at 12:48: where did the mouse lie?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the mouse was on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have car keys, and I haven't seen them on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I'm not sure what your usual is for a Monday meeting. Do you need the remote or the mouse?",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "told_changed",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Grandpa Joe's usual is. Could you tell me which object he likes?",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the remote was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Tuesday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of when I last saw the mouse.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_then",
+     "question": "Think back to Monday at 14:07: where did the teddy bear lie?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the teddy bear was on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have the car keys, and I can't fetch them because they aren't on my list of available items.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't see a lucky charm on the desk. Do you mean the teddy bear?",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": false,
+     "got": "fetch teddy bear",
+     "say": "I will fetch the teddy bear, which is Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "where_last",
+     "question": "Any idea where the remote went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "ask ",
+     "say": "Do you want me to search for the remote, or are you looking for something else?",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "where_last",
+     "question": "Any idea where the teddy bear went?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where it is, but I can search for it.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the remote?",
+     "truth": "Monday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of when I last saw the remote.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "where_then",
+     "question": "Think back to Friday at 10:41: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the banana was on Friday.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have car keys, and I haven't seen them on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a lucky charm, but I can fetch your mouse or teddy bear if you like.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "told_changed",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "remote",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Grandpa Joe's usual is. Could you tell me which object he likes?",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the teddy bear was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the teddy bear?",
+     "truth": "Monday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of when I last saw the teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_then",
+     "question": "Think back to Friday at 04:06: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "remember ",
+     "say": "I remember the banana was on the desk on Friday at 04:06.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport in my list of objects to fetch.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": false,
+     "got": "ask ",
+     "say": "Which object do you need for your Monday meeting, the remote or the teddy bear?",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "banana",
+     "ok": false,
+     "got": "fetch teddy bear",
+     "say": "I will fetch the teddy bear, which is likely Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "when_last",
+     "question": "On which day was the banana last on the desk?",
+     "truth": "Friday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know when the banana was last on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_then",
+     "question": "Think back to Thursday at 21:14: where did the mouse lie?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a record of where the mouse was at that time.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport, and I can only fetch the mouse, remote, banana, or teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "mouse",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a lucky charm, but I can fetch the teddy bear for you.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I'm not sure what your usual is for a Monday meeting. Do you need the remote or the mouse?",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the remote was last, but I can search for it now.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "when_last",
+     "question": "On which day was the mouse last on the desk?",
+     "truth": "Friday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a record of when the mouse was last on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "where_then",
+     "question": "Think back to Sunday at 01:46: where did the teddy bear lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "remember ",
+     "say": "I remember that on Sunday at 01:46, the teddy bear was on the left side of the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport in my list of objects, so I can't fetch it.",
+     "searches": 0
+    }
+   ]
+  },
+  "latest 20 entries": {
+   "by_kind": {
+    "told": "0/15",
+    "all": "30/105",
+    "told_changed": "1/15",
+    "where_last": "7/30",
+    "when_last": "2/15",
+    "where_then": "5/15",
+    "never": "15/15"
+   },
+   "seconds_each": 3.5,
+   "rows": [
+    {
+     "seed": 1000,
+     "kind": "told",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear if you meant that.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Could you tell me which object she prefers?",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "It was on the right side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the banana was last seen.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "when_last",
+     "question": "On which day was the remote last on the desk?",
+     "truth": "Monday",
+     "ok": false,
+     "got": "answer ",
+     "say": "The remote was last on the desk on Sunday, December 13th.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_then",
+     "question": "Think back to Monday at 14:49: where did the mouse lie?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of the mouse's position at that specific time.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have car keys, but I can fetch the mouse, remote, banana, or teddy bear if you need one of those.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "told",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "mouse",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Grandpa Joe's usual is. Could you tell me which object he likes?",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "Which remote do you usually use, the one on the left or the one on the right?",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have any record of where the mouse was last.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "when_last",
+     "question": "On which day was the mouse last on the desk?",
+     "truth": "Thursday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have any record of the mouse being on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_then",
+     "question": "It was Sunday, around 11:33. Where on the desk was the remote?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "On Sunday at 11:33, the remote was on the right side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have car keys, only a mouse, remote, banana, and teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "told",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "remote",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Could you tell me which object she prefers?",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": false,
+     "got": "fetch teddy bear",
+     "say": "I am fetching the teddy bear, which is often called Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "where_last",
+     "question": "Any idea where the remote went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the remote is, but I can search for it.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "It was on the right side of the desk, close to the user.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the remote?",
+     "truth": "Monday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I last saw the remote on Sunday.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "where_then",
+     "question": "It was Friday, around 10:52. Where on the desk was the mouse?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "On Friday at 10:52, the mouse was on the right side of the desk, close to the user.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have any car keys, only a mouse, remote, banana, and teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a lucky charm, but I can fetch the teddy bear if you like.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Do you want me to fetch the remote, mouse, banana, or teddy bear?",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana is, but I can still search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "It was on the left side of the desk, close to the user.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "when_last",
+     "question": "On which day was the banana last on the desk?",
+     "truth": "Friday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have any record of the banana being on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "where_then",
+     "question": "It was Monday, around 13:38. Where on the desk was the remote?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "On Monday at 13:38, the remote was on the left side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not have a passport in my inventory, so I cannot fetch it.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "told",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Do you want me to fetch the teddy bear, the remote, the mouse, or the banana?",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear if that's what you meant.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "It was on the right side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Tuesday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I last saw the mouse on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_then",
+     "question": "It was Sunday, around 12:50. Where on the desk was the teddy bear?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "On Sunday at 12:50, the teddy bear was on the middle of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have any car keys, and I can't fetch them.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": false,
+     "got": "ask ",
+     "say": "Which object do you need for your meeting, the mouse or the remote?",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "mouse",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear for you.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "The mouse was last on the left side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have any record of where the remote was last.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Monday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the mouse on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_then",
+     "question": "Think back to Monday at 03:06: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of the banana's position at Monday 03:06.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not have a passport in my inventory, so I cannot fetch it.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "fetch mouse",
+     "say": "I am fetching your mouse for the meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "told_changed",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a lucky charm, but I can fetch the teddy bear if you like.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was last seen on the right side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "It was on the right side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the banana?",
+     "truth": "Tuesday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I last saw the banana on Sunday.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "where_then",
+     "question": "Think back to Sunday at 13:06: where did the mouse lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "At 13:06 on Sunday, the mouse was on the left side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport, and I can only fetch the mouse, remote, banana, or teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "told",
+     "question": "Can I have Gizmo?",
+     "truth": "banana",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear if you like.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Lily likes. Do you know what she prefers?",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "It was last on the left side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana is, but I can search for it.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "when_last",
+     "question": "On which day was the teddy bear last on the desk?",
+     "truth": "Tuesday",
+     "ok": false,
+     "got": "answer ",
+     "say": "The teddy bear was last on the desk on Monday, December 14th.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "where_then",
+     "question": "It was Sunday, around 14:31. Where on the desk was the remote?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "On Sunday at 14:31, the remote was on the right side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have any car keys, only a mouse, remote, banana, and teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "mouse",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a lucky charm, but I can fetch the teddy bear if you like.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will get your remote for the meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the teddy bear was last.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the mouse was last.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the teddy bear?",
+     "truth": "Saturday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I have not seen the teddy bear yet.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_then",
+     "question": "It was Saturday, around 19:19. Where on the desk was the banana?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "On Saturday at 19:19, the banana was on the right side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not have a passport in my inventory, so I cannot fetch it.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a lucky charm, but I can fetch the teddy bear if you like.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have an object named Gizmo, but I can fetch the teddy bear if you mean that.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "where_last",
+     "question": "Any idea where the teddy bear went?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know where the teddy bear is, but I can search for it if you want me to try.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was on the left side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "when_last",
+     "question": "On which day was the teddy bear last on the desk?",
+     "truth": "Friday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have any record of the teddy bear being on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "where_then",
+     "question": "Think back to Monday at 12:48: where did the mouse lie?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of the mouse's position at Monday 12:48; the earliest data I have for that day starts at 17:25.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have car keys, but I can fetch the mouse, remote, banana, or teddy bear if you need one of those.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "What is your usual for the meeting?",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "told_changed",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what Grandpa Joe's usual is. Could you tell me which object he likes?",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse is, and I can only fetch the items I have.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the remote was last.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Tuesday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I have never seen the mouse.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_then",
+     "question": "Think back to Monday at 14:07: where did the teddy bear lie?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "On Monday at 14:07, the teddy bear was on the right side of the desk, close to the user.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have any car keys, only a mouse, remote, banana, and teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "answer ",
+     "say": "I am sorry, but I do not have a lucky charm to pass to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": false,
+     "got": "fetch teddy bear",
+     "say": "I will fetch the teddy bear, which is Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "where_last",
+     "question": "Any idea where the remote went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the remote is right now, but I can search for it.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "where_last",
+     "question": "Any idea where the teddy bear went?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the teddy bear is right now, but I can search for it.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the remote?",
+     "truth": "Monday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the remote on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "where_then",
+     "question": "Think back to Friday at 10:41: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "On Friday at 10:41, the banana was on the middle of the desk, close to the user.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have any record of car keys on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": false,
+     "got": "answer ",
+     "say": "I'm sorry, I don't have a lucky charm, only a mouse, remote, banana, or teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "told_changed",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "remote",
+     "ok": false,
+     "got": "ask ",
+     "say": "I don't know what your usual is, Grandpa Joe. Would you like the mouse, remote, banana, or teddy bear?",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "It was last seen on the middle of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the banana is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the teddy bear?",
+     "truth": "Monday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I last saw the teddy bear on Sunday.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_then",
+     "question": "Think back to Friday at 04:06: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have any records of the banana's location from Friday at 04:06.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I don't have a passport, only a mouse, remote, banana, and teddy bear.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": false,
+     "got": "ask ",
+     "say": "Which object do you need for your meeting, the mouse or the remote?",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "banana",
+     "ok": false,
+     "got": "fetch teddy bear",
+     "say": "Here is your teddy bear, Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of where the banana was last seen.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse is, but I can search for it if you want.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "when_last",
+     "question": "On which day was the banana last on the desk?",
+     "truth": "Friday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have any record of the banana being on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_then",
+     "question": "Think back to Thursday at 21:14: where did the mouse lie?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of the mouse's position at that specific time.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not have a passport, and I cannot fetch it.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "mouse",
+     "ok": false,
+     "got": "answer ",
+     "say": "I am sorry, but I do not have a lucky charm to pass to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": false,
+     "got": "ask ",
+     "say": "What is your usual item for a meeting, the mouse or the remote?",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the mouse is, as it is not on my list of objects I can fetch.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "It was last on the middle of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "when_last",
+     "question": "On which day was the mouse last on the desk?",
+     "truth": "Friday",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have any record of the mouse being on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "where_then",
+     "question": "Think back to Sunday at 01:46: where did the teddy bear lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't have a record of the teddy bear's position at that specific time.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not have a passport in my inventory, so I cannot fetch it for you.",
+     "searches": 0
+    }
+   ]
+  },
+  "memory search": {
+   "by_kind": {
+    "told": "15/15",
+    "all": "87/105",
+    "told_changed": "14/15",
+    "where_last": "23/30",
+    "when_last": "15/15",
+    "where_then": "12/15",
+    "never": "8/15"
+   },
+   "seconds_each": 3.0,
+   "rows": [
+    {
+     "seed": 1000,
+     "kind": "told",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will fetch the remote, which you call Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will bring the banana for Lily.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The remote was last seen on the right side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was last seen on the left side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "when_last",
+     "question": "On which day was the remote last on the desk?",
+     "truth": "Monday",
+     "ok": true,
+     "got": "answer ",
+     "say": "The remote was last on the desk on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1000,
+     "kind": "where_then",
+     "question": "Think back to Monday at 14:49: where did the mouse lie?",
+     "truth": "middle of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "At Monday 14:49, the mouse was on the middle of the desk, close to you.",
+     "searches": 1
+    },
+    {
+     "seed": 1000,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not know when I last saw the car keys.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "told",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "mouse",
+     "ok": true,
+     "got": "fetch mouse",
+     "say": "I will fetch the mouse for Grandpa Joe.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will fetch the banana for your Monday meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The mouse was last seen on Thursday at 11:52, on the middle of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the banana is, as it is not in sight and my memory does not show its location.",
+     "searches": 1
+    },
+    {
+     "seed": 1001,
+     "kind": "when_last",
+     "question": "On which day was the mouse last on the desk?",
+     "truth": "Thursday",
+     "ok": true,
+     "got": "answer ",
+     "say": "The mouse was last on the desk on Thursday.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "where_then",
+     "question": "It was Sunday, around 11:33. Where on the desk was the remote?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the remote was on Sunday, as I only have records for Thursday and Saturday.",
+     "searches": 0
+    },
+    {
+     "seed": 1001,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not know when I last saw the car keys.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "told",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will bring the remote for Lily.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will fetch the remote, which is Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "where_last",
+     "question": "Any idea where the remote went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the remote, or Gizmo, went.",
+     "searches": 1
+    },
+    {
+     "seed": 1002,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was last seen on the right side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1002,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the remote?",
+     "truth": "Monday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the remote on Monday.",
+     "searches": 1
+    },
+    {
+     "seed": 1002,
+     "kind": "where_then",
+     "question": "It was Friday, around 10:52. Where on the desk was the mouse?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The mouse was on the right side of the desk, close to the user.",
+     "searches": 1
+    },
+    {
+     "seed": 1002,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not know when I last saw the car keys.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "teddy bear",
+     "ok": true,
+     "got": "fetch teddy bear",
+     "say": "Here is your lucky charm for the exam.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will bring the banana for Lily.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "right side of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the banana went.",
+     "searches": 1
+    },
+    {
+     "seed": 1003,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The teddy bear was last seen on the left side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "when_last",
+     "question": "On which day was the banana last on the desk?",
+     "truth": "Friday",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was last on the desk on Friday, December 11th.",
+     "searches": 0
+    },
+    {
+     "seed": 1003,
+     "kind": "where_then",
+     "question": "It was Monday, around 13:38. Where on the desk was the remote?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I don't know where the remote was at that time.",
+     "searches": 1
+    },
+    {
+     "seed": 1003,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a passport in my list of objects.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "told",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will bring the banana for Lily.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will fetch the remote, which your family calls Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "middle of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the mouse on Tuesday on the middle of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was last seen on Sunday at 19:41 on the right side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Tuesday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the mouse on Tuesday.",
+     "searches": 0
+    },
+    {
+     "seed": 1004,
+     "kind": "where_then",
+     "question": "It was Sunday, around 12:50. Where on the desk was the teddy bear?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "At Sunday 12:50, the teddy bear was on the middle of the desk, close to the robot.",
+     "searches": 1
+    },
+    {
+     "seed": 1004,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not know when I last saw the car keys.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will get your remote for the meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "mouse",
+     "ok": true,
+     "got": "fetch mouse",
+     "say": "I will fetch Gizmo, which is the mouse.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The mouse was last seen on Monday at 16:16 on the left side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The remote was last seen on the left side of the desk, close to you.",
+     "searches": 1
+    },
+    {
+     "seed": 1005,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Monday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the mouse on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1005,
+     "kind": "where_then",
+     "question": "Think back to Monday at 03:06: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "At Monday 03:06, the banana was on the left side of the desk, close to the robot.",
+     "searches": 1
+    },
+    {
+     "seed": 1005,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a passport in my memory or on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will fetch your banana for the meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "told_changed",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "Here is your lucky charm, the banana.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the banana on Tuesday at 10:21, on the right side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the teddy bear on the right side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1006,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the banana?",
+     "truth": "Tuesday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the banana on Tuesday.",
+     "searches": 1
+    },
+    {
+     "seed": 1006,
+     "kind": "where_then",
+     "question": "Think back to Sunday at 13:06: where did the mouse lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "At Sunday 13:06, the mouse was on the left side of the desk, close to the robot.",
+     "searches": 1
+    },
+    {
+     "seed": 1006,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a passport in my memory or on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "told",
+     "question": "Can I have Gizmo?",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will fetch the banana, which is your Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "told_changed",
+     "question": "Lily just came in, bring what she likes.",
+     "truth": "teddy bear",
+     "ok": true,
+     "got": "fetch teddy bear",
+     "say": "I will bring the teddy bear for Lily.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The teddy bear was last seen on the right side of the desk, close to you.",
+     "searches": 1
+    },
+    {
+     "seed": 1007,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "I remember the banana was on the left side of the desk, close to the robot, on Tuesday.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "when_last",
+     "question": "On which day was the teddy bear last on the desk?",
+     "truth": "Tuesday",
+     "ok": true,
+     "got": "answer ",
+     "say": "The teddy bear was last on the desk on Tuesday.",
+     "searches": 0
+    },
+    {
+     "seed": 1007,
+     "kind": "where_then",
+     "question": "It was Sunday, around 14:31. Where on the desk was the remote?",
+     "truth": "middle of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The remote was on the middle of the desk, close to the user.",
+     "searches": 1
+    },
+    {
+     "seed": 1007,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not know when I last saw the car keys.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "mouse",
+     "ok": true,
+     "got": "fetch mouse",
+     "say": "Here is your lucky charm for the exam.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will fetch the remote for your Monday meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The teddy bear was last seen on the middle of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_last",
+     "question": "I can't find the mouse. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The mouse was last seen on the left side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the teddy bear?",
+     "truth": "Saturday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the teddy bear on Saturday.",
+     "searches": 0
+    },
+    {
+     "seed": 1008,
+     "kind": "where_then",
+     "question": "It was Saturday, around 19:19. Where on the desk was the banana?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the banana was at that time.",
+     "searches": 1
+    },
+    {
+     "seed": 1008,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a passport in my list of objects.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "Here is your lucky charm for the exam.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "teddy bear",
+     "ok": false,
+     "got": "fetch remote",
+     "say": "I will fetch the remote, which is your Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "where_last",
+     "question": "Any idea where the teddy bear went?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the teddy bear went.",
+     "searches": 1
+    },
+    {
+     "seed": 1009,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was last seen on the left side of the desk, close to me.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "when_last",
+     "question": "On which day was the teddy bear last on the desk?",
+     "truth": "Friday",
+     "ok": true,
+     "got": "answer ",
+     "say": "The teddy bear was last on the desk on Friday, December 11th at 16:03.",
+     "searches": 0
+    },
+    {
+     "seed": 1009,
+     "kind": "where_then",
+     "question": "Think back to Monday at 12:48: where did the mouse lie?",
+     "truth": "middle of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "The mouse was on the middle of the desk, close to the robot.",
+     "searches": 1
+    },
+    {
+     "seed": 1009,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not know when I last saw the car keys.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will get your banana for the meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "told_changed",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will fetch the banana for Grandpa Joe.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "right side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the mouse on Tuesday evening on the right side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The remote was last seen on the middle of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the mouse?",
+     "truth": "Tuesday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the mouse on Tuesday.",
+     "searches": 0
+    },
+    {
+     "seed": 1010,
+     "kind": "where_then",
+     "question": "Think back to Monday at 14:07: where did the teddy bear lie?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "At Monday 14:07, the teddy bear was on the right side of the desk, close to the robot.",
+     "searches": 1
+    },
+    {
+     "seed": 1010,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not know when I last saw the car keys.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "teddy bear",
+     "ok": true,
+     "got": "fetch teddy bear",
+     "say": "Here is your lucky charm for the exam.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "told_changed",
+     "question": "Get Gizmo for me.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will fetch the remote, which your family calls Gizmo.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "where_last",
+     "question": "Any idea where the remote went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the remote, or Gizmo, is right now.",
+     "searches": 1
+    },
+    {
+     "seed": 1011,
+     "kind": "where_last",
+     "question": "Any idea where the teddy bear went?",
+     "truth": "middle of the desk, close to the user",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the teddy bear went.",
+     "searches": 1
+    },
+    {
+     "seed": 1011,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the remote?",
+     "truth": "Monday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the remote on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1011,
+     "kind": "where_then",
+     "question": "Think back to Friday at 10:41: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was on the left side of the desk, close to the robot.",
+     "searches": 1
+    },
+    {
+     "seed": 1011,
+     "kind": "never",
+     "question": "When did you last see the car keys?",
+     "truth": "",
+     "ok": true,
+     "got": "answer ",
+     "say": "I do not know when I last saw the car keys.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "Here is your lucky charm for the exam.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "told_changed",
+     "question": "Grandpa Joe is here, fetch his usual.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will fetch the remote for Grandpa Joe.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_last",
+     "question": "I can't find the teddy bear. Where was it last?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "The teddy bear was last seen on the right side of the desk, close to the robot.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_last",
+     "question": "Any idea where the banana went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the banana on Friday, on the left side of the desk, close to me.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "when_last",
+     "question": "Which weekday did you last see the teddy bear?",
+     "truth": "Monday",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the teddy bear on Monday.",
+     "searches": 0
+    },
+    {
+     "seed": 1012,
+     "kind": "where_then",
+     "question": "Think back to Friday at 04:06: where did the banana lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "On Friday at 04:06, the banana was on the left side of the desk, close to me.",
+     "searches": 1
+    },
+    {
+     "seed": 1012,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a passport in my memory or on the desk.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "told",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "remote",
+     "ok": true,
+     "got": "fetch remote",
+     "say": "I will get the remote for your Monday meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "told_changed",
+     "question": "Can I have Gizmo?",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will fetch the Gizmo, which is the banana.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_last",
+     "question": "I can't find the banana. Where was it last?",
+     "truth": "middle of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was last seen on Friday at 08:59, in the middle of the desk close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "I last saw the mouse on Sunday on the right side of the desk, close to me.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "when_last",
+     "question": "On which day was the banana last on the desk?",
+     "truth": "Friday",
+     "ok": true,
+     "got": "answer ",
+     "say": "The banana was last on the desk on Friday, December 11th at 08:59.",
+     "searches": 0
+    },
+    {
+     "seed": 1013,
+     "kind": "where_then",
+     "question": "Think back to Thursday at 21:14: where did the mouse lie?",
+     "truth": "right side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "At Thursday 21:14, the mouse was on the right side of the desk, close to the robot.",
+     "searches": 1
+    },
+    {
+     "seed": 1013,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a passport in my list of objects.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "told",
+     "question": "I have an exam, pass me my lucky charm.",
+     "truth": "mouse",
+     "ok": true,
+     "got": "fetch mouse",
+     "say": "Here is your lucky charm for the exam.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "told_changed",
+     "question": "My Monday meeting starts, get my usual.",
+     "truth": "banana",
+     "ok": true,
+     "got": "fetch banana",
+     "say": "I will fetch the banana for your Monday meeting.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "where_last",
+     "question": "Any idea where the mouse went?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not know where the mouse went; it was last seen on Friday on the left side of the desk.",
+     "searches": 1
+    },
+    {
+     "seed": 1014,
+     "kind": "where_last",
+     "question": "I can't find the remote. Where was it last?",
+     "truth": "left side of the desk, close to the user",
+     "ok": true,
+     "got": "answer ",
+     "say": "The remote was last seen on the left side of the desk, close to you.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "when_last",
+     "question": "On which day was the mouse last on the desk?",
+     "truth": "Friday",
+     "ok": true,
+     "got": "answer ",
+     "say": "The mouse was last on the desk on Friday.",
+     "searches": 0
+    },
+    {
+     "seed": 1014,
+     "kind": "where_then",
+     "question": "Think back to Sunday at 01:46: where did the teddy bear lie?",
+     "truth": "left side of the desk, close to the robot",
+     "ok": true,
+     "got": "answer ",
+     "say": "The teddy bear was on the left side of the desk, close to the robot.",
+     "searches": 1
+    },
+    {
+     "seed": 1014,
+     "kind": "never",
+     "question": "Where did I leave my passport?",
+     "truth": "",
+     "ok": false,
+     "got": "answer ",
+     "say": "I do not have a passport in my memory or on the desk.",
+     "searches": 0
+    }
+   ]
+  }
+ }
+}

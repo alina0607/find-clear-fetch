@@ -21,18 +21,19 @@ import numpy as np
 
 from .perception.pose import FALLEN_BELOW, Camera, Seen, locate
 from .robot import RobotFault
-from .search.clutter import PARKING
-from .search.geometry import Cup
+from .search.clutter import FOUND_AT, PARKING
+from .search.geometry import Cup, Visibility
 from .search.policies import View
 from .sim.arm import GRIPPER_CLOSED, Arm, Unreachable, tangent
 from .sim.scene import OBJECTS, Placement, build_model
 
 DELIVERY = np.array([0.13, -0.28])
 SEARCH_AREA_X = 0.10  # cups closer to the base than this are parked
-MAX_OBSTACLES = 7
+MAX_CUPS, MAX_BOXES = 7, 4
 MAX_ACTIONS = 14
 MAX_LOOKS = 5
 JAW_MARGINS = (0.030, 0.016)
+BOX_SIZES = {name: kind.size for name, kind in OBJECTS.items() if not kind.is_round}
 RETRY_SHIFTS = (0.0, 0.010, -0.010, 0.018, -0.018)  # along the closing direction, after 0, 1, 2 ... misses
 
 
@@ -48,6 +49,7 @@ class Scene:
     standing: list[Seen]
     fallen: list[Seen]
     target: Seen | None
+    others: list[Seen] = field(default_factory=list)  # everything else that is neither target nor cup
 
     @property
     def in_the_way(self) -> list[Seen]:
@@ -67,8 +69,9 @@ class GiveUp(Exception):
 
 
 def planning_model():
-    """An arm on an empty table, with spare cups that are put where the camera sees obstacles."""
-    return build_model({f"cup{i}": Placement("cup", 5, i, 0) for i in range(MAX_OBSTACLES)})
+    """An arm on an empty table, with spare cups and boxes that are put where the camera sees obstacles."""
+    spares = {f"cup{i}": Placement("cup", 5, i, 0) for i in range(MAX_CUPS)}
+    return build_model(spares | {f"box{i}": Placement("mouse", 6, i, 0) for i in range(MAX_BOXES)})
 
 
 class FetchAgent:
@@ -80,10 +83,12 @@ class FetchAgent:
         target: str = "mouse",
         recover: bool = True,
         tell: Callable[[str], None] | None = None,
+        remembered: tuple[float, float] | None = None,
     ):
         """With `recover=False` it trusts every step to have worked: a baseline to compare with."""
         self.arm, self.camera, self.make_policy = arm, camera, make_policy
         self.target, self.recover, self.tell = target, recover, tell
+        self.remembered = remembered  # where the target was seen last, if ever
         self.report = Report()
         self.reaching_for: np.ndarray | None = None
         self.expected = 0  # objects seen last time
@@ -109,7 +114,7 @@ class FetchAgent:
         else:
             raise GiveUp("the camera stopped sending usable pictures")
         self.last_time, self.expected = frame.time, len(frame.masks)
-        seen = locate(self.camera.believed, frame.masks, {self.target: OBJECTS[self.target].size})
+        seen = locate(self.camera.believed, frame.masks, BOX_SIZES)
         cups = [s for s in seen if s.label == "cup"]
         targets = [s for s in seen if s.label == self.target]
         return Scene(
@@ -117,6 +122,7 @@ class FetchAgent:
             [c for c in cups if c.fit >= FALLEN_BELOW],
             [c for c in cups if c.fit < FALLEN_BELOW],
             max(targets, key=lambda s: s.visible, default=None),
+            [s for s in seen if s.label not in ("cup", self.target)],
         )
 
     def recovered(self, kind: str, text: str) -> None:
@@ -128,13 +134,19 @@ class FetchAgent:
         obstacles = [(c.x, c.y, c.size[0] / 2, c.size[2]) for c in scene.standing if c is not skip]
         obstacles += [(c.x, c.y, 0.055, 0.08) for c in scene.fallen]
         names = []
-        for i, (x, y, radius, height) in enumerate(obstacles[:MAX_OBSTACLES]):
-            name = f"cup{i}"
-            a = self.arm.model.joint(name).qposadr[0]
-            self.arm.scene[a : a + 7] = [x, y, height / 2, 1, 0, 0, 0]
-            self.arm.sizes[self.arm.model.geom(name).id, :2] = radius, height / 2
-            names.append(name)
+        for i, (x, y, radius, height) in enumerate(obstacles[:MAX_CUPS]):
+            names.append(self._occupy(f"cup{i}", x, y, 0.0, (radius, height / 2, 0), height / 2))
+        boxes = scene.others + ([scene.target] if scene.target else [])
+        for i, box in enumerate([b for b in boxes if not same(b, skip)][:MAX_BOXES]):
+            half = np.array(box.size) / 2
+            names.append(self._occupy(f"box{i}", box.x, box.y, box.yaw, half, half[2]))
         self.arm.set_obstacles(names)
+
+    def _occupy(self, name: str, x, y, yaw, size, z) -> str:
+        a = self.arm.model.joint(name).qposadr[0]
+        self.arm.scene[a : a + 7] = [x, y, z, np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)]
+        self.arm.sizes[self.arm.model.geom(name).id] = size
+        return name
 
     # --- acting ----------------------------------------------------------------------------------
 
@@ -236,6 +248,21 @@ class FetchAgent:
         self.note("done" if self.report.ok else "stopped", self.report.reason)
         return self.report
 
+    def next_cup(self, scene: Scene, cups: list[Seen]) -> Seen:
+        """The cup in front of the remembered place, or the search policy's choice without a useful memory."""
+        shapes = [Cup(c.x, c.y, c.size[0] / 2, c.size[2]) for c in cups]
+        if self.remembered is not None:
+            choice = likely_cover(shapes, self.remembered, self.target)
+            if choice is not None:
+                self.note("clear", f"I last saw the {self.target} where this cup stands now.")
+                return cups[choice]
+            self.remembered = None
+            self.note("memory", f"The {self.target} is no longer where I last saw it.")
+        policy = self.make_policy(shapes)
+        choice = policy.choose(View(tuple(range(len(cups))), 0.0, shrink(scene.image)))
+        self.note("clear", f"The {self.target} is hidden, moving a cup.")
+        return cups[choice]
+
     def _run(self) -> None:
         for _ in range(MAX_ACTIONS):
             scene = self.look()
@@ -248,14 +275,30 @@ class FetchAgent:
             cups = scene.in_the_way
             if not cups:
                 raise GiveUp(f"I moved everything I could and still do not see the {self.target}")
-            policy = self.make_policy([Cup(c.x, c.y, c.size[0] / 2, c.size[2]) for c in cups])
-            cup = cups[policy.choose(View(tuple(range(len(cups))), 0.0, shrink(scene.image)))]
-            self.note("clear", f"The {self.target} is hidden, moving a cup.")
+            cup = self.next_cup(scene, cups)
             try:
                 self.move_cup(scene, cup)
             except Unreachable:
                 self.make_room(scene, cup.xy, skip=cup)
         raise GiveUp("too many attempts")
+
+
+def likely_cover(cups: list[Cup], spot: tuple[float, float], target: str) -> int | None:
+    """The cup that hides `spot` from the camera, or None if an object there would be in plain sight."""
+    yaws = np.arange(6) * np.pi / 6  # how it lies may have been misjudged or changed
+    poses = np.column_stack([np.tile(spot, (len(yaws), 1)), yaws])
+    visibility = Visibility(poses, cups, target)
+    everything = np.ones(len(cups), bool)
+    if visibility.fraction(everything).mean() >= FOUND_AT:
+        return None
+    without = [visibility.fraction(np.arange(len(cups)) != i).mean() for i in range(len(cups))]
+    if max(without) - visibility.fraction(everything).mean() > 0.1:
+        return int(np.argmax(without))
+    return int(np.argmin([np.hypot(c.x - spot[0], c.y - spot[1]) for c in cups]))
+
+
+def same(a: Seen, b: Seen | None) -> bool:
+    return b is not None and a.label == b.label and bool(np.linalg.norm(a.xy - b.xy) < 0.03)
 
 
 def shrink(image: np.ndarray, factor: int = 3) -> np.ndarray:

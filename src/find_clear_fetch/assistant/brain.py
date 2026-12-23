@@ -1,0 +1,252 @@
+"""Turn a request into one safe action with a local language model.
+
+The model never controls the arm. It picks one of five actions, and everything it returns is checked here: an
+unknown action or object is refused, and the model gets one chance to correct itself. The arm's own checks
+still apply after that.
+"""
+
+import copy
+import json
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Protocol
+
+from .memory import Memory, when
+
+MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
+ACTIONS = ("fetch", "search_memory", "remember", "answer", "ask")
+MAX_STEPS = 4
+
+PROMPT = """You are the mind of a small robot arm on a desk. The user sits opposite the robot.
+You can fetch exactly these objects: {things}.
+Reply with one JSON object and nothing else. Choose one action:
+{{"action": "fetch", "object": "<one of the objects above>", "say": "<short sentence>"}}
+{memory_action}{{"action": "remember", "fact": "<what to remember>", "say": "<short sentence>"}}
+{{"action": "answer", "say": "<short answer>"}}
+{{"action": "ask", "say": "<short question>"}}
+
+Rules:
+- People often name a need instead of an object. Work out which object above serves it and fetch it.
+- What you see is only part of the desk: the other objects may be hidden behind cups. You can fetch any object
+  on the list, seen or not, because you will search for it. Never refuse one for being out of sight.
+- If the request fits none of the objects above, say so with "answer". Never fetch a substitute.
+- If it is unclear what the user wants, use "ask". Do not guess.
+- A question gets an "answer", not a "fetch".
+- Use "remember" only when the user tells you a lasting fact or asks you to remember something.
+{memory_rules}- Speak plainly, in one or two short sentences."""
+
+MEMORY_ACTION = (
+    '{"action": "search_memory", "object": "<object or empty>", "query": "<key words or empty>", '
+    '"at": "<weekday or YYYY-MM-DD, then HH:MM, or empty>"}\n'
+)
+MEMORY_RULES = """- You have a memory. The last sighting of each object, and things you were told that may
+  matter, are listed with the request. Use them first.
+- The list says nothing about earlier moments. When asked about one, always search with "object" and "at",
+  for example "Tuesday 18:30", before you say that you do not know.
+- To look for anything else in the past, search with key words in "query".
+- If two things you were told disagree, the later one is right: act on it and do not discuss the difference.
+- When asked where something is or was, always give both parts of the place: left side, middle or right side,
+  and close to the robot or close to you. You are the robot, and "you" is the user.
+- When asked when, name the weekday and the time.
+- If the memory does not contain the answer, say that you do not know. Never make anything up.
+"""
+
+
+class LanguageModel(Protocol):
+    def __call__(self, messages: list[dict[str, str]]) -> str: ...
+
+
+class Qwen:
+    """Runs on this computer with MLX. Nothing is sent anywhere."""
+
+    def __init__(self, name: str = MODEL, max_tokens: int = 200):
+        from mlx_lm import load
+        from mlx_lm.sample_utils import make_sampler
+
+        self.model, self.tokenizer = load(name)
+        self.sampler, self.max_tokens = make_sampler(temp=0.0), max_tokens
+        self._prefix: list[int] = []  # tokens of the instructions, which are the same for every request
+        self._cache = None
+
+    def __call__(self, messages: list[dict[str, str]]) -> str:
+        from mlx_lm import generate
+
+        prompt = self._tokens(messages)
+        if not self._prefix or prompt[: len(self._prefix)] != self._prefix:
+            self._remember_instructions(messages[0])
+        cache = copy.deepcopy(self._cache)
+        prompt = prompt[len(self._prefix) :]
+        return generate(
+            self.model,
+            self.tokenizer,
+            prompt,
+            max_tokens=self.max_tokens,
+            sampler=self.sampler,
+            prompt_cache=cache,
+        )
+
+    def _tokens(self, messages: list[dict[str, str]]) -> list[int]:
+        return list(
+            self.tokenizer.apply_chat_template(
+                messages, add_generation_prompt=True, enable_thinking=False, return_dict=False
+            )
+        )
+
+    def _remember_instructions(self, system: dict[str, str]) -> None:
+        """Read the instructions once and reuse the result, which saves most of the waiting."""
+        import mlx.core as mx
+        from mlx_lm.models.cache import make_prompt_cache
+
+        a, b = (self._tokens([system, {"role": "user", "content": word}]) for word in ("one", "two"))
+        self._prefix = a[: next(i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y)]
+        self._cache = make_prompt_cache(self.model)
+        self.model(mx.array([self._prefix]), cache=self._cache)
+        mx.eval([c.state for c in self._cache])
+
+
+@dataclass
+class Decision:
+    action: str  # fetch, remember, answer or ask
+    say: str
+    thing: str = ""
+    fact: str = ""
+    searches: list[dict] = field(default_factory=list)
+
+
+class Mistake(ValueError):
+    """The model returned something that cannot be carried out."""
+
+
+class Brain:
+    def __init__(
+        self,
+        model: LanguageModel,
+        things: list[str],
+        memory: Memory | None = None,
+        always_show: int = 0,
+        clock: Callable[[], datetime] = datetime.now,
+    ):
+        """`memory` can be searched by the model. `always_show` instead pastes the latest entries into the
+        prompt, which is the simple alternative to searching that we compare with."""
+        self.model, self.things, self.memory, self.clock = model, things, memory, clock
+        self.always_show = always_show
+        self.can_search = memory is not None and not always_show
+        self.history: list[dict[str, str]] = []
+
+    def decide(self, request: str, visible: list[tuple[str, str]]) -> Decision:
+        """`visible` lists what the camera shows right now: (object, place)."""
+        system = PROMPT.format(
+            things=", ".join(self.things).replace("mouse", "mouse (for a computer)"),
+            memory_action=MEMORY_ACTION if self.can_search else "",
+            memory_rules=MEMORY_RULES if self.can_search else "",
+        )
+        seen = "; ".join(f"{thing} ({spot})" for thing, spot in visible) or "nothing"
+        now = self.clock()
+        lines = [f"Now: {when(now)}", f"In plain sight right now: {seen}"]
+        if self.memory and self.always_show:
+            lines += ["Your latest memories:", *map(str, self.memory.recent(self.always_show))]
+        elif self.can_search:
+            lines += ["Last sightings:", *(self._last_sighting(t, now) for t in self.things)]
+            if facts := self.memory.facts(request):
+                lines += ["You were told, oldest first:", *map(str, facts)]
+        turn = [{"role": "user", "content": "\n".join([*lines, f'The user says: "{request}"'])}]
+        searches, mistakes = [], 0
+        for step in range(MAX_STEPS):
+            reply = self.model([{"role": "system", "content": system}, *self.history[-6:], *turn])
+            try:
+                action = self.check(reply)
+            except Mistake as e:
+                mistakes += 1
+                if mistakes > 1:
+                    break
+                turn += [_said(reply), {"role": "user", "content": f"That was not valid: {e}. Try again."}]
+                continue
+            if action["action"] != "search_memory":
+                self.history += [
+                    {"role": "user", "content": f'The user says: "{request}"'},
+                    _said(json.dumps(action)),
+                ]
+                return Decision(
+                    action["action"],
+                    action["say"],
+                    action.get("object", ""),
+                    action.get("fact", ""),
+                    searches,
+                )
+            searches.append(action)
+            result = self._search(action, now)
+            hint = "Answer now." if step == MAX_STEPS - 2 else "Answer, or search again with other words."
+            turn += [_said(reply), {"role": "user", "content": f"Memory:\n{result}\n{hint}"}]
+        return Decision("ask", "Sorry, I did not get that. Could you say it another way?", searches=searches)
+
+    def _last_sighting(self, thing: str, now: datetime) -> str:
+        entry = self.memory.last_seen(thing)
+        if entry is None:
+            return f"- {thing}: never seen"
+        if now - entry.end < timedelta(minutes=10):
+            return f"- {thing}: it is there now. {entry.text}"
+        return f"- {thing}: last seen {when(entry.end)}. {entry.text}"
+
+    def _search(self, action: dict, now: datetime) -> str:
+        thing, at = action["object"], moment(action["at"], now)
+        if thing and at:
+            found = self.memory.search(thing=thing, kind="seen", since=at, until=at, limit=1)
+            return f"At {when(at)}: {found[0].text if found else f'the {thing} was not in sight.'}"
+        found = self.memory.search(action["query"], thing, since=at, until=at)
+        return "\n".join(["Oldest first:", *map(str, found)]) if found else "Nothing found."
+
+    def check(self, reply: str) -> dict:
+        """The action in a reply, with every field present and valid."""
+        found = re.search(r"\{.*\}", reply, re.DOTALL)
+        if not found:
+            raise Mistake("there was no JSON object")
+        try:
+            action = json.loads(found.group())
+        except json.JSONDecodeError as e:
+            raise Mistake("the JSON was malformed") from e
+        kind = action.get("action")
+        if kind not in ACTIONS or (kind == "search_memory" and not self.can_search):
+            raise Mistake(f"{kind!r} is not an action you can use")
+        if kind == "search_memory":
+            thing = str(action.get("object") or "").lower()
+            return {
+                "action": kind,
+                "query": str(action.get("query") or ""),
+                "object": thing if thing in [*self.things, "cup"] else "",
+                "at": str(action.get("at") or ""),
+            }
+        if not str(action.get("say") or "").strip():
+            raise Mistake('"say" is missing')
+        if kind == "fetch":
+            action["object"] = str(action.get("object") or "").lower()
+            if action["object"] not in self.things:
+                raise Mistake(f"{action['object']!r} is not an object you can fetch")
+        if kind == "remember" and not str(action.get("fact") or "").strip():
+            raise Mistake('"fact" is missing')
+        return action
+
+
+def _said(text: str) -> dict[str, str]:
+    return {"role": "assistant", "content": text}
+
+
+def moment(text: str, now: datetime) -> datetime | None:
+    """The latest past moment that a phrase like "Tuesday 18:30" or "2026-12-15 18:30" can mean."""
+    clock = re.search(r"\b(\d{1,2}):(\d{2})\b", text)
+    hour, minute = map(int, clock.groups()) if clock else (12, 0)
+    if hour > 23 or minute > 59:
+        return None
+    # A weekday counts more than a date, because the model often gets the date wrong.
+    for back in range(8):
+        day = (now - timedelta(days=back)).replace(hour=hour, minute=minute, second=0, microsecond=0)
+        names = [day.strftime("%A").lower()] + {0: ["today"], 1: ["yesterday"]}.get(back, [])
+        if day <= now and any(n in text.lower() for n in names):
+            return day
+    if date := re.search(r"\d{4}-\d{2}-\d{2}", text):
+        try:
+            return datetime.fromisoformat(date.group()).replace(hour=hour, minute=minute)
+        except ValueError:
+            return None
+    return None
