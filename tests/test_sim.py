@@ -13,16 +13,17 @@ pytestmark = pytest.mark.skipif(not ARM_XML.exists(), reason="run scripts/fetch_
 @pytest.fixture
 def arm():
     model = build_model({"mouse": Placement("mouse", 0.5, 0.4)})
-    return Arm(model, mujoco.MjData(model))
+    return Arm.in_sim(model, mujoco.MjData(model))
 
 
 @pytest.mark.parametrize("yaw", [0.0, 0.8, np.pi / 2])
 def test_ik_reaches_the_requested_pose(arm, yaw):
     point = np.array([0.24, 0.06, 0.03])
-    arm.data.qpos[arm.qadr] = arm.solve(point, yaw, tool_x=0.018)
-    mujoco.mj_forward(arm.model, arm.data)
-    rot = arm.data.xmat[arm.body].reshape(3, 3)
-    tip = arm.data.xpos[arm.body] + rot @ [0.018, 0, TIP_Z]
+    data = mujoco.MjData(arm.model)
+    data.qpos[arm.qadr] = arm.solve(point, yaw, tool_x=0.018)
+    mujoco.mj_forward(arm.model, data)
+    rot = data.xmat[arm.body].reshape(3, 3)
+    tip = data.xpos[arm.body] + rot @ [0.018, 0, TIP_Z]
     assert tip == pytest.approx(point, abs=1e-3)
     assert rot[:, 0] == pytest.approx([np.cos(yaw), np.sin(yaw), 0], abs=1e-2)
     assert rot[:, 2] == pytest.approx([0, 0, 1], abs=1e-2)
@@ -38,7 +39,7 @@ def test_cup_hides_the_target():
     for placements, low, high in ((scene, 0.0, 0.2), ({"target": scene["target"]}, 0.95, 1.0)):
         model = build_model(placements)
         data = mujoco.MjData(model)
-        Arm(model, data)
+        Arm.in_sim(model, data)
         assert low <= visible_fraction(model, data, "target") <= high
 
 

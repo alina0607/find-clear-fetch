@@ -45,7 +45,7 @@ def run_fetch(
     scene = hidden_scene(seed, target)
     model = build_model(scene)
     data = mujoco.MjData(model)
-    arm = Arm(model, data, make_recorder(model, data) if make_recorder else None)
+    arm = Arm.in_sim(model, data, make_recorder(model, data) if make_recorder else None)
     cup_size, target_size = OBJECTS["cup"].size, OBJECTS[target].size
     side = 1 if scene["cup"].y >= 0 else -1
 

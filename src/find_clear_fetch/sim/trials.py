@@ -30,7 +30,7 @@ def move_aside_trial(seed: int, kind: str = "cup") -> Result:
             break
     model = build_model({"object": Placement(kind, *start)})
     data = mujoco.MjData(model)
-    arm = Arm(model, data)
+    arm = Arm.in_sim(model, data)
     try:
         arm.move_aside(start, goal, width=OBJECTS[kind].size[0], height=grasp_height(kind))
     except Unreachable as e:
@@ -50,7 +50,7 @@ def grasp_trial(seed: int, kind: str = "mouse") -> Result:
     size = OBJECTS[kind].size
     model = build_model({"object": Placement(kind, x, y, yaw)})
     data = mujoco.MjData(model)
-    arm = Arm(model, data)
+    arm = Arm.in_sim(model, data)
     try:
         arm.grasp((x, y), yaw + np.pi / 2, width=size[1], height=grasp_height(kind))
     except Unreachable as e:

@@ -55,7 +55,7 @@ class SearchTask:
         self.model = build_model(placements)
         self.data = mujoco.MjData(self.model)
         recorder = make_recorder(self) if make_recorder else None
-        self.arm = Arm(self.model, self.data, recorder)
+        self.arm = Arm.in_sim(self.model, self.data, recorder)
         self.policy_name = policy
         self.present = tuple(range(len(self.clutter.cups)))  # cups still in the search area
         self.cups = list(self.clutter.cups)  # where the robot believes they are

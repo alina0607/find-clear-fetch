@@ -1,4 +1,9 @@
-"""Joint control, inverse kinematics and the skills we need: grasp, place and move aside."""
+"""Inverse kinematics, collision-free paths and the skills we need: grasp, place and move aside.
+
+Plans are made in a MuJoCo model and carried out through the `Robot` interface, simulated or physical. In
+`Arm.in_sim` the planner reads exact object positions from the simulation. The agent instead gives it a model
+of its own that holds only what the camera has shown.
+"""
 
 import copy
 from collections.abc import Callable, Iterable
@@ -6,7 +11,9 @@ from collections.abc import Callable, Iterable
 import mujoco
 import numpy as np
 
-JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]
+from find_clear_fetch.robot import JOINTS, Robot
+from find_clear_fetch.robot.sim import SimRobot
+
 REST = np.array([0.0, -1.7, 1.2, 0.6, 0.0])  # folded up, fingertips 18 cm above the table
 
 # Fingertip geometry in the gripper frame: fingers point along -z and close along x.
@@ -25,23 +32,20 @@ class Unreachable(Exception):
 
 
 class Arm:
-    def __init__(
-        self,
-        model: mujoco.MjModel,
-        data: mujoco.MjData,
-        on_step: Callable[[], None] | None = None,
-    ):
-        self.model, self.data, self.on_step = model, data, on_step
+    def __init__(self, robot: Robot, plan_model: mujoco.MjModel, world: mujoco.MjData | None = None):
+        """`world` is where the planner reads object poses from; without it, set them in `self.scene`."""
+        self.robot, self.world = robot, world
+        self.model = model = plan_model
+        self.scene = np.array(plan_model.qpos0) if world is None else world.qpos
         self.tilt = 0.0  # current outward lean of the fingers
         self.qadr = np.array([model.joint(j).qposadr[0] for j in JOINTS])
         self.dadr = np.array([model.joint(j).dofadr[0] for j in JOINTS])
         self.limits = np.array([model.joint(j).range for j in JOINTS])
-        self.ctrl = np.array([model.actuator(j).id for j in JOINTS])
-        self.grip_ctrl = model.actuator("gripper").id
+        self.grip_qadr = model.joint("gripper").qposadr[0]
         self.body = model.body("gripper").id
-        # Plan on a copy of the model, so obstacles can be inflated without touching the simulation.
-        self._plan_model = copy.copy(model)
-        self._scratch = mujoco.MjData(self._plan_model)
+        # Obstacles are inflated in the planning model; these are their real sizes.
+        self.sizes = model.geom_size.copy()
+        self._scratch = mujoco.MjData(model)
         self._table = model.geom("table").id
         self._obstacle = np.zeros(model.ngeom, bool)
         self._obstacle[self._table] = True
@@ -51,21 +55,21 @@ class Arm:
         for i in range(model.nbody):
             if model.body(model.body_rootid[i]).name == "base":
                 self._part[i] = 2 if i in hand else 1
-        self.reset()
 
-    def reset(self) -> None:
-        self.data.qpos[self.qadr] = REST
-        self.data.ctrl[self.ctrl] = REST
-        self.data.ctrl[self.grip_ctrl] = GRIPPER_CLOSED
-        mujoco.mj_forward(self.model, self.data)
+    @classmethod
+    def in_sim(
+        cls, model: mujoco.MjModel, data: mujoco.MjData, on_step: Callable[[], None] | None = None
+    ) -> "Arm":
+        """An arm at rest in a simulation, planning with the simulation's exact object positions."""
+        robot = SimRobot(model, data, on_step)
+        robot.reset(REST, GRIPPER_CLOSED)
+        return cls(robot, copy.copy(model), data)
 
     # --- low level -------------------------------------------------------------------------------
 
     def step(self, seconds: float) -> None:
-        for _ in range(round(seconds / self.model.opt.timestep)):
-            mujoco.mj_step(self.model, self.data)
-            if self.on_step:
-                self.on_step()
+        for _ in range(round(seconds / self.robot.period)):
+            self.robot.command()
 
     def solve(self, point, yaw: float, tool_x: float, tilt: float = 0.0) -> np.ndarray:
         """Joint angles that put a fingertip-level tool point at `point`.
@@ -84,13 +88,14 @@ class Arm:
             goal = lean @ _rotation([0, 0, 1], yaw)
         tool = np.array([tool_x, 0, TIP_Z])
         d = self._scratch
-        d.qpos[:] = self.data.qpos
+        d.qpos[:] = self.scene
+        d.qpos[self.grip_qadr] = self.robot.gripper()
         for roll in (0.0, 1.5, -1.5):
             d.qpos[self.qadr] = [-heading, -0.3, 0.6, 1.2 - tilt, roll]
             best, stalled = np.inf, 0
             for _ in range(80):
-                mujoco.mj_kinematics(self._plan_model, d)
-                mujoco.mj_comPos(self._plan_model, d)
+                mujoco.mj_kinematics(self.model, d)
+                mujoco.mj_comPos(self.model, d)
                 rot = d.xmat[self.body].reshape(3, 3)
                 tip = d.xpos[self.body] + rot @ tool
                 turn = 0.5 * np.cross(rot, goal, axis=0).sum(axis=1)
@@ -107,7 +112,7 @@ class Arm:
                 if stalled > 12:
                     break
                 jacp, jacr = np.zeros((3, self.model.nv)), np.zeros((3, self.model.nv))
-                mujoco.mj_jac(self._plan_model, d, jacp, jacr, tip, self.body)
+                mujoco.mj_jac(self.model, d, jacp, jacr, tip, self.body)
                 jac = np.vstack([jacp[:, self.dadr], 0.15 * jacr[:, self.dadr]])
                 dq = jac.T @ np.linalg.solve(jac @ jac.T + 1e-5 * np.eye(6), error)
                 q = d.qpos[self.qadr] + np.clip(dq, -0.4, 0.4)
@@ -118,15 +123,15 @@ class Arm:
         """Round objects the hand has to avoid besides the table. Only list what the robot knows about."""
         self._obstacle[:] = False
         self._obstacle[self._table] = True
-        self._plan_model.geom_size[:] = self.model.geom_size
+        self.model.geom_size[:] = self.sizes
         for name in names:
             g = self.model.geom(name).id
             self._obstacle[g] = True
-            self._plan_model.geom_size[g, :2] += SAFETY
+            self.model.geom_size[g, :2] += SAFETY
 
     def _collides(self, d: mujoco.MjData) -> bool:
         """Whether the hand touches the rest of the arm, or any part of the arm touches an obstacle."""
-        mujoco.mj_collision(self._plan_model, d)
+        mujoco.mj_collision(self.model, d)
         if not d.ncon:
             return False
         geoms = d.contact.geom
@@ -148,11 +153,10 @@ class Arm:
 
     def move_joints(self, goal: np.ndarray, speed: float = 1.5) -> None:
         """Smoothly ramp the commanded joint angles; `speed` is in rad/s."""
-        start = self.data.ctrl[self.ctrl].copy()
-        n = max(20, round(np.abs(goal - start).max() / speed / self.model.opt.timestep))
+        start = self.robot.commanded.copy()
+        n = max(20, round(np.abs(goal - start).max() / speed / self.robot.period))
         for s in np.linspace(0, 1, n):
-            self.data.ctrl[self.ctrl] = start + (goal - start) * s * s * (3 - 2 * s)
-            self.step(self.model.opt.timestep)
+            self.robot.command(start + (goal - start) * s * s * (3 - 2 * s))
 
     def move_line(self, start, end, yaw: float, tool_x: float, speed: float = 0.10) -> None:
         """Move the fingertips along a straight line at `speed` m/s, continuing from the current lean."""
@@ -161,12 +165,11 @@ class Arm:
 
     def follow(self, path: list[tuple[np.ndarray, float]], seconds: float) -> None:
         """Run through planned joint angles at an even pace."""
-        steps = max(1, round(seconds / len(path) / self.model.opt.timestep))
+        steps = max(1, round(seconds / len(path) / self.robot.period))
         for q, tilt in path:
-            begin = self.data.ctrl[self.ctrl].copy()
+            begin = self.robot.commanded.copy()
             for k in range(1, steps + 1):
-                self.data.ctrl[self.ctrl] = begin + (q - begin) * k / steps
-                self.step(self.model.opt.timestep)
+                self.robot.command(begin + (q - begin) * k / steps)
             self.tilt = tilt
 
     def plan_line(self, start, end, yaw: float, tool_x: float, tilt: float) -> list[tuple[np.ndarray, float]]:
@@ -193,18 +196,20 @@ class Arm:
         point = [*xy, height]
         self.tilt = self.least_tilt(point, yaw, tool_x)
         goal = self.solve(point, yaw, tool_x, self.tilt)
-        folded = self.data.ctrl[self.ctrl].copy()
+        folded = self.robot.commanded.copy()
         folded[1:4] = REST[1:4]
         self.move_joints(folded)
         self.move_joints(np.array([goal[0], *REST[1:4], goal[4]]))
         self.move_joints(goal)
 
     def set_gripper(self, angle: float, seconds: float = 0.5) -> None:
-        start = self.data.ctrl[self.grip_ctrl]
-        n = round(seconds / self.model.opt.timestep)
-        for s in np.linspace(0, 1, n):
-            self.data.ctrl[self.grip_ctrl] = start + (angle - start) * s
-            self.step(self.model.opt.timestep)
+        start = self.robot.commanded_gripper
+        for s in np.linspace(0, 1, round(seconds / self.robot.period)):
+            self.robot.command(gripper=start + (angle - start) * s)
+
+    def is_holding(self) -> bool:
+        """Closed jaws that stop early have something between them. The real servo reports the same angle."""
+        return self.robot.gripper() > GRIPPER_CLOSED + 0.12
 
     def rest(self) -> None:
         self.move_joints(REST)
@@ -220,14 +225,15 @@ class Arm:
         height: float,
         margin: float = 0.030,
         both_ways: bool = True,
+        clearance: float = 0.006,
     ) -> None:
         """Close on an object of `width` along `close_along` (radians), then lift it clear.
 
         `margin` is the extra jaw opening. `both_ways` allows the hand to be turned round by 180 degrees.
+        `clearance` is the gap between the fixed jaw and the object; the moving jaw closes the rest.
         """
         center = np.asarray(center[:2], float)
-        # The fixed jaw stops 6 mm from the object; the moving jaw closes the rest of the way.
-        tool_x = FIXED_TIP_X + 0.006 + width / 2
+        tool_x = FIXED_TIP_X + clearance + width / 2
         self.set_gripper(opening_angle(width + margin))
         yaw, travel = self._best_yaw([*center, height], close_along, tool_x, both_ways)
         self.hover_over(center, yaw, tool_x)
@@ -236,17 +242,28 @@ class Arm:
         self.step(0.2)
         self.move_line([*center, height], [*center, travel], yaw, tool_x)
 
-    def place(self, xy, yaw: float, width: float, height: float) -> None:
-        """Carry the held object to `xy`, lower the fingertips to `height` and let go."""
+    def place(
+        self, xy, yaw: float, width: float, height: float, still_holding: Callable[[], bool] | None = None
+    ) -> bool:
+        """Carry the held object to `xy`, lower the fingertips to `height` and let go.
+
+        With `still_holding`, stop before lowering and return False if the object was lost on the way.
+        """
         xy = np.asarray(xy[:2], float)
         tool_x = FIXED_TIP_X + width / 2
         yaw, travel = self._best_yaw([*xy, height], yaw, tool_x)
         self.hover_over(xy, yaw, tool_x, travel)
         path = self.plan_line([*xy, travel], [*xy, height], yaw, tool_x, self.tilt)
         seconds = (travel - height) / 0.10
+        if still_holding and not still_holding():
+            return False
         self.follow(path, seconds)
+        if still_holding and not still_holding():
+            self.follow(path[::-1], seconds)
+            return False
         self.set_gripper(opening_angle(width + 0.016))
         self.follow(path[::-1], seconds)  # the way in is known to be free
+        return True
 
     def move_aside(self, center, goal, width: float, height: float, close_along: float | None = None) -> None:
         """Pick up an upright round object and stand it at `goal`.
