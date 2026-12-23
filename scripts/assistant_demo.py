@@ -1,7 +1,7 @@
 """A film of one conversation: the robot is told something, cups hide an object, and memory helps to find it.
 
-The user's lines are spoken by a synthetic voice and really transcribed. Nothing else is scripted: the answers come
-from the language model and the movements from the agent.
+The user's lines are spoken by a synthetic voice and really transcribed. Nothing else is scripted: the answers
+come from the language model and the movements from the agent.
 
 Usage: python scripts/assistant_demo.py --seed 100
 """
