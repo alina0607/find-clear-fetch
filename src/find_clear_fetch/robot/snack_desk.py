@@ -2,7 +2,9 @@
 
 from collections.abc import Callable
 
-from .arranger import Arranger
+from find_clear_fetch.sim.arm import Unreachable
+
+from .arranger import Arranger, snacks
 
 
 class SnackDesk:
@@ -15,6 +17,18 @@ class SnackDesk:
 
     def fetch(self, thing: str, remembered: tuple[float, float] | None = None) -> tuple[bool, str]:
         return False, "I only lay out snacks at the moment"
+
+    def count(self) -> str:
+        """Go and look how many snacks there are."""
+        if not self.allow("The arm will move now to look at the snacks."):
+            return "I was not allowed to move."
+        try:
+            pile, laid = self.arranger.count()
+        except Unreachable as e:
+            return f"I could not look at the table: {e}."
+        if not laid:
+            return f"I see {snacks(pile)} in the pile."
+        return f"I see {snacks(pile)} in the pile and {snacks(laid)} where the patterns go."
 
     def arrange(self, pattern: str, count: int) -> tuple[bool, str]:
         if not self.allow(f"The arm will move now to lay out a {pattern} of {count} snacks."):

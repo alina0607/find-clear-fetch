@@ -468,3 +468,13 @@ def test_pictures_are_taken_when_the_hand_hangs_still():
     hand.arm.step = steps.append
     hand.wait_until_still()
     assert len(steps) == 3
+
+
+def test_the_robot_looks_before_it_says_how_many_snacks_there_are():
+    _, hand = make_hand(np.vstack([scattered(4, seed=2), CENTRE]))
+    said, script = [], iter(['{"action": "look", "say": "Let me look."}'])
+    brain = Brain(lambda messages: next(script), [], Memory(":memory:"), patterns=PATTERNS)
+    desk = SnackDesk(Arranger(hand, Rule(), None, quiet))
+    Helper(brain, brain.memory, desk, said.append).hear("How many snacks do you see?")
+    assert said == ["Let me look.", "I see 4 snacks in the pile and one snack where the patterns go."]
+    assert brain.result == said[1]

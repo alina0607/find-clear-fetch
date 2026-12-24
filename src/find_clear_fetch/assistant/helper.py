@@ -43,13 +43,16 @@ class Helper:
             request, [(n, place(x, y)) for n, x, y in seen if n in self.brain.things]
         )
         # What it remembers is said as it is, because every word of a place or a time counts.
-        (self.tell if decision.action in ("arrange", "ask") else self.say)(decision.say)
+        (self.tell if decision.action in ("arrange", "look", "ask") else self.say)(decision.say)
         if decision.action == "remember":
             self.memory.told(self.clock(), decision.fact)
         if decision.action == "fetch":
             self.fetch(decision.thing)
         if decision.action == "arrange":
             self.arrange(decision.pattern, decision.count)
+        if decision.action == "look":
+            self.brain.result = seen_now = self.desk.count()
+            self.tell(seen_now)
         return decision
 
     def fetch(self, thing: str) -> bool:

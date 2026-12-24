@@ -76,6 +76,18 @@ class Arranger:
         self.hand.arm.rest()
         return report
 
+    def count(self) -> tuple[int, int]:
+        """Snacks in the pile, and snacks where the pattern goes."""
+        self.hand.get_ready()
+        pile = self.hand.survey(PILE, "pile")
+        laid = max(len(self._inside(self.hand.survey(view, "pattern"))) for view in VIEWS)
+        self.hand.arm.rest()
+        return len([s for s in pile.whole()[0] if not within(s, PATTERN_AREA)]), laid
+
+    @staticmethod
+    def _inside(table: Survey) -> list:
+        return [s for s in table.snacks if s.radius > CRUMB and within(s.spot, PATTERN_AREA)]
+
     def clear(self, most_misses: int = 6, most_pushes: int = 4) -> Report:
         """Carry the snacks that lie where the pattern goes back to the pile."""
         report = Report("empty table", 0, np.zeros((0, 2)))
@@ -93,7 +105,7 @@ class Arranger:
             pile = self.hand.survey(PILE, "pile")
             for view in VIEWS:
                 table = self.hand.survey(view, "pattern")
-                inside = [s for s in table.snacks if s.radius > CRUMB and within(s.spot, PATTERN_AREA)]
+                inside = self._inside(table)
                 if inside:
                     break
             report.lying = from_table(np.array([s.spot for s in inside]).reshape(-1, 2))

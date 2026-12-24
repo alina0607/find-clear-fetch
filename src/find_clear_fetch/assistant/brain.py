@@ -18,7 +18,7 @@ from .memory import Memory, when
 
 MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
 KEEP_INSTRUCTIONS = 12  # different sets of instructions kept in memory
-ACTIONS = ("fetch", "arrange", "search_memory", "remember", "answer", "ask")
+ACTIONS = ("fetch", "arrange", "look", "search_memory", "remember", "answer", "ask")
 MAX_STEPS = 4
 USUAL_COUNT = 12  # snacks in a pattern when the user names no number
 
@@ -45,12 +45,15 @@ Rules:
 ARRANGE_ACTION = (
     '{{"action": "arrange", "pattern": "<one of: {patterns}>", "count": <number of snacks, 0 if not said>, '
     '"say": "<short sentence: what you are going to do>"}}\n'
+    '{{"action": "look", "say": "<short sentence: that you go and look>"}}\n'
 )
 ARRANGE_RULES = """- Small snacks lie on the desk. You can lay them out, but only as one of these patterns:
   {patterns}.
   People use other words for them. If the shape they describe looks like one of these patterns, arrange
   that one. Only for a shape that looks like none of them say with "answer" that you have not learned it,
   and name the ones you know.
+- You see the snacks only while you look at them. When asked what you see or how many snacks there are, always
+  use "look". Never name a number yourself.
 - A wish such as "something romantic" or "cheer me up" can be served by a pattern that fits it.
 """
 MEMORY_ACTION = (
@@ -166,7 +169,7 @@ class Qwen:
 
 @dataclass
 class Decision:
-    action: str  # fetch, arrange, remember, answer or ask
+    action: str  # fetch, arrange, look, remember, answer or ask
     say: str
     thing: str = ""
     fact: str = ""
@@ -248,6 +251,8 @@ class Brain:
 
     def _situation(self, request: str, visible: list[tuple[str, str]], now: datetime) -> str:
         seen = "; ".join(f"{thing} ({spot})" for thing, spot in visible) or "nothing"
+        if self.patterns and not visible:
+            seen = "you have not looked at the table just now"
         lines = [f"Now: {when(now)}", f"In plain sight right now: {seen}"]
         if self.memory and self.always_show:
             lines += ["Your latest memories:", *map(str, self.memory.recent(self.always_show))]
@@ -277,7 +282,11 @@ class Brain:
         """The action in a reply, with every field present and valid."""
         action = _json_in(reply)
         kind = action.get("action")
-        possible = {"search_memory": self.can_search, "arrange": bool(self.patterns)}
+        possible = {
+            "search_memory": self.can_search,
+            "arrange": bool(self.patterns),
+            "look": bool(self.patterns),
+        }
         if kind not in ACTIONS or not possible.get(kind, True):
             raise Mistake(f"{kind!r} is not an action you can use")
         if kind == "search_memory":
