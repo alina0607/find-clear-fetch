@@ -69,7 +69,7 @@ The README has the results. What is not in there:
 - Seeds 5000-5799 of `evaluate_pick.py` are used up as tests; 7000-7759 were used to choose the network.
   For the network now, 8000-8239 were used to compare and 9000-9399 are used up as test. The first 400 were
   drawn with at most 36 cm of reach, as the code was at commit 181739d.
-- Snacks that touch are pushed apart first. Very dark shadows can still pass for snacks.
+- Snacks that touch are pushed apart first.
 - Two motors reached 59 degrees before the arm learned to rest.
 - The arm took the delay of its motors for sag and overshot by up to 5 degrees at the shoulder. `robot/correction.py` now
   compares each joint with where it should be by now; the simulated arm uses the same code. In the last rounds the real
@@ -85,6 +85,18 @@ The README has the results. What is not in there:
 - Chocolate gets soft and sticks to the fingers; `SnackHand.shake` helps. Wiping the fingers helps more.
 - Pictures and films stay on the Mac in `results/runs/`. The complete run is `results/runs/talk`.
 - Some snacks were crushed on the first evening. Crumbs on the table are ignored by size.
+- `models/pick_net.pt` is now the network trained on simulation and real records together (`scripts/cotrain_pick.py`), and
+  `models/grasp_score.pt` was trained with it: a new picking network needs a new score. Seeds 10000-10399 of
+  `evaluate_pick.py` and 50000-50999 of `train_grasp_score.py` are used up as tests. Since these, the simulated jaw also
+  reads up to 0.045 radians wrong and snacks are up to 10.5 mm in radius, so older simulated results do not compare.
+- `results/snack_labels.json`: "improving" was used to improve the training pictures and to choose the splitting, "test" was
+  marked before the detector was tried on it, but had been scored twice when the splitting was added. The marks in heaps
+  are best judgement. A first version of the comparison gave the colour rule a wrong camera height, which made it look worse
+  (59% instead of 63.5%).
+- `train_snacks.py train` needs `pytorch_lightning`, which this project's environments lack. The environment of the warehouse
+  project was used. The published weights have half precision (67 MB); the scores are the same as with full precision.
+- The camera shows a snack on the finger much larger than one on the table. `in_fingers` uses that, because one that hung on
+  the fixed finger once went unnoticed and was carried around.
 
 ## The options that were compared
 

@@ -273,13 +273,14 @@ histories are invented, and four kinds of object are known. The microphone path 
 ## Laying snacks out as a pattern
 
 The arm picks small chocolate snacks (about 17 mm wide) from a pile one by one and lays them out as a heart, circle,
-square, triangle or smile. Two small networks trained here do the work; the camera sits on the gripper.
+square, triangle or smile. Four networks trained here do the work; the camera sits on the gripper.
 
 | Step | How |
 |---|---|
 | Understand "Lay out a heart for me, please" | Qwen3.5 9B chooses pattern and number, code checks both |
-| Find the snacks | colour and size in the hand camera's picture, no learning |
-| **Pick one up** | **policy network, trained by reinforcement learning in simulation** |
+| **Find the snacks** | **RF-DETR segmentation, fine-tuned on made-up pictures** |
+| **Choose which one to take, and how** | **grasp-quality network, trained on 20,000 simulated attempts** |
+| **Pick it up** | **policy network, trained by reinforcement learning in simulation and on records of the real arm** |
 | **Decide where the missing ones go** | **denoising network that sees what lies there already** |
 | Move there, lay it down, look again | planned motion; a snack that spoils the pattern is laid again |
 
@@ -292,18 +293,19 @@ the table. Each real attempt was therefore recorded, compared with the simulated
 simulation: play, delay and sag of the motors, more sag the further the arm reaches, a jaw that trails behind, ragged
 outlines and shadows, the longer reach, and a camera that sits slightly askew.
 
-The network in use now, up to 42 cm away. Simulated attempts it had never seen, the same 400 per table for every way:
+An earlier network, up to 42 cm away. Simulated attempts it had never seen, the same 400 per table for every way:
 
 | Simulated table | Way | Picked up (95% interval) | Snack crushed | Time |
 |---|---|---|---|---|
 | Errors as measured on the real arm | rule | 77% (73-81) | 6.3% | 3.1 s |
 | | network before | 81% (77-84) | 4.0% | 2.0 s |
-| | **network now** | **83% (79-87)** | **4.3%** | **2.1 s** |
+| | **that network** | **83% (79-87)** | **4.3%** | **2.1 s** |
 | Twice these errors | rule | 54% (49-59) | 5.5% | 3.3 s |
 | | network before | 67% (62-71) | 2.8% | 2.3 s |
-| | **network now** | **71% (66-75)** | **3.0%** | **2.3 s** |
+| | **that network** | **71% (66-75)** | **3.0%** | **2.3 s** |
 
-It beats the rule clearly. Its lead over the network before is small and may be chance.
+It beats the rule clearly. Its lead over the network before is small and may be chance. The network in use now came later
+([below](#what-was-learned-next)).
 
 The network before was tested in an earlier, less exact simulation, so these numbers cannot be compared with those above.
 It was chosen on other attempts. After its first test the reach was widened to 42 cm, because the real pile lies that far
@@ -369,7 +371,7 @@ for sag, and the stretched arm shot 17 to 25 mm too low. With that corrected (`r
 7 mm in a test above the table and settled within a second or so. The network was trained further in a simulation with the
 same correction, and both ways took turns again, 20 times, 28 to 41 cm away. The one that goes first changes every time:
 
-| Both ways in turn, fault corrected, network now | Rule | Learned |
+| Both ways in turn, fault corrected, the earlier network | Rule | Learned |
 |---|---|---|
 | All picks | 13 of 18 | **15 of 18** |
 | Only the 16 times that both could try the snack | 11 of 16 | **15 of 16** |
@@ -382,6 +384,55 @@ snack was out of reach afterwards.
 Which helped more, the correction or the training, was not measured. The network squeezes harder than the rule (0.047 against
 0.034 radians); no snack was crushed, but there were more crumbs on the table afterwards.
 
+### What was learned next
+
+The hand-written parts that still decided most were replaced one by one: first a limit for the squeeze, then the choice of
+the grasp, the picking network once more, and the finding of the snacks. All numbers are in `results/snacks.json` and
+`results/choices.json`.
+
+**A limit for the squeeze.** The fingers are never told to close more than 0.04 radians beyond where the jaw stops. In 240
+simulated picks no snack was crushed any more (6 before), and 218 instead of 212 were held.
+
+**Choosing the grasp.** The rule took the nearest snack that the fingers can get around. A small network now predicts from a
+map of the surroundings, the reach and the angle of the hand how likely a grasp is to work, and the best one is taken. The
+idea is that of Dex-Net. It also decides which snack of a heap is pushed aside.
+
+| Choice of the grasp, picking network the same for both | Rule | Learned |
+|---|---|---|
+| 1,000 simulated tables it had never seen | 89.1% | **92.8%** |
+| Real arm, first round, picking network before | 5 of 6, 12.1 s | **7 of 7, 5.3 s** |
+| Real arm, second round, picking network now | 2 of 5, 19.9 s | **6 of 6, 7.2 s** |
+
+On the real arm that is 13 of 13 against 7 of 11, still few picks. The two did not get the same snacks: to leave out the
+doubtful ones is the point of the network.
+
+**Records of the real arm in the training.** With the squeeze limited, the real arm often held a snack and hesitated to lift
+it. More variation in the simulation did not cure that. Mixing recorded moments of successful real picks into the training
+did: in recordings kept aside, the network goes on to lift in 69% of such moments instead of 32%.
+
+| Picking network | Before | Now |
+|---|---|---|
+| 400 simulated attempts, a harder simulation than above (the rule: 75.5%) | 89.0% | 88.5% |
+| Real arm, in turn | 5 of 6, 14.2 s | 5 of 5, **6.4 s** |
+
+So it is faster on the real arm and as good as before in simulation. Whether it picks up more is not known.
+
+**Finding the snacks.** RF-DETR was fine-tuned on 4,000 made-up pictures: single snacks cut out of real pictures and pasted
+at random onto pictures of the table, in many colours and lights ("Cut, Paste and Learn"). Outlines too large for one snack
+are divided by their shape. F1 score on real pictures, their snacks marked by eye:
+
+| Real pictures | Colour rule | RF-DETR |
+|---|---|---|
+| 8 new ones, 112 snacks | 63.5% | **100%** |
+| The same, made darker / brighter / warmer | 51% / 68% / 97% | **100% / 100% / 100%** |
+| The same with green snacks | 0% | **95%** |
+| 12 older ones, 186 snacks, used for improving | 95.0% | **98.9%** |
+
+The camera's colours had shifted since the older pictures, which the fixed rule did not survive. The new pictures were not
+used for training or tuning, but all show the same table within half an hour, so 100% says little about other tables. The
+detector takes about 0.13 s per picture, too long while the fingers move. From every overview it therefore teaches a simple
+colour model what these snacks look like in this light, and that takes 1 ms.
+
 **By voice.** `scripts/try_voice.py` shows wishes to read aloud, what was heard and what the arm would do. So far five wishes
 spoken by a synthetic voice were all understood.
 
@@ -392,6 +443,10 @@ spoken by a synthetic voice were all understood.
 .venv/bin/python scripts/arrange_snacks.py --kind heart        # without the language model
 .venv/bin/python scripts/train_pick.py                         # reinforcement learning, on the processor
 .venv/bin/python scripts/train_pattern.py
+.venv/bin/python scripts/train_grasp_score.py collect          # then: train, compare
+.venv/bin/python scripts/cotrain_pick.py --net ... --out ...   # simulation and real records together
+.venv/bin/python scripts/train_snacks.py data                  # then: train (needs pytorch_lightning)
+.venv/bin/python scripts/evaluate_snacks.py                    # needs the real pictures, which are not in the repository
 .venv/bin/python scripts/evaluate_pick.py --attempts 400
 .venv/bin/python scripts/evaluate_pattern.py
 .venv-robot/bin/python scripts/compare_grasps.py --port /dev/...   # both ways in turn on the real arm
@@ -430,4 +485,5 @@ uv pip install --python .venv-robot/bin/python \
 ## Credits
 
 SO-101 model from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache 2.0).
-Benchmark photos from [COCO](https://cocodataset.org).
+Benchmark photos from [COCO](https://cocodataset.org). `models/snack_net.pth` is a fine-tuned
+[RF-DETR](https://github.com/roboflow/rf-detr) Seg Nano (Apache 2.0).

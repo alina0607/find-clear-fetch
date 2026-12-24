@@ -1,0 +1,486 @@
+{
+ "simulated picks, seeds 10000-10399": [
+  {
+   "case": "as measured on the real arm",
+   "policy": "rule",
+   "attempts": 400,
+   "success": 0.755,
+   "interval": [
+    0.711,
+    0.795
+   ],
+   "broken": 0.0,
+   "disturbed_neighbours": 0.1425,
+   "seconds": 2.913907284768212,
+   "simulation_failed": 0
+  },
+  {
+   "case": "as measured on the real arm",
+   "policy": "learned",
+   "attempts": 400,
+   "success": 0.885,
+   "interval": [
+    0.85,
+    0.913
+   ],
+   "broken": 0.0,
+   "disturbed_neighbours": 0.1275,
+   "seconds": 2.213276836158192,
+   "simulation_failed": 0
+  }
+ ],
+ "snacks found in new pictures": {
+  "as it was, colour rule": {
+   "right": 53,
+   "extra": 2,
+   "missed": 59,
+   "f1": 0.6347305389221557,
+   "ms": 17.101749996072613
+  },
+  "as it was, RF-DETR": {
+   "right": 112,
+   "extra": 0,
+   "missed": 0,
+   "f1": 1.0,
+   "ms": 137.96035399718676
+  },
+  "darker, colour rule": {
+   "right": 39,
+   "extra": 2,
+   "missed": 73,
+   "f1": 0.5098039215686274,
+   "ms": 13.750166501267813
+  },
+  "darker, RF-DETR": {
+   "right": 112,
+   "extra": 0,
+   "missed": 0,
+   "f1": 1.0,
+   "ms": 128.27885449951282
+  },
+  "brighter, colour rule": {
+   "right": 58,
+   "extra": 1,
+   "missed": 54,
+   "f1": 0.6783625730994152,
+   "ms": 18.00652100064326
+  },
+  "brighter, RF-DETR": {
+   "right": 112,
+   "extra": 0,
+   "missed": 0,
+   "f1": 1.0,
+   "ms": 145.51387499523116
+  },
+  "warmer light, colour rule": {
+   "right": 108,
+   "extra": 2,
+   "missed": 4,
+   "f1": 0.972972972972973,
+   "ms": 21.036708494648337
+  },
+  "warmer light, RF-DETR": {
+   "right": 112,
+   "extra": 0,
+   "missed": 0,
+   "f1": 1.0,
+   "ms": 139.7971874976065
+  },
+  "green snacks, colour rule": {
+   "right": 0,
+   "extra": 0,
+   "missed": 112,
+   "f1": 0.0,
+   "ms": 1.9527085023582913
+  },
+  "green snacks, RF-DETR": {
+   "right": 102,
+   "extra": 0,
+   "missed": 10,
+   "f1": 0.9532710280373832,
+   "ms": 115.03629099752288
+  }
+ },
+ "snacks found in the pictures used for improving": {
+  "as it was, colour rule": {
+   "right": 171,
+   "extra": 3,
+   "missed": 15,
+   "f1": 0.95,
+   "ms": 22.025500002200715
+  },
+  "as it was, RF-DETR": {
+   "right": 182,
+   "extra": 0,
+   "missed": 4,
+   "f1": 0.9891304347826086,
+   "ms": 149.34631250071106
+  },
+  "darker, colour rule": {
+   "right": 170,
+   "extra": 3,
+   "missed": 16,
+   "f1": 0.947075208913649,
+   "ms": 21.503312498680316
+  },
+  "darker, RF-DETR": {
+   "right": 180,
+   "extra": 1,
+   "missed": 6,
+   "f1": 0.9809264305177112,
+   "ms": 141.64872949913843
+  },
+  "brighter, colour rule": {
+   "right": 171,
+   "extra": 3,
+   "missed": 15,
+   "f1": 0.95,
+   "ms": 22.031729502486996
+  },
+  "brighter, RF-DETR": {
+   "right": 183,
+   "extra": 0,
+   "missed": 3,
+   "f1": 0.991869918699187,
+   "ms": 136.1657084999024
+  },
+  "warmer light, colour rule": {
+   "right": 174,
+   "extra": 31,
+   "missed": 12,
+   "f1": 0.8900255754475703,
+   "ms": 26.24633400409948
+  },
+  "warmer light, RF-DETR": {
+   "right": 180,
+   "extra": 2,
+   "missed": 6,
+   "f1": 0.9782608695652174,
+   "ms": 116.1033124953974
+  },
+  "green snacks, colour rule": {
+   "right": 0,
+   "extra": 0,
+   "missed": 186,
+   "f1": 0.0,
+   "ms": 1.9652080081868917
+  },
+  "green snacks, RF-DETR": {
+   "right": 183,
+   "extra": 10,
+   "missed": 3,
+   "f1": 0.9656992084432717,
+   "ms": 118.07020849664696
+  }
+ },
+ "real arm, picking network before and now": [
+  {
+   "pair": 1,
+   "policy": "before",
+   "held": true,
+   "seconds": 4.735,
+   "decisions": 21,
+   "squeeze": 0.038
+  },
+  {
+   "pair": 2,
+   "policy": "learned",
+   "held": true,
+   "seconds": 4.062,
+   "decisions": 18,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 2,
+   "policy": "before",
+   "held": false,
+   "seconds": 21.123,
+   "decisions": 70,
+   "squeeze": 0.025
+  },
+  {
+   "pair": 3,
+   "policy": "before",
+   "held": true,
+   "seconds": 9.705,
+   "decisions": 44,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 4,
+   "policy": "learned",
+   "held": true,
+   "seconds": 15.36,
+   "decisions": 51,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 5,
+   "policy": "before",
+   "held": true,
+   "seconds": 21.44,
+   "decisions": 70,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 5,
+   "policy": "learned",
+   "held": true,
+   "seconds": 5.053,
+   "decisions": 23,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 6,
+   "policy": "learned",
+   "held": true,
+   "seconds": 3.483,
+   "decisions": 16,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 7,
+   "policy": "before",
+   "held": true,
+   "seconds": 5.371,
+   "decisions": 24,
+   "squeeze": 0.035
+  },
+  {
+   "pair": 8,
+   "policy": "learned",
+   "held": true,
+   "seconds": 4.066,
+   "decisions": 18,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 8,
+   "policy": "before",
+   "held": true,
+   "seconds": 22.646,
+   "decisions": 70,
+   "squeeze": 0.04
+  }
+ ],
+ "real arm, choice by rule and by score, network before": [
+  {
+   "pair": 0,
+   "policy": "rule",
+   "reach": 0.291,
+   "held": true,
+   "seconds": 12.175,
+   "decisions": 55,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 1,
+   "policy": "scorer",
+   "reach": 0.314,
+   "held": true,
+   "seconds": 4.709,
+   "decisions": 21,
+   "squeeze": 0.024
+  },
+  {
+   "pair": 2,
+   "policy": "rule",
+   "reach": 0.275,
+   "held": true,
+   "seconds": 8.255,
+   "decisions": 37,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 3,
+   "policy": "scorer",
+   "reach": 0.344,
+   "held": true,
+   "seconds": 4.243,
+   "decisions": 19,
+   "squeeze": 0.03
+  },
+  {
+   "pair": 4,
+   "policy": "rule",
+   "reach": 0.357,
+   "held": false,
+   "seconds": 21.52,
+   "decisions": 70,
+   "squeeze": 0.027
+  },
+  {
+   "pair": 5,
+   "policy": "scorer",
+   "reach": 0.325,
+   "held": true,
+   "seconds": 4.701,
+   "decisions": 21,
+   "squeeze": 0.034
+  },
+  {
+   "pair": 6,
+   "policy": "rule",
+   "reach": 0.379,
+   "held": true,
+   "seconds": 4.277,
+   "decisions": 19,
+   "squeeze": 0.032
+  },
+  {
+   "pair": 7,
+   "policy": "scorer",
+   "reach": 0.314,
+   "held": true,
+   "seconds": 4.397,
+   "decisions": 20,
+   "squeeze": 0.027
+  },
+  {
+   "pair": 8,
+   "policy": "scorer",
+   "reach": 0.395,
+   "held": true,
+   "seconds": 4.592,
+   "decisions": 21,
+   "squeeze": 0.033
+  },
+  {
+   "pair": 9,
+   "policy": "scorer",
+   "reach": 0.322,
+   "held": true,
+   "seconds": 9.969,
+   "decisions": 45,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 10,
+   "policy": "rule",
+   "reach": 0.258,
+   "held": true,
+   "seconds": 11.343,
+   "decisions": 51,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 11,
+   "policy": "scorer",
+   "reach": 0.301,
+   "held": true,
+   "seconds": 4.713,
+   "decisions": 21,
+   "squeeze": 0.035
+  },
+  {
+   "pair": 12,
+   "policy": "rule",
+   "reach": 0.292,
+   "held": true,
+   "seconds": 14.862,
+   "decisions": 66,
+   "squeeze": 0.04
+  }
+ ],
+ "real arm, choice by rule and by score, network now": [
+  {
+   "pair": 0,
+   "policy": "rule",
+   "reach": 0.303,
+   "held": false,
+   "seconds": 26.206,
+   "decisions": 70,
+   "squeeze": 0.022
+  },
+  {
+   "pair": 1,
+   "policy": "scorer",
+   "reach": 0.364,
+   "held": true,
+   "seconds": 14.979,
+   "decisions": 49,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 2,
+   "policy": "rule",
+   "reach": 0.335,
+   "held": false,
+   "seconds": 23.234,
+   "decisions": 70,
+   "squeeze": 0.035
+  },
+  {
+   "pair": 3,
+   "policy": "scorer",
+   "reach": 0.288,
+   "held": true,
+   "seconds": 3.611,
+   "decisions": 16,
+   "squeeze": 0.038
+  },
+  {
+   "pair": 4,
+   "policy": "scorer",
+   "reach": 0.395,
+   "held": true,
+   "seconds": 3.854,
+   "decisions": 17,
+   "squeeze": 0.03
+  },
+  {
+   "pair": 5,
+   "policy": "scorer",
+   "reach": 0.377,
+   "held": true,
+   "seconds": 3.806,
+   "decisions": 17,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 6,
+   "policy": "rule",
+   "reach": 0.35,
+   "held": true,
+   "seconds": 13.748,
+   "decisions": 45,
+   "squeeze": 0.038
+  },
+  {
+   "pair": 7,
+   "policy": "scorer",
+   "reach": 0.358,
+   "held": true,
+   "seconds": 3.35,
+   "decisions": 15,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 8,
+   "policy": "rule",
+   "reach": 0.335,
+   "held": true,
+   "seconds": 12.99,
+   "decisions": 39,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 9,
+   "policy": "scorer",
+   "reach": 0.319,
+   "held": true,
+   "seconds": 13.538,
+   "decisions": 41,
+   "squeeze": 0.04
+  },
+  {
+   "pair": 10,
+   "policy": "rule",
+   "reach": 0.323,
+   "held": false,
+   "seconds": 23.171,
+   "decisions": 70,
+   "squeeze": 0.026
+  }
+ ]
+}
