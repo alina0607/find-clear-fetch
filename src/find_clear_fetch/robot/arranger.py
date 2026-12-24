@@ -72,6 +72,7 @@ class Arranger:
         except Unreachable as e:
             report.reason = str(e)
         report.seconds = robot.now() - began
+        self.note(f"{len(report.lying)} snacks lie there after {report.seconds:.0f} seconds")
         self.hand.arm.rest()
         return report
 

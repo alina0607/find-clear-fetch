@@ -23,6 +23,7 @@ PATTERN_NET = Path("models/pattern_net.pt")
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--voice", action="store_true")
+    parser.add_argument("--hands-free", action="store_true", help="with --voice: listen without any key")
     parser.add_argument("--port", help="use the physical arm; needs scripts/calibrate_desk.py first")
     parser.add_argument("--seed", type=int, default=0, help="which desk")
     parser.add_argument(
@@ -39,6 +40,8 @@ def main() -> None:
         from find_clear_fetch.assistant.voice import Voice
 
         voice = Voice()
+        if args.hands_free:
+            voice.record = voice.listen
 
     def say(text: str) -> None:
         print("Robot:", text)
@@ -101,6 +104,8 @@ def talk(desk, memory_file: Path | None, voice, say, things=THINGS, patterns=Non
     helper = Helper(Brain(Qwen(), list(things), memory, patterns=patterns), memory, desk, say)
     seen = ", ".join(name for name, _, _ in helper.look()) or f"snacks for a {', '.join(patterns or {})}"
     print("On the desk:", seen, "\nSay goodbye to stop.")
+    if voice:
+        say("Hello! I am listening. What shall I do for you?")
     while True:
         try:
             request = voice.transcribe(voice.record()) if voice else input("You: ").strip()

@@ -31,11 +31,11 @@ class Correction:
     def restart(self, joints: np.ndarray) -> None:
         """The arm stands still at `joints`."""
         self._goals.clear()
-        self._expected = np.array(joints, float)
+        self.expected = np.array(joints, float)  # where they should be by now
 
     def update(self, goal: np.ndarray, measured: np.ndarray) -> None:
         self._goals.append(np.array(goal, float))
-        self._expected += self._closer * (self._goals[0] - self._expected)
-        missing = self._expected - measured
+        self.expected += self._closer * (self._goals[0] - self.expected)
+        missing = self.expected - measured
         self._lasting = np.clip(self._lasting + self._bit * missing, -MOST, MOST)
         self.value = np.clip(self._lasting + AT_ONCE * missing, -MOST, MOST)

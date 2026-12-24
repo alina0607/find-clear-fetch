@@ -29,7 +29,15 @@ from find_clear_fetch.robot.arranger import (
 )
 from find_clear_fetch.robot.pick_real import RealPick
 from find_clear_fetch.robot.snack_desk import SnackDesk
-from find_clear_fetch.robot.snack_hand import Attempt, SnackHand, in_fingers, pushes, snack_arm, under_fingers
+from find_clear_fetch.robot.snack_hand import (
+    Attempt,
+    SnackHand,
+    in_fingers,
+    lies_at,
+    pushes,
+    snack_arm,
+    under_fingers,
+)
 from find_clear_fetch.sim.arm import REST, SHOULDER_X
 from find_clear_fetch.sim.snack_table import SnackTable, scattered
 
@@ -287,9 +295,9 @@ def test_a_snack_that_sticks_to_the_fingers_is_shaken_off(monkeypatch):
     survey = hand.survey(PILE)
     assert hand.hover(first_ways(hand, survey))
     attempt, _ = hand.attempt(Rule())
-    assert attempt.held and hand.sticks()  # held or sticking, it looks the same
+    assert attempt.held and hand.sticks(np.array(CENTRE))  # held or sticking, it looks the same
     looks, shaken = iter([True, True, False]), []
-    monkeypatch.setattr(hand, "sticks", lambda: next(looks))
+    monkeypatch.setattr(hand, "sticks", lambda spot: next(looks))
     monkeypatch.setattr(hand, "shake", lambda: shaken.append(hand.arm.robot.commanded_gripper))
     assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
     assert len(shaken) == 2
@@ -302,10 +310,10 @@ def test_shaking_leaves_a_loose_snack_in_place():
     assert hand.hover(first_ways(hand, survey))
     attempt, _ = hand.attempt(Rule())
     real, looks = hand.sticks, iter([True, False])
-    hand.sticks = lambda: next(looks)
+    hand.sticks = lambda spot: next(looks)
     assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
     assert np.linalg.norm(table.spots()[0, :2] - CENTRE) < 0.012
-    assert not real()
+    assert not real(np.array(CENTRE))
 
 
 class LikesFar:
@@ -397,6 +405,17 @@ def test_a_snack_that_hangs_on_one_finger_is_noticed():
     mask[:] = 0
     mask[42:128, 262:304] = 1  # as in the picture in which it was missed
     assert in_fingers(mask, 900)
+
+
+def test_crumbs_on_the_fingers_are_no_snack_when_it_lies_on_the_table():
+    mask, there, usual = np.zeros((HEIGHT, WIDTH), np.uint8), np.array([330.0, 130.0]), np.pi * 17**2
+    mask[42:100, 262:304] = 1  # crumbs
+    assert in_fingers(mask, 900) and not lies_at(mask, there, usual)
+    cv2.circle(mask, (333, 133), 16, 1, -1)
+    assert lies_at(mask, there, usual)
+    mask[:] = 0
+    cv2.circle(mask, (333, 133), 30, 1, -1)  # so large that it hangs above the table
+    assert not lies_at(mask, there, usual)
 
 
 def test_a_second_look_is_only_needed_when_something_is_missing():

@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 GRIPPER_CLOSED_AT = -0.17  # model angle at LeRobot's 0, closed
 STEPS_PER_TURN = 4096
 MAX_STEP_DEG = 4.0  # per command; a larger jump means a planning mistake
-MAX_LAG = 0.35  # radians a joint may trail its goal before we assume it is blocked
+MAX_LAG = 0.35  # radians a joint may be behind before we assume it is blocked
 LAG_SECONDS = 0.5
 SLOW = 0.4  # share of the simulated speed
 JUMPED = 3.0  # degrees a joint may move when the motors are switched on
@@ -181,8 +181,8 @@ class So101Robot:
         except (ConnectionError, OSError) as e:
             raise RobotFault(f"lost the arm: {e}") from e
         self._measured, self._measured_gripper = self._read()
-        self._check_following()
         self._correction.update(self.commanded, self._measured)
+        self._check_following()
         self._next = max(self._next + self.period / self.pace, time.monotonic())
         time.sleep(max(0.0, self._next - time.monotonic()))
 
@@ -196,8 +196,10 @@ class So101Robot:
             raise RobotFault(f"lost the arm: {e}") from e
 
     def _check_following(self) -> None:
-        """Hold still and report if a joint stays far from its goal, for example because it hit something."""
-        lag = np.abs(self._measured - self.commanded)
+        """Hold still and report if a joint stays far from where it should be by now: it hit something.
+
+        A quick joint trails its goal by more than that, which is normal."""
+        lag = np.abs(self._measured - self._correction.expected)
         if lag.max() < MAX_LAG:
             self._late_since = None
             return

@@ -15,11 +15,9 @@ from find_clear_fetch.assistant.voice import LISTEN_RATE, Voice
 from find_clear_fetch.learning.pattern import KINDS, counts
 
 WISHES = [
+    ("Could you lay out a heart with eight snacks, please?", "heart", 8),
     ("Could you lay out a heart for me with twelve snacks, please?", "heart", 12),
     ("Make a circle with eight snacks.", "circle", 8),
-    ("Please arrange the chocolates into a smile.", "smile", None),
-    ("I want a triangle.", "triangle", None),
-    ("Can you make a square with twelve snacks?", "square", 12),
 ]
 OUT = Path("results/try_voice.json")
 QUIET = 0.003  # loudness below which the microphone heard nothing

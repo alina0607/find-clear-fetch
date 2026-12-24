@@ -3,11 +3,13 @@
 import json
 from datetime import datetime, timedelta
 
+import numpy as np
 import pytest
 
 from find_clear_fetch.assistant.brain import Brain, moment
 from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
+from find_clear_fetch.assistant.voice import LISTEN_RATE, Sentence
 
 NOW = datetime(2026, 12, 16, 20, 0)  # a Wednesday
 THINGS = ["mouse", "banana"]
@@ -143,3 +145,25 @@ def test_helper_remembers_a_failure_as_a_failure():
     Helper(brain(script, memory), memory, desk, lambda _: None, clock=lambda: NOW).hear("Mouse!")
     (entry,) = memory.search(kind="did")
     assert "failed" in entry.text
+
+
+def test_a_sentence_ends_when_the_speaker_pauses():
+    rng, sentence = np.random.default_rng(0), Sentence()
+    room, voice = (lambda: rng.normal(0, 0.002, 1600)), (lambda: rng.normal(0, 0.05, 1600))
+    for _ in range(20):
+        assert not sentence.add(room())
+    assert not sentence.speaking
+    for _ in range(15):
+        assert not sentence.add(voice())
+    for _ in range(5):  # a short breath
+        assert not sentence.add(room())
+    assert not sentence.add(voice())
+    assert [sentence.add(room()) for _ in range(12)] == [False] * 11 + [True]
+    assert 3.3 < len(sentence.sound()) / LISTEN_RATE < 4.2
+
+
+def test_a_single_bang_is_no_sentence():
+    sentence = Sentence()
+    for k in range(60):
+        assert not sentence.add(np.full(1600, 0.2 if k % 10 == 0 else 0.001))
+    assert not sentence.speaking

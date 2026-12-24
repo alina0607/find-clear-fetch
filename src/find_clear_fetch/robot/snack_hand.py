@@ -78,6 +78,15 @@ def in_fingers(mask: np.ndarray, usual: float) -> bool:
     return False
 
 
+def lies_at(mask: np.ndarray, pixel: np.ndarray, usual: float) -> bool:
+    """Whether one snack lies on the table at `pixel`. On a finger it would be larger, or beside it."""
+    for shape in cv2.findContours((mask > 0).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
+        away = np.linalg.norm(shape[:, 0].mean(axis=0) - pixel)
+        if away < 0.6 * np.sqrt(usual / np.pi) and 0.5 < cv2.contourArea(shape) / usual < 1.6:
+            return True
+    return False
+
+
 @dataclass
 class Survey:
     """One look at a part of the table."""
@@ -467,7 +476,7 @@ class SnackHand:
         self.let_go(xy, yaw, taken[-1][1], grip)
         self.arm.follow(taken[:-1][::-1], 0.6)
         for _ in range(SHAKES):
-            if not self.sticks():
+            if not self.sticks(xy):
                 break
             self.note("The snack sticks to my fingers. I shake it off.")
             self.arm.follow(taken[1:], 0.8)
@@ -476,10 +485,19 @@ class SnackHand:
         self.open_wide()
         return True
 
-    def sticks(self) -> bool:
-        """Whether a snack hangs between the raised, open fingers. Soft chocolate does that."""
+    def sticks(self, spot: np.ndarray) -> bool:
+        """Whether a snack hangs between the raised, open fingers instead of lying at `spot`.
+
+        Crumbs on the fingertips are so near to the camera that they look like a snack."""
         self.arm.step(0.3)
-        return in_fingers(self.mask(self.look()), usual_size(self.camera, *self.pose()))
+        picture, (hand, rot) = self.look(), self.pose()
+        mask, there = self.mask(picture), self.camera.project(np.array([[*spot, MIDDLE]]), hand, rot)[0]
+        if in_picture(there[None])[0] and lies_at(mask, there, usual_size(self.camera, hand, rot, there)):
+            return False
+        hangs = in_fingers(mask, usual_size(self.camera, hand, rot))
+        if hangs:
+            self.pictures = [*self.pictures[-20:], ("sticks", picture)]
+        return hangs
 
     def shake(self) -> None:
         """Twist the hand and move the jaw a little, with the snack on the table, so that it comes off."""

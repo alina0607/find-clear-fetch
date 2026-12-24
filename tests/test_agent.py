@@ -91,6 +91,24 @@ def test_real_arm_stops_when_blocked(fake):
             robot.command(np.array([min(0.05 * k, 1.0), 0, 0, 0, 0]))
 
 
+def test_a_quick_joint_is_not_taken_for_a_blocked_one(fake):
+    class Slow(FakeFollower):
+        """Motors as slow as the real ones."""
+
+        late = [0.0] * 8
+
+        def send_action(self, action):
+            self.late = [*self.late[1:], action["wrist_roll.pos"]]
+            super().send_action(action | {"wrist_roll.pos": self.late[0]})
+
+    robot = so101.So101Robot(Slow())
+    furthest = 0.0
+    for goal in np.linspace(0, 2.5, 48):  # 2.7 radians per second
+        robot.command(np.array([0, 0, 0, 0, goal]))
+        furthest = max(furthest, goal - robot.joints()[4])
+    assert furthest > so101.MAX_LAG
+
+
 def test_real_arm_reports_a_lost_connection(fake):
     robot = so101.So101Robot(fake)
     fake.unplugged = True

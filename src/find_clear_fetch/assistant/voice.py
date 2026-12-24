@@ -11,6 +11,38 @@ ASR_MODEL = "mlx-community/Qwen3-ASR-0.6B-8bit"
 TTS_MODEL = "mlx-community/Kokoro-82M-bf16"
 VOICE = "af_heart"
 LISTEN_RATE, SPEAK_RATE = 16_000, 24_000
+CHUNK = 0.1  # seconds of sound that are judged at once
+
+
+class Sentence:
+    """Collects sound from when somebody begins to speak until they have been quiet for a while."""
+
+    def __init__(self, louder: float = 3.0, least: float = 0.003, pause: float = 1.2, longest: float = 15.0):
+        """`louder`: times the noise of the room, and `least`: the loudness, that count as speech."""
+        self.louder, self.least = louder, least
+        self.pause, self.longest = round(pause / CHUNK), round(longest / CHUNK)
+        self.chunks: list[np.ndarray] = []
+        self.noise: list[float] = []
+        self.loud = self.quiet = 0
+        self.speaking = False
+
+    def add(self, chunk: np.ndarray) -> bool:
+        """Whether the sentence is complete."""
+        volume = float(np.sqrt((chunk**2).mean()))
+        speech = volume > max(self.least, self.louder * float(np.median(self.noise or [0.0])))
+        self.chunks.append(chunk)
+        if not self.speaking:
+            self.loud = self.loud + 1 if speech else 0
+            self.speaking = self.loud >= 3
+            if not speech:
+                self.noise = [*self.noise[-50:], volume]
+            self.chunks = self.chunks[-8:]  # so that the first word is not cut off
+            return False
+        self.quiet = 0 if speech else self.quiet + 1
+        return self.quiet >= self.pause or len(self.chunks) >= self.longest
+
+    def sound(self) -> np.ndarray:
+        return np.concatenate(self.chunks)
 
 
 class Voice:
@@ -48,6 +80,17 @@ class Voice:
         with sounddevice.InputStream(LISTEN_RATE, channels=1, callback=lambda d, *_: chunks.append(d.copy())):
             input("Listening ... ")
         return np.concatenate(chunks)[:, 0] if chunks else np.zeros(0, np.float32)
+
+    def listen(self) -> np.ndarray:
+        """Record the next sentence. Nobody has to press anything."""
+        import sounddevice
+
+        sentence, size = Sentence(), round(CHUNK * LISTEN_RATE)
+        with sounddevice.InputStream(LISTEN_RATE, channels=1, blocksize=size) as microphone:
+            microphone.read(size * 3)  # the end of what the robot itself said
+            while not sentence.add(microphone.read(size)[0][:, 0].copy()):
+                pass
+        return sentence.sound()
 
 
 def resample(audio: np.ndarray, rate: int, to: int) -> np.ndarray:
