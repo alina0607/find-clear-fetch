@@ -28,7 +28,7 @@ from find_clear_fetch.robot.arranger import (
 )
 from find_clear_fetch.robot.pick_real import RealPick
 from find_clear_fetch.robot.snack_desk import SnackDesk
-from find_clear_fetch.robot.snack_hand import Attempt, SnackHand, pushes, snack_arm, under_fingers
+from find_clear_fetch.robot.snack_hand import Attempt, SnackHand, in_fingers, pushes, snack_arm, under_fingers
 from find_clear_fetch.sim.arm import REST, SHOULDER_X
 from find_clear_fetch.sim.snack_table import SnackTable, scattered
 
@@ -387,3 +387,12 @@ def test_an_outline_around_two_touching_snacks_counts_as_two():
     assert len(single_snacks(outline, 900)) == 1
     cv2.circle(outline, (332, 200), 16, 1, -1)
     assert np.allclose(sorted(s[0] for s in single_snacks(outline, 900)), [300, 332], atol=3)
+
+
+def test_a_snack_that_hangs_on_one_finger_is_noticed():
+    mask = np.zeros((HEIGHT, WIDTH), np.uint8)
+    cv2.circle(mask, (320, 100), 16, 1, -1)  # one on the table, seen between the fingers
+    assert not in_fingers(mask, 900)
+    mask[:] = 0
+    mask[42:128, 262:304] = 1  # as in the picture in which it was missed
+    assert in_fingers(mask, 900)

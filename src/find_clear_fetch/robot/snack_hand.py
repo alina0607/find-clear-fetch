@@ -17,7 +17,7 @@ from scipy.optimize import least_squares
 from find_clear_fetch.learning.grasp_score import describe
 from find_clear_fetch.learning.pick_env import OPEN, follow
 from find_clear_fetch.perception.hand_camera import HandCamera, in_picture, snack_mask
-from find_clear_fetch.perception.snacks import MIDDLE, Snack, find_snacks
+from find_clear_fetch.perception.snacks import MIDDLE, Snack, find_snacks, usual_size
 from find_clear_fetch.sim.arm import FIXED_TIP_X, GRIPPER_CLOSED, REST, SHOULDER_X, Arm, Unreachable
 from find_clear_fetch.sim.scene import Placement, build_model
 
@@ -31,6 +31,9 @@ TIP = 0.008  # half the width of the closed fingertips
 SHAKES = 3  # tries to get a sticking snack off the fingers
 STUCK = 0.36  # share of that place that is snack; held ones fill 0.4 to 0.85, others in view at most 0.31
 BETWEEN = 285, 380, 70, 145  # columns and rows of the hand's picture where the fingers hold something
+AT_FINGERS = 250, 400, 30, 145  # the same with the inner sides of the fingers
+NEARER = 2.5  # times larger than on the table: so near to the camera that it hangs on a finger
+SOLID = 0.9  # share of its convex hull that a single snack fills
 LOW, LIFTED = 0.02, 0.042  # metres; an attempt goes down below one and ends above the other
 CRUMB = 0.0035  # metres, radius below which a piece is left alone; a snack on its edge has about 0.005
 DOUBLE = 0.0105  # metres, radius above which it is probably two
@@ -55,6 +58,21 @@ class Attempt:
     decisions: int
     squeeze: float  # radians, the strongest during the attempt
     jaw: float
+
+
+def in_fingers(mask: np.ndarray, usual: float) -> bool:
+    """Whether something hangs between the raised fingers or on one. `usual`: pixels of a snack below."""
+    left, right, top, bottom = BETWEEN
+    if (mask[top:bottom, left:right] > 0).mean() > STUCK:
+        return True
+    left, right, top, bottom = AT_FINGERS
+    for shape in cv2.findContours((mask > 0).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
+        u, v = shape[:, 0].mean(axis=0)
+        size, around = cv2.contourArea(shape), cv2.contourArea(cv2.convexHull(shape))
+        # A heap on the table can be as large, but it has notches.
+        if left < u < right and top < v < bottom and size > max(NEARER * usual, SOLID * around):
+            return True
+    return False
 
 
 @dataclass
@@ -433,8 +451,7 @@ class SnackHand:
     def sticks(self) -> bool:
         """Whether a snack hangs between the raised, open fingers. Soft chocolate does that."""
         self.arm.step(0.3)
-        left, right, top, bottom = BETWEEN
-        return bool((self.mask(self.look())[top:bottom, left:right] > 0).mean() > STUCK)
+        return in_fingers(self.mask(self.look()), usual_size(self.camera, *self.pose()))
 
     def shake(self) -> None:
         """Twist the hand and move the jaw a little, with the snack on the table, so that it comes off."""
