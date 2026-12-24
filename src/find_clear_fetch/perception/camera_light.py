@@ -12,8 +12,8 @@ import numpy as np
 SOURCE = Path(__file__).with_suffix(".c")
 PROGRAM = Path("data/arm/camera_light")
 WHITE = 2800  # kelvin; suits warm lamps, under which the camera's own choice is far too orange
-TIMES = (5, 400)  # shortest and longest exposure, in units of 0.1 ms
-WANTED, NEAR = 175.0, 0.12  # brightness of the table (0 to 255), and the relative error that is fine
+TIMES = (5, 600)  # shortest and longest exposure, in units of 0.1 ms
+WANTED, NEAR = 218.0, 0.04  # brightness of the table (0 to 255), and the relative error that is fine
 CURVE = 1.5  # the picture is not proportional to the light: this much more light is needed than it seems
 
 
