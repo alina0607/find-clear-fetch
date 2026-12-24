@@ -12,11 +12,10 @@ from find_clear_fetch.sim.arm import Unreachable
 
 from .snack_hand import CRUMB, Attempt, SnackHand, Survey
 
-# Of the pattern, metres from the arm's base. Nearer to its left side, the cables swept snacks away.
-CENTRE = 0.26, 0.05
+CENTRE = 0.235, 0.105  # of the pattern, metres from the arm's base
 Area = tuple[float, float, float, float]
 # The fingers hide a part of each picture, and these two views hide different parts of the pattern.
-VIEWS = (CENTRE[0], CENTRE[1] - 0.09), (CENTRE[0] - 0.03, CENTRE[1] - 0.03)
+VIEWS = (CENTRE[0], CENTRE[1] - 0.06), (CENTRE[0] - 0.03, CENTRE[1])
 PILE = 0.16, -0.31  # middle of the snacks to take from
 PILE_VIEWS = (0.28, -0.22), (0.06, -0.38), PILE  # together they show all snacks that the arm can reach
 PILE_AREA = 0.07, 0.27, -0.43, -0.12  # x from, to, y from, to
@@ -139,6 +138,9 @@ class Arranger:
                 return
             before = len(report.attempts)
             jaw = self._take(report, table, avoided, PATTERN_AREA)
+            if jaw is None and len(report.attempts) == before:  # at the edge of a picture nothing is sure
+                table = self.hand.survey(tuple(inside[0].spot), "pattern")
+                jaw = self._take(report, table, avoided, PATTERN_AREA)
             if jaw is not None:
                 if others is None:  # with the snack in the fingers, since most tables are clear already
                     others = self._in_pile([self.hand.survey(view, "pile") for view in PILE_VIEWS])
