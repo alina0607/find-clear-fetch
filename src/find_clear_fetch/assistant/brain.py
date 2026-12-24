@@ -16,6 +16,7 @@ from typing import Protocol
 from .memory import Memory, when
 
 MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
+KEEP_INSTRUCTIONS = 12  # different sets of instructions kept in memory
 ACTIONS = ("fetch", "search_memory", "remember", "answer", "ask")
 MAX_STEPS = 4
 
@@ -67,17 +68,14 @@ class Qwen:
 
         self.model, self.tokenizer = load(name)
         self.sampler, self.max_tokens = make_sampler(temp=0.0), max_tokens
-        self._prefix: list[int] = []  # tokens of the instructions, which are the same for every request
-        self._cache = None
+        self._read: dict[str, tuple[list[int], list]] = {}  # instructions, already read once
 
     def __call__(self, messages: list[dict[str, str]]) -> str:
         from mlx_lm import generate
 
         prompt = self._tokens(messages)
-        if not self._prefix or prompt[: len(self._prefix)] != self._prefix:
-            self._remember_instructions(messages[0])
-        cache = copy.deepcopy(self._cache)
-        prompt = prompt[len(self._prefix) :]
+        prefix, cache = self._instructions(messages[0])
+        prompt = prompt[len(prefix) :]
         return generate(
             self.model,
             self.tokenizer,
@@ -94,16 +92,26 @@ class Qwen:
             )
         )
 
-    def _remember_instructions(self, system: dict[str, str]) -> None:
+    def _instructions(self, system: dict[str, str]) -> tuple[list[int], list]:
         """Read the instructions once and reuse the result, which saves most of the waiting."""
+        key = system["content"]
+        if key not in self._read:
+            if len(self._read) >= KEEP_INSTRUCTIONS:
+                self._read.pop(next(iter(self._read)))
+            self._read[key] = self._read_instructions(system)
+        prefix, cache = self._read[key]
+        return prefix, copy.deepcopy(cache)
+
+    def _read_instructions(self, system: dict[str, str]) -> tuple[list[int], list]:
         import mlx.core as mx
         from mlx_lm.models.cache import make_prompt_cache
 
         a, b = (self._tokens([system, {"role": "user", "content": word}]) for word in ("one", "two"))
-        self._prefix = a[: next(i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y)]
-        self._cache = make_prompt_cache(self.model)
-        self.model(mx.array([self._prefix]), cache=self._cache)
-        mx.eval([c.state for c in self._cache])
+        prefix = a[: next(i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y)]
+        cache = make_prompt_cache(self.model)
+        self.model(mx.array([prefix]), cache=cache)
+        mx.eval([c.state for c in cache])
+        return prefix, cache
 
 
 @dataclass
