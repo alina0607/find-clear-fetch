@@ -26,6 +26,9 @@ uv pip install -e ".[perception,learning,assistant,video,dev]"
 .venv/bin/pytest
 ```
 
+The language model and the voice need an Apple computer. Everything else is meant to run on Linux and Windows too, which
+has not been tried yet; see [Moving to another computer](docs/handoff.md). Films: [docs/films](docs/films).
+
 ## Perception
 
 ```bash

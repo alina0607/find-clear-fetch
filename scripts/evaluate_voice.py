@@ -30,7 +30,9 @@ def word_errors(truth: list[str], heard: list[str]) -> int:
 
 
 def main() -> None:
-    requests = [r[0] for r in json.loads(Path("benchmarks/requests.json").read_text())["test"]]
+    requests = [
+        r[0] for r in json.loads(Path("benchmarks/requests.json").read_text(encoding="utf-8"))["test"]
+    ]
     voice, rng, report = Voice(), np.random.default_rng(0), {}
     spoken = [resample(voice.synthesize(r), SPEAK_RATE, LISTEN_RATE) for r in requests]
     for snr in (None, 10, 0):

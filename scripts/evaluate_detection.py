@@ -55,7 +55,7 @@ def score_image(detections, objects, stats) -> None:
 
 
 def main() -> None:
-    labels = json.loads((DATA / "labels.json").read_text())
+    labels = json.loads((DATA / "labels.json").read_text(encoding="utf-8"))
     images = {name: load_image(DATA / "images" / name) for name in labels}
     report = {}
     for size in sys.argv[1:] or ["nano", "small", "medium"]:

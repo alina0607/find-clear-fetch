@@ -30,11 +30,11 @@ def main() -> None:
     args = parser.parse_args()
     model, things = Qwen(), list(THINGS)
     out = Path(f"results/assistant_{args.split}.json")
-    report = json.loads(out.read_text()) if out.exists() else {}
+    report = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
 
     if args.part != "memory":
         rows, started = [], time.time()
-        requests = json.loads(Path("benchmarks/requests.json").read_text())[args.split]
+        requests = json.loads(Path("benchmarks/requests.json").read_text(encoding="utf-8"))[args.split]
         for text, expected, thing in requests:
             d = Brain(model, things, clock=lambda: NOW).decide(text, DESK)
             wanted = {"decline": ("answer", "ask")}.get(expected, (expected,))
@@ -80,7 +80,7 @@ def main() -> None:
                 for r in rows:
                     if not r["ok"]:
                         print("  wrong:", r)
-    out.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
+    out.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _share(rows: list[dict], key: str) -> dict[str, str]:

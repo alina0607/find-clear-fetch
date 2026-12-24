@@ -1,0 +1,67 @@
+# Moving to another computer
+
+Written on 2026-12-23, for whoever continues this project on a second computer (an RTX 3080 PC with 32 GB RAM; whether
+it runs Windows or Linux, and how much graphics memory it has, must be checked there: probably 8 GB).
+
+## Where the project stands
+
+- Everything in the README works in simulation, on an Apple M5 with 32 GB. The real arm has not been moved yet, and no
+  computer has read its motors yet.
+- Films of the simulation: `docs/films/`.
+- The trained search network is in `models/search_net.pt`. RF-DETR uses its public weights, downloaded on first use.
+- Not in git, and how to get it back: `third_party/` (`scripts/fetch_arm_model.py`), `data/coco_sample`
+  (`scripts/fetch_coco_sample.py`), `data/search` (`scripts/make_training_data.py`, only needed to train again).
+
+## The decision to make first
+
+The arm needs one computer that reads its motors and cameras and runs the models. The options:
+
+1. **Mac with a USB-C hub.** No code changes. The Mac has only USB-C ports, and no adapter was at hand.
+2. **The RTX 3080 PC.** The supplied USB cable probably fits directly. The language model and the voice have to be ported.
+3. **Split.** The PC controls the arm and runs the detector; the Mac runs the language model and the voice, reached over
+   the home network. Needs a small server; keep it on the local network only.
+
+Look at the PC before choosing: system, graphics memory, free disk space, USB ports.
+
+| Part | On a PC with an NVIDIA card |
+|---|---|
+| Simulation, search, tests | Expected to work, not tried |
+| `perception/detector.py` | Already chooses CUDA; needs a CUDA build of torch |
+| `scripts/check_arm.py`, `robot/so101.py` | Use LeRobot; on Windows the port is called COM3 or similar |
+| `assistant/brain.py`, class `Qwen` | **Apple only (MLX).** Port `__call__(messages)` and `see(picture, question)` |
+| `assistant/voice.py`, class `Voice` | **Apple only (MLX).** Port `transcribe` and `synthesize` |
+
+On the Mac, Qwen3.5-9B in 4 bits (`mlx-community/Qwen3.5-9B-MLX-4bit`) needs about 6.6 GB for text and pictures together.
+With RF-DETR and speech recognition beside it, 8 GB of graphics memory is tight: consider a smaller Qwen, or keeping part
+of the model or the voice in normal memory. the numbers in the README belong to the model on the Mac.
+
+Known obstacle on Windows: `Voice.transcribe` opens a temporary file twice, which Windows refuses.
+Known working versions: Python 3.12, lerobot 0.7.1, mujoco 4.2.0, rfdetr 1.13.2, torch 2.16.0 (2.15.0 beside lerobot).
+
+## The arm
+
+Hiwonder LeRobot SO-ARM101, Advanced Kit, delivered assembled: a follower (with the gripper) and a leader (with the
+handle). Both power supplies are labelled 12 V, 5 A. According to shop pages, the kit's motors are HX-30HM (12 V) and
+HX-10HM (9 to 12.6 V). Nobody has read the labels on the motors themselves yet.
+
+Order of work, one arm at a time, follower first:
+
+1. Read the model on a motor label. If it is neither HX-30HM nor HX-10HM, stop and find out its voltage before power.
+2. Fix the arm to the table, clear the space around it, connect USB, then power. Unplug at once if anything smells, gets
+   hot or makes odd noises.
+3. `scripts/check_arm.py` reads voltage, temperature and angle of every motor and moves nothing.
+4. `lerobot-calibrate`. **Do not run `lerobot-setup-motors`:** the arm came assembled, and this would rewrite motor ids.
+5. Check that every joint turns in the same direction as in the simulation, slowly and with a hand on the power switch.
+
+A person has to be next to the arm and agree before any command that moves it.
+
+## Rules this project keeps
+
+- Tests are written and committed before they are run, and never tuned on. The first run stays the reported result.
+  Later repeats are described as such.
+- These seeds have been used and cannot serve as a new final test: 0-59, 100-114, 200-219, 300-319, 1000-1014, 3000-3499,
+  4000-4099, 6000-6049, 7000-7049, 8000-8199, 9000-9059, 10000-10059.
+- The language model listens, reads and quotes. The code checks each quote against the label and makes the decision.
+- Voice is English only.
+- The warehouse project (ARMBench, RF-DETR training) is separate and not part of this repository.
+

@@ -20,7 +20,7 @@ PER_CLASS, THRESHOLD, MIN_AREA = 10, 0.5, 1500
 
 
 def main() -> None:
-    labels = json.loads((DATA / "labels.json").read_text())
+    labels = json.loads((DATA / "labels.json").read_text(encoding="utf-8"))
     model = load_model("medium")
 
     def found(image, name, boxes) -> bool:
