@@ -53,40 +53,47 @@ class Arranger:
     def _run(self, report: Report, most_misses: int, most_pushes: int) -> None:
         wanted, avoided = None, []
         while True:
-            table = self.hand.survey(CENTRE, "pattern")
-            spots = np.array([s.spot for s in table.snacks if s.radius > CRUMB]).reshape(-1, 2)
-            report.lying = from_table(spots)
-            report.lying = report.lying[np.abs(report.lying).max(axis=1) < EDGE]
-            if wanted is not None:
-                self._learn(report, spots, wanted)
-            wanted = None
-            self.on_change(report)
-            self.note(f"{report.kind}: {len(report.lying)} of {report.count}")
+            spots = self._look(report, wanted)
             if report.ok:
                 return
-            pile = self.hand.survey(PILE, "pile")
+            wanted, pile = None, self.hand.survey(PILE, "pile")
+            before = len(report.attempts)
             jaw = self._take(report, pile, avoided)
-            if jaw is None:
-                if sum(not a.held for a in report.attempts) > most_misses:
-                    report.reason = "I missed too often"
+            if jaw is not None:
+                wanted = self._lay(report, spots, jaw)
+                if wanted is None:
+                    self.hand.close_gently()
+                    report.reason = "I found no free place for the snack I am holding"
                     return
-                if len(avoided) and avoided[-1][2] == len(report.attempts):
-                    continue  # it slipped away, look again
-                if report.pushes < most_pushes and self.hand.push_apart(pile, PILE_AREA):
-                    report.pushes += 1
-                    continue
+            elif sum(not a.held for a in report.attempts) > most_misses:
+                report.reason = "I missed too often"
+                return
+            elif len(report.attempts) == before and not self._make_room(report, pile, most_pushes):
                 report.reason = "I cannot get my fingers around any more snacks"
                 return
-            wanted = self._lay(report, spots, jaw)
-            if wanted is None:
-                self.hand.close_gently()
-                report.reason = "I found no free place for the snack I am holding"
-                return
 
-    def _take(self, report: Report, pile: Survey, avoided: list) -> float | None:
-        """The jaw angle around the snack that was picked up."""
+    def _look(self, report: Report, wanted: np.ndarray | None) -> np.ndarray:
+        """Where snacks lie around the pattern."""
+        table = self.hand.survey(CENTRE, "pattern")
+        spots = np.array([s.spot for s in table.snacks if s.radius > CRUMB]).reshape(-1, 2)
+        places = from_table(spots)
+        report.lying = places[np.abs(places).max(axis=1) < EDGE]
+        if wanted is not None:
+            self._learn(report, spots, wanted)
+        self.on_change(report)
+        self.note(f"{report.kind}: {len(report.lying)} of {report.count}")
+        return spots
+
+    def _make_room(self, report: Report, pile: Survey, most: int) -> bool:
+        if report.pushes >= most or not self.hand.push_apart(pile, PILE_AREA):
+            return False
+        report.pushes += 1
+        return True
+
+    def _take(self, report: Report, pile: Survey, avoided: list[np.ndarray]) -> float | None:
+        """The jaw angle around the snack that was picked up. Snacks missed twice are left alone."""
         for snack in pile.with_room():
-            tried = sum(np.linalg.norm(snack.spot - spot) < 0.006 for _, spot, _ in avoided)
+            tried = sum(np.linalg.norm(snack.spot - spot) < 0.006 for spot in avoided)
             if tried > 1 or not self.hand.hover(snack, pile):
                 continue
             attempt, _ = self.hand.attempt(self.policy)
@@ -95,7 +102,7 @@ class Arranger:
             if attempt.held:
                 return attempt.jaw
             self.note("I closed my fingers on nothing.")
-            avoided.append((snack, snack.spot, len(report.attempts)))
+            avoided.append(snack.spot)
             return None
         return None
 

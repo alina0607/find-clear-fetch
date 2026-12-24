@@ -8,6 +8,7 @@ rest of the pattern adapts to them. Written from the papers; no code was taken f
 Positions are in units of `UNIT` around the centre of the pattern, x to the right and y up.
 """
 
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -37,11 +38,7 @@ def ideal(kind: str, n: int, start: float | None = None) -> np.ndarray:
 
     Without it they start at a corner, unless two of them would then lie too close together.
     """
-    if start is None:
-        starts = [ideal(kind, n, s) for s in np.arange(8) / 8]
-        roomy = [p for p in starts if smallest_gap(p) > ROOM + 0.004]
-        return roomy[0] if roomy else max(starts, key=smallest_gap)
-    start /= n
+    start = (roomy_start(kind, n) if start is None else start) / n
     t = np.linspace(0, 2 * np.pi, 400, endpoint=False)
     ring = np.column_stack([np.cos(t), np.sin(t)])
     if kind == "circle":
@@ -61,6 +58,12 @@ def ideal(kind: str, n: int, start: float | None = None) -> np.ndarray:
     else:
         raise ValueError(f"unknown pattern {kind!r}")
     return points - points.mean(axis=0)
+
+
+@cache
+def roomy_start(kind: str, n: int) -> float:
+    gaps = {s: smallest_gap(ideal(kind, n, s)) for s in (np.arange(8) / 8).tolist()}
+    return next((s for s, gap in gaps.items() if gap > ROOM + 0.004), max(gaps, key=gaps.get))
 
 
 def counts(kind: str) -> list[int]:

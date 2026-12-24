@@ -25,7 +25,7 @@ from find_clear_fetch.robot.pick_real import RealPick
 
 @pytest.fixture(scope="module")
 def env():
-    return PickEnv(0, Difficulty(0, 0, 0, crowd=0))
+    return PickEnv(0, Difficulty(0, 0, 0, crowd=0, motors=False))
 
 
 def test_same_seed_gives_the_same_attempt(env):
@@ -182,12 +182,35 @@ def test_following_a_path_works_everywhere_the_arm_practises(env):
         assert ((joints >= low - 1e-9) & (joints <= high + 1e-9)).all()
 
 
-def test_closing_on_nothing_lags_like_the_real_jaw(env):
+@pytest.fixture(scope="module")
+def inexact():
+    return PickEnv(0, Difficulty(0, 0, 0, crowd=0))
+
+
+def test_closing_on_nothing_lags_like_the_real_jaw(inexact):
+    env = inexact
     for seed in range(5):
         env.rng = np.random.default_rng(seed)
         env.reset()
-        assert env.robot.gripper() == pytest.approx(OPEN - env.slack, abs=0.004)
-        for _ in range(4):  # still high above the snack
-            env.step(np.array([0, 0, 0, 0, -0.5]))
+        slack = env.robot.motors.jaw_slack
+        assert env.robot.gripper() == pytest.approx(OPEN - slack, abs=0.004)
+        for _ in range(6):  # still high above the snack
+            env.step(np.array([0, 0, 0, 0, -0.4]))
         assert not env.touching()
-        assert env.squeeze == pytest.approx(env.slack, abs=0.005)  # measured: 0.015 to 0.022
+        assert 0.8 * slack < env.squeeze < slack + 0.02  # measured on the real arm: 0.015 to 0.022
+
+
+def test_fingertips_stay_behind_like_the_real_ones(inexact):
+    """Measured on the real arm: some millimetres while it moves and when it rests."""
+    env, moving, resting = inexact, [], []
+    for seed in range(12):
+        env.rng = np.random.default_rng(seed)
+        env.reset()
+        for _ in range(4):
+            env.step(np.array([0.8, 0.3, -0.6, 0, 0]))
+        moving.append(np.linalg.norm(env.tip() - env.goal))
+        for _ in range(8):
+            env.step(np.zeros(ACTIONS))
+        resting.append(np.linalg.norm(env.tip() - env.goal))
+    assert 0.003 < np.mean(moving) < 0.02
+    assert 0.001 < np.mean(resting) < 0.008

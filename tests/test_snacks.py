@@ -1,0 +1,142 @@
+import json
+
+import numpy as np
+import pytest
+
+from find_clear_fetch.assistant.brain import Brain, Mistake
+from find_clear_fetch.assistant.helper import Helper
+from find_clear_fetch.assistant.memory import Memory
+from find_clear_fetch.learning.pattern import KINDS, counts
+from find_clear_fetch.learning.pick_env import Rule
+from find_clear_fetch.perception.hand_camera import USUAL
+from find_clear_fetch.perception.snacks import MIDDLE
+from find_clear_fetch.robot.arranger import CENTRE, PILE, PILE_AREA, Arranger, Report, from_table, to_table
+from find_clear_fetch.robot.snack_desk import SnackDesk
+from find_clear_fetch.robot.snack_hand import SnackHand, pushes, snack_arm, under_fingers
+from find_clear_fetch.sim.snack_table import SnackTable, scattered
+
+
+def quiet(*_):
+    pass
+
+
+def make_hand(spots) -> tuple[SnackTable, SnackHand]:
+    table = SnackTable(np.array(spots), USUAL)
+    return table, SnackHand(snack_arm(table.robot, USUAL), USUAL, table.look, quiet)
+
+
+def test_camera_finds_the_way_back_from_pixel_to_table():
+    rot, hand = np.eye(3), np.array([0.2, 0.0, 0.2])  # fingers down
+    points = np.array([[0.2, 0.0, MIDDLE], [0.22, -0.03, MIDDLE], [0.17, -0.06, MIDDLE]])
+    for point, pixel in zip(points, USUAL.project(points, hand, rot), strict=True):
+        assert USUAL.on_table(pixel, hand, rot, MIDDLE) == pytest.approx(point[:2], abs=1e-4)
+
+
+def test_survey_finds_every_snack_and_who_has_room():
+    spots = [[0.14, -0.30], [0.158, -0.30], [0.19, -0.33], [0.13, -0.35]]  # the first two nearly touch
+    _, hand = make_hand(spots)
+    survey = hand.survey(PILE)
+    found = np.array([s.spot for s in survey.snacks])
+    assert len(found) == 4
+    for spot in spots:
+        assert np.linalg.norm(found - spot, axis=1).min() < 0.003
+    assert sorted(round(s.y, 2) for s in survey.with_room()) == [-0.35, -0.33]
+    assert not survey.is_free(under_fingers(0.0, np.array(spots[1]), 0.028, 0.014))
+    assert survey.is_free(under_fingers(0.0, np.array(spots[2]), 0.028, 0.014))
+
+
+def test_snacks_are_picked_up_laid_down_and_reported():
+    table, hand = make_hand(scattered(4, seed=2))
+    goals = to_table(np.array([[0.0, 0.3], [0.0, -0.3]]))
+
+    def planner(kind, count, lying):
+        away = [np.linalg.norm(from_table(goals)[i] - x) for x in lying for i in range(2)]
+        taken = {i % 2 for i, a in enumerate(away) if a < 0.15}
+        return from_table(goals)[[i for i in range(2) if i not in taken]]
+
+    arranger = Arranger(hand, Rule(), planner, quiet)
+    reports = []
+    arranger.on_change = lambda report: reports.append(len(report.lying))
+    report = arranger.arrange("circle", 2)
+    assert report.ok and report.reason == "done"
+    assert reports[0] == 0 and reports[-1] == 2
+    for goal in goals:
+        assert np.linalg.norm(table.spots()[:, :2] - goal, axis=1).min() < 0.008
+    assert len(report.landed) == 2
+
+
+def test_closing_on_nothing_is_noticed():
+    _, hand = make_hand([[0.16, -0.31]])
+    hand.get_ready()
+    survey = hand.survey(PILE)
+    assert hand.hover(survey.snacks[0], survey)
+    assert not hand.close_gently()  # still high above it
+
+
+def test_a_push_goes_into_free_space():
+    heap = np.array([[0.15, -0.30], [0.166, -0.30], [0.158, -0.285]])
+    options = pushes(heap, PILE_AREA)
+    assert options
+    for spot, start, stop in options:
+        others = heap[np.linalg.norm(heap - spot, axis=1) > 1e-6]
+        assert np.linalg.norm(others - start, axis=1).min() > 0.017
+        assert np.linalg.norm(stop - start) > 0.02
+    assert not pushes(np.array([[0.15, -0.30], [0.2, -0.35]]), PILE_AREA)  # they have room already
+
+
+def test_patterns_stand_upright_for_the_person_opposite():
+    top = to_table(np.array([[0.0, 1.0]]))[0]
+    assert top[0] < CENTRE[0] and top[1] == pytest.approx(CENTRE[1])
+    places = np.random.default_rng(0).normal(size=(5, 2))
+    np.testing.assert_allclose(from_table(to_table(places)), places)
+
+
+class Says:
+    """A language model with a fixed reply."""
+
+    def __init__(self, **reply):
+        self.reply = json.dumps({"say": "Sure."} | reply)
+
+    def __call__(self, messages):
+        self.system = messages[0]["content"]
+        return self.reply
+
+
+PATTERNS = {kind: counts(kind) for kind in KINDS}
+
+
+def test_a_spoken_wish_becomes_a_pattern():
+    class FakeArranger:
+        def arrange(self, kind, count):
+            self.asked = kind, count
+            return Report(kind, count, np.zeros((count, 2)))
+
+    arranger, heard, memory = FakeArranger(), [], Memory(":memory:")
+    brain = Brain(Says(action="arrange", pattern="Heart", count=0), [], memory, patterns=PATTERNS)
+    Helper(brain, memory, SnackDesk(arranger), heard.append).hear("Something for my husband, please.")
+    assert arranger.asked == ("heart", 12)
+    assert heard == ["Sure.", "Your heart of 12 snacks is ready."]
+
+
+def test_impossible_patterns_are_refused():
+    brain = Brain(Says(), [], patterns=PATTERNS)
+    for wrong in (
+        {"pattern": "dragon"},
+        {"pattern": "heart", "count": 40},
+        {"pattern": "heart", "count": "x"},
+    ):
+        with pytest.raises(Mistake):
+            brain.check(json.dumps({"action": "arrange", "say": "Sure."} | wrong))
+
+
+def test_without_snacks_nothing_changes_for_the_language_model():
+    says = Says(action="answer")
+    Brain(says, ["mouse"]).decide("Hello", [])
+    assert "arrange" not in says.system and "pattern" not in says.system
+    with pytest.raises(Mistake):
+        Brain(says, ["mouse"]).check(json.dumps({"action": "arrange", "pattern": "heart", "say": "Sure."}))
+
+
+def test_the_arm_asks_before_it_moves():
+    ok, message = SnackDesk(None, allow=lambda what: False).arrange("heart", 12)
+    assert not ok and "not allowed" in message

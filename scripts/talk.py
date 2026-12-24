@@ -2,17 +2,22 @@
 
 Usage: python scripts/talk.py            # type, read
        python scripts/talk.py --voice    # speak, listen
+       python scripts/talk.py --snacks   # "Lay out a heart for me, please."
        .venv-robot/bin/python scripts/talk.py --port /dev/cu.usbmodem...    # with the physical arm
 """
 
 import argparse
+from contextlib import contextmanager
 from pathlib import Path
 
 from find_clear_fetch.assistant.brain import Brain, Qwen
 from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
+from find_clear_fetch.learning.pattern import KINDS, PatternPlanner, counts
 from find_clear_fetch.sim.desk import THINGS, random_desk
 from find_clear_fetch.sim.sim_desk import SimDesk
+
+PATTERN_NET = Path("models/pattern_net.pt")
 
 
 def main() -> None:
@@ -23,6 +28,7 @@ def main() -> None:
     parser.add_argument(
         "--memory", type=Path, help="file to keep the memory in; forgotten at the end without"
     )
+    parser.add_argument("--snacks", action="store_true", help="snacks lie on the desk, to be laid out")
     args = parser.parse_args()
 
     voice = None
@@ -39,6 +45,10 @@ def main() -> None:
     def tell(text: str) -> None:
         print("   ...", text)
 
+    if args.snacks:
+        with snack_desk(args.port, args.seed, tell) as desk:
+            talk(desk, args.memory, voice, say, [], {kind: counts(kind) for kind in KINDS})
+        return
     if not args.port:
         desk = SimDesk(random_desk(args.seed).placements(), args.seed, tell=tell)
         talk(desk, args.memory, voice, say)
@@ -52,10 +62,31 @@ def main() -> None:
         talk(RealDesk(robot, camera, allowed, tell), args.memory, voice, say)
 
 
-def talk(desk, memory_file: Path | None, voice, say) -> None:
+@contextmanager
+def snack_desk(port: str | None, seed: int, tell):
+    """A desk with snacks and the trained nets that pick them up and lay them out."""
+    from arrange_snacks import physical, simulated
+    from find_clear_fetch.learning.pick_net import Learned
+    from find_clear_fetch.perception.hand_camera import HandCamera
+    from find_clear_fetch.robot.arranger import Arranger
+    from find_clear_fetch.robot.snack_desk import SnackDesk
+    from find_clear_fetch.robot.snack_hand import SnackHand, snack_arm
+
+    camera = HandCamera.load()
+    options = argparse.Namespace(
+        port=port, seed=seed, count=16, hand_camera=0, pace=0.6, out=Path("results/runs/talk")
+    )
+    with (physical if port else simulated)(options, camera) as (robot, look):
+        hand = SnackHand(snack_arm(robot, camera), camera, look, tell)
+        policy, planner = Learned.load(Path("models/pick_net.pt")), PatternPlanner.load(PATTERN_NET)
+        yield SnackDesk(Arranger(hand, policy, planner, tell))
+
+
+def talk(desk, memory_file: Path | None, voice, say, things=THINGS, patterns=None) -> None:
     memory = Memory(memory_file or ":memory:")
-    helper = Helper(Brain(Qwen(), list(THINGS), memory), memory, desk, say)
-    print("On the desk:", ", ".join(name for name, _, _ in helper.look()), "\nSay goodbye to stop.")
+    helper = Helper(Brain(Qwen(), list(things), memory, patterns=patterns), memory, desk, say)
+    seen = ", ".join(name for name, _, _ in helper.look()) or f"snacks for a {', '.join(patterns or {})}"
+    print("On the desk:", seen, "\nSay goodbye to stop.")
     while True:
         try:
             request = voice.transcribe(voice.record()) if voice else input("You: ").strip()

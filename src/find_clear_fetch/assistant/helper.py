@@ -44,6 +44,8 @@ class Helper:
             self.memory.told(self.clock(), decision.fact)
         if decision.action == "fetch":
             self.fetch(decision.thing)
+        if decision.action == "arrange":
+            self.arrange(decision.pattern, decision.count)
         return decision
 
     def fetch(self, thing: str) -> bool:
@@ -56,3 +58,9 @@ class Helper:
         self.say(message)
         self.look()
         return arrived
+
+    def arrange(self, pattern: str, count: int) -> bool:
+        done, message = self.desk.arrange(pattern, count)
+        self.memory.did(self.clock(), f"I laid out a {pattern}: {message}", pattern)
+        self.say(message)
+        return done

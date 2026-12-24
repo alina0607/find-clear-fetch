@@ -1,6 +1,6 @@
 """Turn a request into one safe action with a local language model.
 
-The model never controls the arm. It picks one of five actions, and everything it returns is checked here: an
+The model never controls the arm. It picks one of a few actions, and everything it returns is checked here: an
 unknown action or object is refused, and the model gets one chance to correct itself. The arm's own checks
 still apply after that.
 """
@@ -18,14 +18,15 @@ from .memory import Memory, when
 
 MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
 KEEP_INSTRUCTIONS = 12  # different sets of instructions kept in memory
-ACTIONS = ("fetch", "search_memory", "remember", "answer", "ask")
+ACTIONS = ("fetch", "arrange", "search_memory", "remember", "answer", "ask")
 MAX_STEPS = 4
+USUAL_COUNT = 12  # snacks in a pattern when the user names no number
 
 PROMPT = """You are the mind of a small robot arm on a desk. The user sits opposite the robot.
 You can fetch exactly these objects: {things}.
 Reply with one JSON object and nothing else. Choose one action:
 {{"action": "fetch", "object": "<one of the objects above>", "say": "<short sentence>"}}
-{memory_action}{{"action": "remember", "fact": "<what to remember>", "say": "<short sentence>"}}
+{more_actions}{{"action": "remember", "fact": "<what to remember>", "say": "<short sentence>"}}
 {{"action": "answer", "say": "<short answer>"}}
 {{"action": "ask", "say": "<short question>"}}
 
@@ -37,8 +38,17 @@ Rules:
 - If it is unclear what the user wants, use "ask". Do not guess.
 - A question gets an "answer", not a "fetch".
 - Use "remember" only when the user tells you a lasting fact or asks you to remember something.
-{memory_rules}- Speak plainly, in one or two short sentences."""
+{more_rules}- Speak plainly, in one or two short sentences."""
 
+ARRANGE_ACTION = (
+    '{{"action": "arrange", "pattern": "<one of: {patterns}>", "count": <number of snacks, 0 if not said>, '
+    '"say": "<short sentence>"}}\n'
+)
+ARRANGE_RULES = """- Small snacks lie on the desk. You can lay them out, but only as one of these patterns:
+  {patterns}.
+  For any other pattern say with "answer" that you have not learned it, and name the ones you know.
+- A wish such as "something romantic" or "cheer me up" can be served by a pattern that fits it.
+"""
 MEMORY_ACTION = (
     '{"action": "search_memory", "object": "<object or empty>", "query": "<key words or empty>", '
     '"at": "<weekday or YYYY-MM-DD, then HH:MM, or empty>"}\n'
@@ -150,11 +160,13 @@ class Qwen:
 
 @dataclass
 class Decision:
-    action: str  # fetch, remember, answer or ask
+    action: str  # fetch, arrange, remember, answer or ask
     say: str
     thing: str = ""
     fact: str = ""
     searches: list[dict] = field(default_factory=list)
+    pattern: str = ""
+    count: int = 0
 
 
 class Mistake(ValueError):
@@ -169,20 +181,27 @@ class Brain:
         memory: Memory | None = None,
         always_show: int = 0,
         clock: Callable[[], datetime] = datetime.now,
+        patterns: dict[str, list[int]] | None = None,
     ):
-        """`memory` can be searched by the model. `always_show` instead pastes the latest entries into the
+        """`patterns`: what the arm can lay snacks out as, with the possible numbers of snacks.
+
+        `memory` can be searched by the model. `always_show` instead pastes the latest entries into the
         prompt, which is the simple alternative to searching that we compare with."""
         self.model, self.things, self.memory, self.clock = model, things, memory, clock
-        self.always_show = always_show
+        self.always_show, self.patterns = always_show, patterns or {}
         self.can_search = memory is not None and not always_show
         self.history: list[dict[str, str]] = []
 
     def decide(self, request: str, visible: list[tuple[str, str]]) -> Decision:
         """`visible` lists what the camera shows right now: (object, place)."""
+        patterns, arrange_action, arrange_rules = ", ".join(self.patterns), "", ""
+        if patterns:
+            arrange_action = ARRANGE_ACTION.format(patterns=patterns)
+            arrange_rules = ARRANGE_RULES.format(patterns=patterns)
         system = PROMPT.format(
-            things=", ".join(self.things).replace("mouse", "mouse (for a computer)"),
-            memory_action=MEMORY_ACTION if self.can_search else "",
-            memory_rules=MEMORY_RULES if self.can_search else "",
+            things=", ".join(self.things).replace("mouse", "mouse (for a computer)") or "none",
+            more_actions=arrange_action + (MEMORY_ACTION if self.can_search else ""),
+            more_rules=arrange_rules + (MEMORY_RULES if self.can_search else ""),
         )
         seen = "; ".join(f"{thing} ({spot})" for thing, spot in visible) or "nothing"
         now = self.clock()
@@ -216,6 +235,8 @@ class Brain:
                     action.get("object", ""),
                     action.get("fact", ""),
                     searches,
+                    action.get("pattern", ""),
+                    action.get("count", 0),
                 )
             searches.append(action)
             result = self._search(action, now)
@@ -249,7 +270,8 @@ class Brain:
         except json.JSONDecodeError as e:
             raise Mistake("the JSON was malformed") from e
         kind = action.get("action")
-        if kind not in ACTIONS or (kind == "search_memory" and not self.can_search):
+        possible = {"search_memory": self.can_search, "arrange": bool(self.patterns)}
+        if kind not in ACTIONS or not possible.get(kind, True):
             raise Mistake(f"{kind!r} is not an action you can use")
         if kind == "search_memory":
             thing = str(action.get("object") or "").lower()
@@ -265,9 +287,24 @@ class Brain:
             action["object"] = str(action.get("object") or "").lower()
             if action["object"] not in self.things:
                 raise Mistake(f"{action['object']!r} is not an object you can fetch")
+        if kind == "arrange":
+            self._check_pattern(action)
         if kind == "remember" and not str(action.get("fact") or "").strip():
             raise Mistake('"fact" is missing')
         return action
+
+    def _check_pattern(self, action: dict) -> None:
+        action["pattern"] = pattern = str(action.get("pattern") or "").lower()
+        if pattern not in self.patterns:
+            raise Mistake(f"{pattern!r} is not a pattern you have learned")
+        try:
+            count = int(action.get("count") or 0)
+        except (TypeError, ValueError) as e:
+            raise Mistake('"count" is not a number') from e
+        fits = self.patterns[pattern]
+        if count and count not in fits:
+            raise Mistake(f"a {pattern} needs one of these numbers of snacks: {fits}")
+        action["count"] = count or min(fits, key=lambda n: abs(n - USUAL_COUNT))
 
 
 def _said(text: str) -> dict[str, str]:

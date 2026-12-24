@@ -12,8 +12,8 @@ import mujoco
 import numpy as np
 
 from find_clear_fetch.perception.hand_camera import USUAL, in_picture
-from find_clear_fetch.robot.sim import SimRobot
 from find_clear_fetch.sim.arm import FIXED_TIP_X, REST, SHOULDER_X, TIP_Z, Arm, Unreachable, opening_angle
+from find_clear_fetch.sim.motors import InexactRobot, Motors
 from find_clear_fetch.sim.scene import Placement, build_model
 
 SNACKS = 6
@@ -29,7 +29,7 @@ MOVE = np.array([0.006, 0.006, 0.012, 0.12, 0.03])  # largest change per decisio
 LIFTED = 0.030
 STRAIGHTEN = 0.05  # radians per decision
 MASS = 0.05
-STATE = 18
+STATE = 20
 ACTIONS = len(MOVE)
 
 
@@ -40,7 +40,7 @@ class Difficulty:
     near: float = 0.0015  # metres, error of the camera at the table
     askew: float = 0.07  # radians, error that grows with height
     table: float = 0.0015  # metres, error of the table's height
-    slack: tuple[float, float] = (0.010, 0.024)  # radians the jaw may be off before its motor moves
+    motors: bool = True  # inexact, like the real ones
     crowd: int = SNACKS - 1  # most neighbours
 
 
@@ -54,7 +54,7 @@ class PickEnv:
         self.model.opt.cone, self.model.opt.impratio = mujoco.mjtCone.mjCONE_ELLIPTIC, 20
         self.model.opt.noslip_iterations = 4
         self.data = mujoco.MjData(self.model)
-        self.robot = SimRobot(self.model, self.data)
+        self.robot = InexactRobot(self.model, self.data)
         self.arm = Arm(self.robot, build_model({}))
         self.geoms = np.array([self.model.geom(f"s{i}").id for i in range(SNACKS)])
         self.bodies = np.array([self.model.body(f"s{i}").id for i in range(SNACKS)])
@@ -86,7 +86,8 @@ class PickEnv:
             room = rng.choice([0.0165, 0.024])
             if min(np.linalg.norm(spot - s) for s in spots) > room:
                 spots.append(spot)
-        self.radius = rng.uniform(0.007, 0.0092, SNACKS)
+        self.radius = rng.uniform(0.007, 0.0095, SNACKS)
+        self.blur = rng.uniform(0, 0.0015)  # metres by which they look larger
         half = rng.uniform(0.0045, 0.0065, SNACKS)
         for i in range(SNACKS):
             m.geom_size[self.geoms[i], :2] = self.radius[i], half[i]
@@ -109,8 +110,8 @@ class PickEnv:
             return False
         if abs(q[4]) > 2.4:
             return False
-        self.slack = rng.uniform(*self.hard.slack)
-        self.robot.reset(q, OPEN - self.slack)
+        self.robot.reset(q, OPEN)
+        self.robot.equip(Motors.random(rng) if self.hard.motors else None)
         self.jaw, self.squeeze, self.before = OPEN, 0.0, 0.0
         self.near = rng.normal(0, self.hard.near, 2)
         self.askew = rng.normal(0, self.hard.askew, 2)
@@ -160,17 +161,14 @@ class PickEnv:
         self.goal[1] += along * change[0] + across * change[1]
         self.goal[2] = np.clip(self.goal[2] + change[2], 0.004, 0.065)
         self.yaw += change[3]
-        begin, jaw = self.robot.commanded.copy(), self.jaw
+        begin, jaw = self.robot.commanded.copy(), self.robot.commanded_gripper
         self.jaw = np.clip(jaw + change[4], SHUT, OPEN + 0.02)
         end = follow(self.arm, begin, self.goal + [0, 0, self.table], self.yaw)
         ticks = round(STEP / self.robot.period)
         self.before = self.squeeze
         for k in range(1, ticks + 1):
-            wanted = jaw + (self.jaw - jaw) * k / ticks
-            # The real motor rests while only a little off, so closing on nothing looks like a faint grip.
-            motor = np.clip(self.robot.commanded_gripper, wanted - self.slack, wanted + self.slack)
-            self.robot.command(begin + (end - begin) * k / ticks, motor)
-            if self.touching() and self.robot.gripper() - wanted > self.breaks_at:
+            self.robot.command(begin + (end - begin) * k / ticks, jaw + (self.jaw - jaw) * k / ticks)
+            if self.touching() and self.robot.gripper() - self.robot.commanded_gripper > self.breaks_at:
                 self.broken = True
         self.squeeze = self.robot.gripper() - self.jaw
 
@@ -223,13 +221,13 @@ class PickEnv:
         for (x, y, z), r in zip(self._places()[: self.count], self.radius[: self.count], strict=True):
             grow = (eye[2] - SEEN_AT) / max(eye[2] - z, 0.02)  # what is closer to the camera looks larger
             at = eye[:2] + (np.array([x, y]) - eye[:2]) * grow + error
-            patch[np.linalg.norm(ground[:, :2] - at, axis=1) < r * grow] = 1
+            patch[np.linalg.norm(ground[:, :2] - at, axis=1) < (r + self.blur) * grow] = 1
         flips = self.rng.random(len(patch)) < 0.01
         patch[flips] = 1 - patch[flips]
         patch[~in_picture(USUAL.project(ground, hand, rot))] = 0
-        lag = self.goal[2] + self.table - tip[2]
+        behind = self.goal + [0, 0, self.table] - tip
         jaws = self.robot.gripper(), self.jaw, self.squeeze, self.before
-        return np.concatenate([patch, hand_state(tip, rot, self.goal[2], lag, jaws, self.time, self.last)])
+        return np.concatenate([patch, hand_state(tip, rot, self.goal[2], behind, jaws, self.time, self.last)])
 
 
 def turned(vector: np.ndarray, rot: np.ndarray) -> np.ndarray:
@@ -240,6 +238,12 @@ def turned(vector: np.ndarray, rot: np.ndarray) -> np.ndarray:
     return np.stack([c * x - s * y, s * x + c * y], axis=-1)
 
 
+def into_hand(vector: np.ndarray, rot: np.ndarray) -> np.ndarray:
+    """From the table's axes to the hand's heading."""
+    c, s = np.array([rot[0, 0], rot[1, 0]]) / np.hypot(rot[0, 0], rot[1, 0])
+    return np.array([c * vector[0] + s * vector[1], c * vector[1] - s * vector[0]])
+
+
 def patch_on_table(tip: np.ndarray, rot: np.ndarray) -> np.ndarray:
     """World points of the patch's cells: rows along the jaws, columns across, centred on the fingertips."""
     side = (np.arange(CELLS) - (CELLS - 1) / 2) * CELL
@@ -247,13 +251,16 @@ def patch_on_table(tip: np.ndarray, rot: np.ndarray) -> np.ndarray:
     return np.column_stack([tip[:2] + turned(cells, rot), np.full(len(cells), SEEN_AT)])
 
 
-def hand_state(tip, rot, height: float, lag: float, jaws, time: int, last: np.ndarray) -> np.ndarray:
-    """What the arm feels, scaled to about 1. `jaws`: angle, goal, squeeze now and one decision ago."""
+def hand_state(tip, rot, height: float, behind, jaws, time: int, last: np.ndarray) -> np.ndarray:
+    """What the arm feels, scaled to about 1.
+
+    `behind`: from the fingertips to their goal; `jaws`: angle, goal, squeeze now and one decision ago.
+    """
     heading, aim = np.arctan2(rot[1, 0], rot[0, 0]), np.arctan2(tip[1], tip[0] - SHOULDER_X)
     angle, goal, squeeze, before = jaws
     state = [
         height / 0.05,
-        lag * 100,
+        behind[2] * 100,
         (np.hypot(tip[0] - SHOULDER_X, tip[1]) - 0.2) * 10,
         np.cos(heading - aim),
         np.sin(heading - aim),
@@ -266,6 +273,7 @@ def hand_state(tip, rot, height: float, lag: float, jaws, time: int, last: np.nd
         time / LIMIT,
         float(angle > -0.09),
         *last,
+        *(100 * into_hand(np.asarray(behind[:2]), rot)),
     ]
     return np.array(state, np.float32)
 
@@ -315,8 +323,9 @@ def _within(room: np.ndarray, jac: np.ndarray, error: np.ndarray) -> np.ndarray:
 class Rule:
     """The hand-written way, on the same observations: centre the nearest snack, go down, close, lift."""
 
-    def __init__(self, press: float = 0.030, close_enough: float = 0.0025):
-        self.press, self.close_enough = press, close_enough
+    def __init__(self, press: float = 0.030, close_enough: float = 0.0025, foresight: float = 0.5):
+        """`foresight`: share of the way still to go that it counts as done when it corrects its aim."""
+        self.press, self.close_enough, self.foresight = press, close_enough, foresight
         self.reset()
 
     def reset(self) -> None:
@@ -330,7 +339,7 @@ class Rule:
         if self.phase in ("aim", "down"):
             off = nearest_middle(patch, side)
             if off is not None:
-                go[:2] = 0.6 * off / MOVE[:2]
+                go[:2] = 0.6 * (off - self.foresight * state[18:20] / 100) / MOVE[:2]
                 if self.phase == "aim" and np.linalg.norm(off) < self.close_enough:
                     self.phase = "down"
             elif self.phase == "aim":

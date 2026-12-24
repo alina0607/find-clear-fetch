@@ -33,6 +33,7 @@ class RealPick:
         self.goal, self.yaw = tip.copy(), float(np.arctan2(rot[1, 0], rot[0, 0]))
         self.jaw, self.squeeze, self.before = arm.robot.commanded_gripper, 0.0, 0.0
         self.last, self.time = np.zeros(ACTIONS), 0
+        self.trace: list[dict] = []  # what it saw, did and felt, to compare with the simulation
 
     def _hand(self) -> tuple[np.ndarray, np.ndarray]:
         """Turn of the hand and place of the fingertips, from the measured joints."""
@@ -48,8 +49,10 @@ class RealPick:
         picture = self.look()
         rot, tip = self._hand()
         jaws = self.arm.robot.gripper(), self.jaw, self.squeeze, self.before
-        state = hand_state(tip, rot, self.goal[2], self.goal[2] - tip[2], jaws, self.time, self.last)
-        return np.concatenate([read_patch(picture, self.camera, self.body, rot, tip), state])
+        state = hand_state(tip, rot, self.goal[2], self.goal - tip, jaws, self.time, self.last)
+        seen = np.concatenate([read_patch(picture, self.camera, self.body, rot, tip), state])
+        self.trace.append({"seen": seen, "tip": tip, "goal": self.goal.copy(), "yaw": self.yaw})
+        return seen
 
     def step(self, action: np.ndarray) -> tuple[np.ndarray, bool]:
         """Carry out one decision. The second result says whether time is up."""
