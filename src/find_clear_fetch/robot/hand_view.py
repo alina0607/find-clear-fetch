@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 
 PATIENCE = 1.0  # seconds without a new picture
+WAKING = 8.0  # seconds that the first one may take
 
 
 class HandView:
@@ -20,7 +21,7 @@ class HandView:
 
     def __enter__(self) -> "HandView":
         self._thread.start()
-        self.next()
+        self.next(WAKING)
         time.sleep(1.0)  # its brightness settles
         return self
 
@@ -29,11 +30,11 @@ class HandView:
         self._thread.join(timeout=2)
         self.capture.release()
 
-    def next(self) -> np.ndarray:
+    def next(self, patience: float = PATIENCE) -> np.ndarray:
         """A picture whose exposure began after this call."""
         before, began = self.count, time.monotonic()
         while self.count < before + 2:
-            if time.monotonic() - began > PATIENCE:
+            if time.monotonic() - began > patience:
                 raise RuntimeError("the hand camera sends no pictures any more")
             time.sleep(0.004)
         return self.latest
