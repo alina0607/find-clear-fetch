@@ -126,7 +126,8 @@ or a fitting answer.
 
 - The real arm made few picks, on one table with one kind of snack. Each heart above is a single success. Six tries before the
   heart of 12 stopped early, because of a loose cable, mistakes in my program, or by hand.
-- The times per snack come from single runs of the heart of 8 on an empty table. The heart of 12 took 27 seconds per snack.
+- The times per snack come from single runs of the heart of 8 on an empty table. The heart of 12 took 27 seconds per snack,
+  with the breaks for warm motors and the check for sudden jumps switched off for that one run.
 - On the real arm the picking network was faster than the rule. That it also picks up more has only been shown in simulation.
 - "Only copying" means copying my hand-written rule. Learning from people who steer the arm by hand was not tried and may do
   better than that.
