@@ -68,7 +68,7 @@ def test_things_off_the_table_and_doubles_are_ignored():
     mask[100:160, 600:700] = True  # on the horizon, far behind the arm
     table = TableCamera(lambda: (1.0, np.zeros((*SIZE, 3), np.uint8)), lambda _: [("cup", mask)], lens())
     assert table.look().masks == []
-    kept = without_doubles([("cup", mask), ("bottle", mask), ("person", ~mask)])
+    kept = without_doubles([("cup", mask), ("banana", mask), ("person", ~mask)])
     assert [label for label, _ in kept] == ["cup"]
 
 

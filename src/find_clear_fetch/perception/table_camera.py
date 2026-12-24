@@ -3,7 +3,6 @@
 It offers the agent the same things as the simulated camera: `believed`, where the camera stands, and `look`.
 """
 
-import copy
 import json
 import subprocess
 import sys
@@ -26,9 +25,8 @@ SHARPER = 3  # the detector gets a picture this many times larger
 LOOKS_AT = (0.20, 0.0, 0.02)  # where the simulated camera points
 # Focal length per metre of distance, so that things look as large as in the simulation (42 degrees high).
 ZOOM = 0.5 / np.tan(np.radians(21)) / np.linalg.norm(np.subtract(CAMERA_EYE, LOOKS_AT))
-ROUND = frozenset({"bottle", "cup"})
 LIVING = frozenset({"person", "cat", "dog"})
-KNOWN = frozenset({"cup", "bottle", "mouse", "remote", "banana", "teddy bear"})
+KNOWN = frozenset({"cup", "mouse", "remote", "banana", "teddy bear"})
 MIN_PIXELS = 60
 LAG = 20  # pictures until a change of the exposure shows
 SAME_OBJECT = 0.7  # overlap above which two outlines are one object
@@ -165,12 +163,6 @@ class Detector:
         self.known = KNOWN
         self._busy = threading.Lock()  # `Guard` uses the same model at the same time
 
-    def unsure(self, threshold: float = 0.2) -> "Detector":
-        """Finds bottles and cups that the detector is less sure of. Check them in another way."""
-        other = copy.copy(self)
-        other.threshold, other.known = threshold, ROUND
-        return other
-
     def __call__(self, picture: np.ndarray) -> Masks:
         return without_doubles(self._everything(picture), self.known)
 
@@ -227,7 +219,7 @@ def on_the_table(mask: np.ndarray, camera: Camera) -> bool:
 
 
 def neutral(picture: np.ndarray) -> np.ndarray:
-    """Take the colour of the lamps out, so that amber bottles do not drown in orange light."""
+    """Take the colour of the lamps out, so that brown things do not drown in orange light."""
     usual = picture.reshape(-1, picture.shape[-1]).mean(axis=0)
     return np.clip(picture * (usual.mean() / np.maximum(usual, 1)), 0, 255).astype(np.uint8)
 
@@ -241,7 +233,6 @@ class TableCamera:
     ):
         """`grab` gives the time and a picture as OpenCV does (blue first), such as `Webcam(0)`."""
         self.grab, self.detect, self.lens = grab, detect, lens
-        self.unsure = detect.unsure() if isinstance(detect, Detector) else None
         _, picture = grab()
         if picture is None:
             raise RuntimeError("the camera sends no pictures")
@@ -253,10 +244,6 @@ class TableCamera:
         self.sharp = neutral(cv2.cvtColor(self.lens.straighten(picture), cv2.COLOR_BGR2RGB))
         small = cv2.resize(self.sharp, SMALL[::-1], interpolation=cv2.INTER_AREA)
         return Frame(taken, small, self.outlines(self.detect))
-
-    def guesses(self) -> Masks:
-        """What the detector is less sure of in the picture of the last `look`."""
-        return self.outlines(self.unsure) if self.unsure else []
 
     def outlines(self, detect: Callable[[np.ndarray], Masks]) -> Masks:
         masks = []

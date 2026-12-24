@@ -11,7 +11,6 @@ import pytest
 from scipy.spatial.transform import Rotation
 
 from find_clear_fetch.perception.align import knocked
-from find_clear_fetch.perception.pose import Seen
 from find_clear_fetch.perception.table_camera import SMALL, Lens, TableCamera
 from find_clear_fetch.robot import JOINTS, RobotFault, so101
 from find_clear_fetch.robot.film import Film
@@ -22,7 +21,6 @@ from find_clear_fetch.robot.real_desk import (
     held_arm,
     is_folded,
     lie_down_alone,
-    stands,
 )
 from find_clear_fetch.robot.sim import SimRobot
 from find_clear_fetch.robot.so101 import Mapping, So101Robot
@@ -100,38 +98,6 @@ def test_it_sees_and_fetches_through_the_real_programs(desk):
     ok, message = real.fetch("mouse")
     assert ok, message
     assert data.body("mouse").xpos[:2] == pytest.approx(DELIVERY, abs=0.04)
-
-
-@pytest.mark.parametrize("desk", [{"bottle": Placement("bottle", 0.25, 0.0)}], indirect=True)
-def test_a_bottle_comes_standing(desk):
-    real, data = desk
-    ok, message = real.fetch("bottle")
-    assert ok, message
-    assert data.body("bottle").xpos[:2] == pytest.approx(DELIVERY, abs=0.04)
-    assert data.body("bottle").xmat[8] > 0.95
-
-
-@pytest.mark.parametrize("desk", [{"bottle": Placement("bottle", 0.25, -0.05)} | THINGS], indirect=True)
-def test_a_bottle_called_a_cup_is_still_a_bottle(desk):
-    real, _ = desk
-    outlines = real.camera.camera.detect
-    real.camera.camera.detect = lambda p: [("cup" if n == "bottle" else n, m) for n, m in outlines(p)]
-    assert sorted(name for name, _, _ in real.look()) == ["bottle", "cup", "mouse"]
-
-
-@pytest.mark.parametrize(
-    ("label", "wide", "high", "fit", "standing"),
-    [
-        ("bottle", 0.040, 0.093, 0.93, True),  # as the first real one was measured
-        ("bottle", 0.040, 0.054, 0.88, False),  # lying, pointing at the camera
-        ("bottle", 0.090, 0.024, 0.95, False),
-        ("bottle", 0.040, 0.093, 0.80, False),
-        ("cup", 0.080, 0.085, 0.93, False),
-        ("cup", 0.080, 0.085, 0.95, True),
-    ],
-)
-def test_standing_and_lying_things_are_told_apart(label, wide, high, fit, standing):
-    assert stands(Seen(label, 0.2, 0.0, 0.0, (wide, wide, high), fit, 1.0)) == standing
 
 
 def test_nothing_moves_without_permission(desk):

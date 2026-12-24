@@ -18,7 +18,7 @@ class SnackTable:
     def __init__(self, spots: np.ndarray, camera: HandCamera):
         size = (2 * RADIUS, 2 * RADIUS, 0.011)
         self.names = [f"snack{i}" for i in range(len(spots))]
-        places = {n: Placement("bottle", x, y, 0, size) for n, (x, y) in zip(self.names, spots, strict=True)}
+        places = {n: Placement("snack", x, y, 0, size) for n, (x, y) in zip(self.names, spots, strict=True)}
         self.model, self.camera = build_model(places), camera
         self.model.opt.cone, self.model.opt.impratio = mujoco.mjtCone.mjCONE_ELLIPTIC, 20
         self.model.opt.noslip_iterations = 8

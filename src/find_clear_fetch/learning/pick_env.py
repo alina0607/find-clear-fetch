@@ -56,9 +56,7 @@ class PickEnv:
     def __init__(self, seed: int = 0, difficulty: Difficulty | None = None):
         self.rng, self.hard = np.random.default_rng(seed), difficulty or Difficulty()
         self.aim = None  # may choose (snack, heading) from (spots, radii) instead of chance; None: no way
-        places = {
-            f"s{i}": Placement("bottle", 0.2, 0.05 * i, 0, (0.015, 0.015, 0.011)) for i in range(SNACKS)
-        }
+        places = {f"s{i}": Placement("snack", 0.2, 0.05 * i, 0, (0.015, 0.015, 0.011)) for i in range(SNACKS)}
         self.model = build_model(places)
         self.model.opt.cone, self.model.opt.impratio = mujoco.mjtCone.mjCONE_ELLIPTIC, 20
         self.model.opt.noslip_iterations = 4
