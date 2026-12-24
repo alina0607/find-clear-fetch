@@ -79,7 +79,7 @@ class PickEnv:
     def _try_scene(self) -> bool:
         rng, m, d = self.rng, self.model, self.data
         mujoco.mj_resetData(m, d)
-        radius, angle = rng.uniform(0.13, 0.36), rng.uniform(-1.4, 1.4)
+        radius, angle = rng.uniform(0.13, 0.42), rng.uniform(-1.4, 1.4)
         first = np.array([SHOULDER_X + radius * np.cos(angle), radius * np.sin(angle)])
         spots, crowd = [first], rng.integers(0, self.hard.crowd + 1)
         for _ in range(200):
@@ -103,7 +103,7 @@ class PickEnv:
         # On the real arm the hand arrives up to 19 mm beside the snack.
         start = first + rng.normal(0, rng.choice([0.004, 0.011]), 2)
         self.yaw = rng.uniform(-np.pi, np.pi)
-        self.goal = np.array([*start, rng.uniform(0.038, 0.06)])
+        self.goal = np.array([*start, rng.uniform(0.030, 0.06)])
         self.robot.reset(REST, OPEN)
         leans = np.radians([0, 15, 30, 45])
         for lean in leans if rng.random() < 0.5 else rng.permutation(leans):

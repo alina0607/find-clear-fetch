@@ -30,7 +30,8 @@ MAX_LAG = 0.35  # radians a joint may trail its goal before we assume it is bloc
 LAG_SECONDS = 0.5
 # The motors are springs: under its own weight the arm hangs up to 5 degrees below its goal, 2 cm at the
 # fingertips. What is missing is added to the goal bit by bit, up to a limit so that nothing is pressed hard.
-SAG_SHARE, MOST_SAG = 0.05, np.radians(7)  # per command; radians
+# With 7 degrees the shoulder stayed up to 2.4 degrees too low beyond 34 cm: 8 to 15 mm at the fingertips.
+SAG_SHARE, MOST_SAG = 0.05, np.radians(10)  # per command; radians
 SLOW = 0.4  # share of the simulated speed
 JUMPED = 3.0  # degrees a joint may move when the motors are switched on
 JUMPED_STEPS = JUMPED / 360 * STEPS_PER_TURN
