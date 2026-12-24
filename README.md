@@ -75,6 +75,8 @@ networks move the arm.
 
 - **A spoken sentence becomes a heart of 8 snacks in 128 seconds**: 8 of 8 picked up at the first try, on average 6 mm from
   their ideal places. The arm talks about its work meanwhile.
+- **A heart of 12, also spoken, in 319 seconds.** The arm cleared the table first, looked at its own work, found three snacks
+  out of place and laid them again. At the end the snacks were about 8 mm off.
 - **More than twice as fast as before, 34 → 16 seconds per snack**, by finding out where the time went: fewer looks at the
   table, quicker travel through the air, and still slow where a snack can break.
 - Learning which snack to take: **13 of 13** picks held, against 7 of 11 with the rule, in less than half the time.
@@ -106,13 +108,14 @@ or a fitting answer.
 
 ### What is not proven
 
-- The real arm made few picks, on one table with one kind of snack. Only the two hearts above were finished
-  without help; on the day of the heart of 8, three tries before it stopped early.
+- The real arm made few picks, on one table with one kind of snack. Each heart above is a single success. Six tries before the
+  heart of 12 stopped early, because of a loose cable, mistakes in my program, or by hand.
+- The times per snack come from single runs of the heart of 8 on an empty table. The heart of 12 took 27 seconds per snack.
 - On the real arm the picking network was faster than the rule. That it also picks up more has only been shown in simulation.
 - "Only copying" means copying my hand-written rule. Learning from people who steer the arm by hand was not tried and may do
   better than that.
-- The voice in the tests was synthetic. Real speakers have not been tested, and a spoken wish has not yet been carried out
-  by the real arm: the heart of 12 was typed, the heart of 8 started by a command.
+- The 34 sentences of the test were spoken by a synthetic voice. Of real people only one has spoken to it. It missed that
+  person's short answer "Twelve" several times before I made it listen more closely.
 - The snacks in the simulation are round discs of different sizes, simpler than real ones.
 
 Every number, how it was measured and the failed tries: **[all experiments in detail](docs/experiments.md)**.

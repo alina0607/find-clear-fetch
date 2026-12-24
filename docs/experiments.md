@@ -199,13 +199,31 @@ Between these runs others were stopped, by the arm's own checks or by hand, and 
 joint taken for a blocked one, a snack in the corner of a picture placed in the middle of the pattern, neighbours in the pile
 taken for a snack stuck to the fingers, and a camera that went silent when the laptop's screen was locked.
 
+**Heart of 12, spoken.** 12 of 12 in 319 s, or 27 s per snack, with one snack cleared away first. All 17 grasps held at
+the first try. Three snacks lay out of place and were laid again, and two did not come to lie where they should; at the end the
+shape was 7.6 mm off (root mean square) and the two closest snacks lay 22 mm apart, so they nearly touched. For this take
+two checks were switched off by hand: the breaks for warm motors and the refusal of sudden jumps. Both are on by default.
+
+The six tries before it on the same afternoon ended early:
+
+| Laid | Why it ended | What changed |
+|---|---|---|
+| 0 | stopped by hand; it had announced "twelve hearts" | what it says is compared with what it will do |
+| 0 | the program broke off: a snack at the edge of the picture had no size | such snacks get the usual size |
+| 5 | the USB plug was loose | another socket; after a short interruption the arm now waits and goes on (tested without the arm) |
+| 3 | a rounding error made a short movement 2% faster than allowed | rounded the other way |
+| 9 | stopped by hand: a cable swept snacks away | cable moved |
+| 0 | it could not clear a snack at the edge of the picture | it looks again from above the snack |
+
 **Memory.** Nine invented facts were told by a synthetic voice ("Please remember that Emma likes hearts made of ten snacks"),
 one of them corrected later, then ten wishes. With the memory 10 of 10 led to the right pattern, with an empty one 3 of 10. The
 test was written before it was run and ran once; the sentences are few and simple, and no arm was moved.
 `scripts/evaluate_snack_memory.py`, `results/snack_memory.json`
 
-**By voice.** `scripts/try_voice.py` shows wishes to read aloud, what was heard and what the arm would do. So far five wishes
-spoken by a synthetic voice were all understood.
+**By voice.** `scripts/try_voice.py` shows wishes to read aloud, what was heard and what the arm would do. Five wishes
+spoken by a synthetic voice were all understood. One real person has given spoken orders to the arm. Whole sentences were
+understood well enough to act on, but the short answer "Twelve" was missed or heard as "Twelfth". Now shorter and quieter
+sounds count as speech, and a number that was not said is asked for or replaced by a usual one, never guessed.
 
 ```bash
 .venv/bin/python scripts/talk.py --snacks                      # typed wish, simulated table

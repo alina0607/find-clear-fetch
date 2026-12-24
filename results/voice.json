@@ -2,7 +2,7 @@
  "clean": {
   "word_error_rate": 0.005,
   "requests_heard_exactly": "33/34",
-  "seconds_each": 0.65,
+  "seconds_each": 0.18,
   "wrong": [
    [
     "I'd like my teddy.",
@@ -13,7 +13,7 @@
  "noise at 10 dB": {
   "word_error_rate": 0.005,
   "requests_heard_exactly": "33/34",
-  "seconds_each": 0.45,
+  "seconds_each": 0.17,
   "wrong": [
    [
     "I'd like my teddy.",
@@ -24,7 +24,7 @@
  "noise at 0 dB": {
   "word_error_rate": 0.01,
   "requests_heard_exactly": "32/34",
-  "seconds_each": 0.4,
+  "seconds_each": 0.18,
   "wrong": [
    [
     "I'd like my teddy.",
