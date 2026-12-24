@@ -45,7 +45,7 @@ Rules:
 ARRANGE_ACTION = (
     '{{"action": "arrange", "pattern": "<one of: {patterns}>", "count": <number of snacks, 0 if not said>, '
     '"say": "<short sentence: what you are going to do>"}}\n'
-    '{{"action": "look", "say": "<short sentence: that you go and look>"}}\n'
+    '{{"action": "look", "say": "<what you say while you turn to look, such as: Let me have a look!>"}}\n'
 )
 ARRANGE_RULES = """- Small snacks lie on the desk. You can lay them out, but only as one of these patterns:
   {patterns}.
