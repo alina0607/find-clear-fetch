@@ -13,7 +13,7 @@ from find_clear_fetch.learning.pick_env import Rule
 from find_clear_fetch.learning.snack_pictures import cleared, compose, cut_out, outlines
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH, snack_mask
 from find_clear_fetch.perception.snack_net import SeenColours, single_snacks, without_doubles
-from find_clear_fetch.perception.snacks import MIDDLE, find_snacks, middles
+from find_clear_fetch.perception.snacks import MIDDLE, find_snacks, middles, usual_size
 from find_clear_fetch.robot.arranger import (
     CENTRE,
     PILE,
@@ -536,3 +536,42 @@ def test_it_asks_how_many_when_it_heard_no_number():
     decision = brain.decide("Could you lay out a heart for me, please?", [])
     assert decision.action == "ask" and "8 or 12" in decision.say
     assert "8 or 12" in brain.history[-1]["content"]  # so that "Twelve" makes sense to it afterwards
+
+
+def test_it_does_not_take_a_number_from_earlier():
+    says = iter(['{"action": "arrange", "pattern": "heart", "count": 16, "say": "I use 16."}'] * 2)
+    brain = Brain(lambda messages: next(says), [], patterns=PATTERNS, ask_number=True)
+    first, again = (brain.decide("Could you build a heart for me, please?", []) for _ in range(2))
+    assert first.action == again.action == "ask" and first.say != again.say and "8 or 12" in again.say
+
+
+def test_a_dozen_is_a_number():
+    says = '{"action": "arrange", "pattern": "heart", "count": 12, "say": "Sure."}'
+    brain = Brain(lambda messages: says, [], patterns=PATTERNS, ask_number=True)
+    for request in ("A heart with a dozen snacks", "Twelve.", "12"):
+        assert brain.decide(request, []).count == 12
+
+
+def test_asking_for_a_heart_is_not_a_question_about_the_table():
+    look = '{"action": "look", "say": "Let me see."}'
+    says = iter([look, '{"action": "arrange", "pattern": "heart", "count": 0, "say": "Sure."}', look])
+    brain = Brain(lambda messages: next(says), [], patterns=PATTERNS, ask_number=True)
+    assert brain.decide("Could you build a heart for me, please?", []).action == "ask"
+    assert brain.decide("How many snacks do you see for a heart?", []).action == "look"
+
+
+def test_a_snack_has_a_size_everywhere_in_the_picture():
+    """At the edge a part of it can lie beyond what the lens formula covers. That stopped the program once."""
+    _, hand = make_hand([[0.16, -0.31]])
+    hand.get_ready()
+    hand.survey(PILE)
+    (at, rot), mask = hand.pose(), np.ones((HEIGHT, WIDTH), np.uint8)
+    sizes, beyond = [], 0
+    for u in range(0, WIDTH, 16):
+        for v in range(0, HEIGHT, 16):
+            sizes.append(usual_size(USUAL, at, rot, (u, v)))
+            spot = USUAL.on_table((u, v), at, rot, MIDDLE)
+            rim = USUAL.project(np.array([[*(spot + d), MIDDLE] for d in (0.012, -0.012)]), at, rot)
+            beyond += np.isnan(rim).any()
+            hand._leave_out(mask, spot[None], at, rot)
+    assert beyond and np.isfinite(sizes).all() and min(sizes) > 0

@@ -6,7 +6,7 @@ from typing import Protocol
 
 from .brain import Brain, Decision
 from .memory import Memory, place
-from .narrator import numbers
+from .numbers import numbers
 
 
 def announcement(decision: Decision) -> str:

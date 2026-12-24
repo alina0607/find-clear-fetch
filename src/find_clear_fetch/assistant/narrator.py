@@ -11,6 +11,7 @@ import signal
 from collections.abc import Callable
 
 from .brain import LanguageModel, Qwen
+from .numbers import NUMBERS, numbers
 
 PROMPT = """You are the voice of a small, friendly robot arm that lays out snacks on a table.
 A person stands next to you and listens. You get the facts of this moment. Say them aloud as a warm, relaxed
@@ -45,9 +46,6 @@ EXAMPLES = (  # they set the tone, which the model picks up better than a descri
     ),
 )
 INSTRUCTIONS = "\n".join([PROMPT, "Examples:", *(f"Facts: {fact}\nYou: {said}" for fact, said in EXAMPLES)])
-TEENS = "eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
-WORDS = f"zero one two three four five six seven eight nine ten {TEENS}"
-NUMBERS = {word: str(k) for k, word in enumerate(WORDS.split())}
 DONE = r"\b(ready|done|finished|complete|completed|all set|tada|ta-da|perfect|(here|there) (it is|you go))\b"
 REPLIES = r"(got it|sure|okay|ok|of course|no problem|absolutely|yes|will do|understood)\b"  # to nobody
 JUDGE = """Facts: {fact}
@@ -105,16 +103,6 @@ def is_true(sentence: str, fact: str) -> bool:
     if re.search(DONE, sentence.lower()) and not re.search(r"\bis (ready|clear)\b", fact.lower()):
         return False
     return numbers(sentence) == numbers(fact)
-
-
-def numbers(text: str) -> set[str]:
-    """Every number in `text`, in digits. "One" only counts if it says how many."""
-    text = re.sub(r"\bone\b(?!\s+(of|snack|more|left)\b)", "", text.lower())
-    return {
-        NUMBERS.get(word, word)
-        for word in re.findall(r"\d+|[a-z]+", text)
-        if word.isdigit() or word in NUMBERS
-    }
 
 
 class Talker:

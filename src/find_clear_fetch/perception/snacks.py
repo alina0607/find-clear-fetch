@@ -55,7 +55,10 @@ def usual_size(
     middle = camera.on_table(pixel, hand, rot, MIDDLE)
     around = np.array([middle + USUAL_RADIUS * np.array(d) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))])
     rim = camera.project(np.column_stack([around, np.full(4, MIDDLE)]), hand, rot)
-    return float(np.pi * np.linalg.norm(rim[0] - rim[1]) * np.linalg.norm(rim[2] - rim[3]) / 4)
+    size = float(np.pi * np.linalg.norm(rim[0] - rim[1]) * np.linalg.norm(rim[2] - rim[3]) / 4)
+    if not np.isfinite(size):  # a part lies beyond what the lens formula covers
+        return usual_size(camera, hand, rot)
+    return size
 
 
 def middles(mask: np.ndarray, usual: float) -> list[tuple[float, float, float]]:

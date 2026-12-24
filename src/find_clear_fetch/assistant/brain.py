@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .memory import Memory, when
+from .numbers import numbers
 
 MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
 KEEP_INSTRUCTIONS = 12  # different sets of instructions kept in memory
@@ -218,7 +219,7 @@ class Brain:
         for step in range(MAX_STEPS):
             reply = self.model([{"role": "system", "content": system}, *self.history[-6:], *turn])
             try:
-                action = self.check(reply)
+                action = self.check(reply, request)
             except Mistake as e:
                 mistakes += 1
                 if mistakes > 1:
@@ -284,8 +285,8 @@ class Brain:
         found = self.memory.search(action["query"], thing, since=at, until=at)
         return "\n".join(["Oldest first:", *map(str, found)]) if found else "Nothing found."
 
-    def check(self, reply: str) -> dict:
-        """The action in a reply, with every field present and valid."""
+    def check(self, reply: str, request: str = "") -> dict:
+        """The action in a reply to `request`, with every field present and valid."""
         action = _json_in(reply)
         kind = action.get("action")
         possible = {
@@ -310,14 +311,17 @@ class Brain:
             if action["object"] not in self.things:
                 raise Mistake(f"{action['object']!r} is not an object you can fetch")
         if kind == "arrange":
-            self._check_pattern(action)
+            self._check_pattern(action, request)
         if kind == "look":
+            wanted = [p for p in self.patterns if p in request.lower()]
+            if wanted and not re.search(r"\b(how many|see|count)\b", request.lower()):
+                raise Mistake(f"the user wants a {wanted[0]}, so the action is arrange")
             action["say"] = "Let me have a look."  # it cannot say yet what it will see
         if kind == "remember" and not str(action.get("fact") or "").strip():
             raise Mistake('"fact" is missing')
         return action
 
-    def _check_pattern(self, action: dict) -> None:
+    def _check_pattern(self, action: dict, request: str) -> None:
         action["pattern"] = pattern = str(action.get("pattern") or "").lower()
         if pattern not in self.patterns:
             raise Mistake(f"{pattern!r} is not a pattern you have learned")
@@ -325,15 +329,18 @@ class Brain:
             count = int(action.get("count") or 0)
         except (TypeError, ValueError) as e:
             raise Mistake('"count" is not a number') from e
+        if self.ask_number and str(count) not in numbers(request):
+            count = 0  # it took a number from earlier in the conversation
         fits = self.patterns[pattern]
         if count and count not in fits:
             raise Mistake(f"a {pattern} needs one of these numbers of snacks: {fits}")
         if not count and self.ask_number:
             some = [n for n in ASK_FOR if n in fits]
             action["action"] = "ask"
-            action["say"] = (
-                f"A {pattern}, lovely! How many snacks should I use, {' or '.join(map(str, some))}?"
-            )
+            offer = " or ".join(map(str, some))
+            action["say"] = f"A {pattern}, lovely! How many snacks should I use, {offer}?"
+            if self.history and "How many snacks should I use" in self.history[-1]["content"]:
+                action["say"] = f"I only missed the number. Just say {offer}."
             return
         action["count"] = count or min(fits, key=lambda n: abs(n - USUAL_COUNT))
 

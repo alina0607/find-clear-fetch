@@ -108,7 +108,10 @@ class Survey:
         """Radius in the picture, a little enlarged."""
         rim = np.array([[*snack.spot, MIDDLE], [snack.x + 1.2 * snack.radius, snack.y, MIDDLE]])
         a, b = self.camera.project(rim, self.hand, self.rot)
-        return float(np.linalg.norm(b - a)) + 2
+        wide = float(np.linalg.norm(b - a))
+        if not np.isfinite(wide):  # at the edge of the picture, beyond the lens formula
+            wide = 1.2 * np.sqrt(usual_size(self.camera, self.hand, self.rot) / np.pi)
+        return wide + 2
 
     def is_free(self, points: np.ndarray) -> bool:
         """Whether the fingers can come down at these points (x, y)."""
