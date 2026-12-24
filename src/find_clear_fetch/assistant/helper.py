@@ -28,7 +28,7 @@ class Helper:
         clock: Callable[[], datetime] = datetime.now,
         tell: Callable[[str], None] | None = None,
     ):
-        """`say` speaks exactly these words; `tell` may put them differently."""
+        """`say` speaks exactly these words; `tell` may put a plain fact differently."""
         self.tell = tell or say
         self.brain, self.memory, self.desk, self.say, self.clock = brain, memory, desk, say, clock
 
@@ -42,8 +42,7 @@ class Helper:
         decision = self.brain.decide(
             request, [(n, place(x, y)) for n, x, y in seen if n in self.brain.things]
         )
-        # What it remembers is said as it is, because every word of a place or a time counts.
-        (self.tell if decision.action in ("arrange", "look", "ask") else self.say)(decision.say)
+        self.say(decision.say)
         if decision.action == "remember":
             self.memory.told(self.clock(), decision.fact)
         if decision.action == "fetch":

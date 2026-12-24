@@ -94,6 +94,7 @@ class SnackNet:
         mask = np.any(outlines, axis=0) if outlines else np.zeros((HEIGHT, WIDTH), bool)
         sizes = [usual_size(camera, hand, rot, _middle(o)) for o in outlines]
         spots = [place for o, size in zip(outlines, sizes, strict=True) for place in single_snacks(o, size)]
+        spots = [place for place in spots if camera.is_sure(place[:2], hand, rot, MIDDLE)]
         return [as_snack(place, camera, hand, rot) for place in spots], mask.astype(np.uint8)
 
 

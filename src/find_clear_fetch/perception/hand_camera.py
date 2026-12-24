@@ -44,6 +44,11 @@ class HandCamera:
             aside = np.where(aside < -1 / (3 * self.bend), aside, np.nan)
         return flat * (1 + self.bend * aside)[:, None] * self.focal + self.middle
 
+    def is_sure(self, pixel, hand: np.ndarray, rot: np.ndarray, height: float = 0.0) -> bool:
+        """Whether `on_table` can be trusted there. In the outermost corners the lens bends too much."""
+        back = self.project(np.array([[*self.on_table(pixel, hand, rot, height), height]]), hand, rot)[0]
+        return bool(np.linalg.norm(back - pixel) < 2.0)  # False also if it is not a number
+
     def on_table(self, pixel, hand: np.ndarray, rot: np.ndarray, height: float = 0.0) -> np.ndarray:
         """Where (x, y) the thing at `pixel` is, if it is `height` above the table."""
         bent = (np.asarray(pixel, float) - self.middle) / self.focal

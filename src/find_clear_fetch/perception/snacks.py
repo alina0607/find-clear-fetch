@@ -37,6 +37,8 @@ def find_snacks(
             mask[labels == k] = 0
     found = []
     for u, v, r in middles(mask, usual_size(camera, hand, rot)):
+        if not camera.is_sure((u, v), hand, rot, MIDDLE):
+            continue
         spot = camera.on_table((u, v), hand, rot, MIDDLE)
         radius = np.linalg.norm(camera.on_table((u + r, v), hand, rot, MIDDLE) - spot)
         found.append(Snack(*map(float, spot), float(radius), (u, v)))

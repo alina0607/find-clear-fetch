@@ -17,6 +17,8 @@ LAID = "I have laid 3 of 8 snacks."
         ("Four of eight are in place.", False),
         ("Another snack is in place!", False),  # leaves the numbers out
         ("Three of eight, and your heart is ready!", False),  # not yet
+        ("Got it, three of eight are laid!", False),  # nobody asked
+        ("Halfway there, three of eight!", False),
         ("", False),
         ("word " * 40 + "three eight", False),
     ],
@@ -41,14 +43,13 @@ def test_it_does_not_cheer_before_it_has_begun():
 
 def test_a_wrong_sentence_is_replaced_by_the_fact():
     asked = []
-    replies = iter(["Seven of eight already!", "Three of eight, nice."])
-    narrator = Narrator(lambda messages: asked.append(messages) or next(replies))
-    narrator.request = "A heart, please."
-    assert narrator.tell(LAID) == LAID
-    assert narrator.tell(LAID) == "Three of eight, nice."
-    assert (
-        LAID in asked[1][1]["content"].split("Facts now")[0] and "A heart, please." in asked[1][1]["content"]
+    replies = iter(
+        ["Seven of eight already!", "Three of eight. I fly.", "No.", "Three of eight, nice.", "Yes"]
     )
+    narrator = Narrator(lambda messages: asked.append(messages) or next(replies))
+    assert narrator.tell(LAID) == LAID  # first a wrong number, then the model itself finds something added
+    assert narrator.tell(LAID) == "Three of eight, nice."
+    assert LAID in asked[3][1]["content"].split("Facts now")[0]
 
 
 def test_old_progress_is_left_out_but_answers_never_are():
@@ -58,11 +59,11 @@ def test_old_progress_is_left_out_but_answers_never_are():
 
 def test_the_queue_is_emptied_even_if_speaking_fails():
     waiting, said = queue.Queue(), []
-    for item in [("heard", "Hi"), ("say", "exactly this"), ("tell", "I see 4 snacks.")]:
+    for item in [("say", "exactly this"), ("tell", "I see 4 snacks.")]:
         waiting.put(item)
-    narrator = Narrator(lambda messages: "There are four snacks here.")
+    narrator = Narrator(lambda messages: "There are four snacks here." if len(messages) > 1 else "Yes.")
     serve(waiting, narrator, said.append, once=True)
-    assert said == ["exactly this", "There are four snacks here."] and narrator.request == "Hi"
+    assert said == ["exactly this", "There are four snacks here."]
     waiting.put(("say", "x"))
     serve(waiting, narrator, lambda text: 1 / 0, once=True)
     waiting.join()

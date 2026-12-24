@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 
 import numpy as np
 
@@ -15,6 +16,7 @@ Area = tuple[float, float, float, float]
 # The fingers hide a part of each picture, and these two views hide different parts of the pattern.
 VIEWS = (CENTRE[0], CENTRE[1] - 0.06), (CENTRE[0] - 0.03, CENTRE[1])
 PILE = 0.16, -0.31  # middle of the snacks to take from
+PILE_VIEWS = (0.28, -0.22), (0.06, -0.38), PILE  # together they show all snacks that the arm can reach
 PILE_AREA = 0.07, 0.27, -0.43, -0.12  # x from, to, y from, to
 # Snacks may be taken from farther around than they are put. Whether the arm gets there is planned for each.
 TAKE_AREA = -0.05, 0.40, -0.50, -0.10
@@ -55,8 +57,19 @@ class Limits:
 
 
 class Arranger:
-    def __init__(self, hand: SnackHand, policy, planner, note: Callable[[str], None] = print):
-        """`planner(kind, count, lying)` returns the places that are still missing."""
+    def __init__(
+        self,
+        hand: SnackHand,
+        policy,
+        planner,
+        note: Callable[[str], None] = print,
+        from_behind: bool = False,
+    ):
+        """`planner(kind, count, lying)` returns the places that are still missing.
+
+        `from_behind`: the pattern stands upright for somebody who stands behind the arm."""
+        self.to_table = partial(to_table, from_behind=from_behind)
+        self.from_table = partial(from_table, from_behind=from_behind)
         self.hand, self.policy, self.planner, self.note = hand, policy, planner, note
         self.correction = np.zeros(2)  # metres by which snacks land beside their place, learned on the way
         self.on_change: Callable[[Report], None] = lambda report: None
@@ -79,10 +92,11 @@ class Arranger:
     def count(self) -> tuple[int, int]:
         """Snacks in the pile, and snacks where the pattern goes."""
         self.hand.get_ready()
-        pile = self.hand.survey(PILE, "pile")
-        laid = max(len(self._inside(self.hand.survey(view, "pattern"))) for view in VIEWS)
+        surveys = [self.hand.survey(view, "table") for view in (*PILE_VIEWS, *VIEWS)]
         self.hand.arm.rest()
-        return len([s for s in pile.whole()[0] if not within(s, PATTERN_AREA)]), laid
+        spots = together(surveys)
+        laid = sum(within(s, PATTERN_AREA) for s in spots)
+        return len(spots) - laid, laid
 
     @staticmethod
     def _inside(table: Survey) -> list:
@@ -108,9 +122,10 @@ class Arranger:
                 inside = self._inside(table)
                 if inside:
                     break
-            report.lying = from_table(np.array([s.spot for s in inside]).reshape(-1, 2))
+            report.lying = self.from_table(np.array([s.spot for s in inside]).reshape(-1, 2))
             self.on_change(report)
-            self.note(clearing(len(inside), first=not report.attempts))
+            if inside or report.attempts:
+                self.note(clearing(len(inside), first=not report.attempts))
             if not inside:
                 return
             before = len(report.attempts)
@@ -139,13 +154,13 @@ class Arranger:
                 return
             wanted, before = None, len(report.attempts)
             if report.spoiler is None:
-                seen, area, room = self._look_at_pile(), TAKE_AREA, PILE_AREA
+                seen, area, room = self._look_at_pile(report), TAKE_AREA, PILE_AREA
             else:
                 if report.repairs >= REPAIRS:
                     report.reason = "the pattern did not become neat"
                     return
                 report.repairs += 1
-                spoiler = to_table(report.lying[[report.spoiler]])[0]
+                spoiler = self.to_table(report.lying[[report.spoiler]])[0]
                 self.note(OUT_OF_PLACE)
                 seen, area, room = self._best_view(surveys, spoiler), around(spoiler), PATTERN_AREA
                 report.lying = np.delete(report.lying, report.spoiler, axis=0)
@@ -160,13 +175,17 @@ class Arranger:
             elif not self._go_on(report, before, seen, room, limits):
                 return
 
-    def _look_at_pile(self) -> Survey:
+    def _look_at_pile(self, report: Report) -> Survey:
         """The last look if it still holds. Close to a snack the policy sees for itself where it lies."""
+        if not report.attempts:  # count them all once
+            surveys = [self.hand.survey(view, "pile") for view in PILE_VIEWS]
+            number = sum(not within(s, PATTERN_AREA) for s in together(surveys))
+            missing = report.count - len(report.lying)
+            self.note(f"I see {snacks(number)} in the pile. I need {missing} for the {report.kind}.")
+            return surveys[-1]
         if self.pile is None or self.looks_saved >= AGAIN:
             self.looks_saved = 0
-            seen = self.hand.survey(PILE, "pile")
-            self.note(in_pile(len(seen.whole()[0])))
-            return seen
+            return self.hand.survey(PILE, "pile")
         self.looks_saved += 1
         return self.pile
 
@@ -180,13 +199,12 @@ class Arranger:
 
     def _look(self, report: Report, wanted: np.ndarray | None) -> tuple[np.ndarray, list[Survey]]:
         """Where snacks lie around the pattern. One view is enough while everything lies as expected."""
-        spots, surveys, before = np.zeros((0, 2)), [], to_table(report.lying)
+        spots, surveys, before = np.zeros((0, 2)), [], self.to_table(report.lying)
         for view in VIEWS:
             surveys.append(self.hand.survey(view, "pattern"))
             seen = [s.spot for s in surveys[-1].snacks if s.radius > CRUMB]
-            fresh = [s for s in seen if (np.linalg.norm(spots - s, axis=1) > TWICE).all()]
-            spots = np.vstack([spots, *fresh])
-            places = from_table(spots)
+            spots = np.vstack([spots, *fresh(seen, spots)])
+            places = self.from_table(spots)
             report.lying = places[np.abs(places).max(axis=1) < EDGE]
             report.spoiler = misfit(report.kind, report.count, report.lying)
             if wanted is not None and report.spoiler is None and len(before) + 1 < report.count:
@@ -195,9 +213,7 @@ class Arranger:
         if wanted is not None:
             self._learn(report, spots, wanted)
         self.on_change(report)
-        if wanted is None and not len(report.lying):
-            self.note(f"Now I lay out the {report.kind} with {snacks(report.count)}.")
-        else:
+        if wanted is not None:
             self.note(laid(len(report.lying), report.count))
         return spots, surveys
 
@@ -240,7 +256,7 @@ class Arranger:
         return None
 
     def _lay(self, report: Report, spots: np.ndarray, jaw: float) -> np.ndarray | None:
-        places = to_table(self.planner(report.kind, report.count, report.lying))
+        places = self.to_table(self.planner(report.kind, report.count, report.lying))
         for place in sorted(places, key=lambda p: (-p[1], -p[0])):  # the farthest from the pile first
             if min((np.linalg.norm(place - s) for s in spots), default=1.0) < TAKEN:
                 continue
@@ -266,8 +282,17 @@ def laid(number: int, count: int) -> str:
     return f"I have laid {number} of {snacks(count)}."
 
 
-def in_pile(number: int) -> str:
-    return f"I see {snacks(number)} in the pile."
+def fresh(seen: list[np.ndarray], known: np.ndarray) -> list[np.ndarray]:
+    """Those places in one view that no other view has shown yet."""
+    return [s for s in seen if (np.linalg.norm(known - s, axis=1) > TWICE).all()]
+
+
+def together(surveys: list[Survey]) -> np.ndarray:
+    """Every snack that some view shows, once."""
+    spots = np.zeros((0, 2))
+    for survey in surveys:
+        spots = np.vstack([spots, *fresh(list(survey.whole()[0]), spots)])
+    return spots
 
 
 def clearing(number: int, first: bool) -> str:
@@ -275,7 +300,8 @@ def clearing(number: int, first: bool) -> str:
     if not number:
         return "The table is clear."
     if first:
-        return f"First I clear the table. I see {snacks(number)} where the pattern goes."
+        lie = "lies" if number == 1 else "lie"
+        return f"First I clear the table. {snacks(number).capitalize()} {lie} where I want to build."
     return f"{snacks(number).capitalize()} left to clear away."
 
 
@@ -292,10 +318,12 @@ def within(spot: np.ndarray, area: Area) -> bool:
     return area[0] < spot[0] < area[1] and area[2] < spot[1] < area[3]
 
 
-def to_table(places: np.ndarray) -> np.ndarray:
-    """The top of a pattern points to the arm, so that it stands upright for the person opposite."""
-    return np.array(CENTRE) + UNIT * np.column_stack([-places[:, 1], places[:, 0]])
+def to_table(places: np.ndarray, from_behind: bool = False) -> np.ndarray:
+    """The pattern stands upright for the person opposite the arm, or for one behind the arm."""
+    turn = -1 if from_behind else 1
+    return np.array(CENTRE) + turn * UNIT * np.column_stack([-places[:, 1], places[:, 0]])
 
 
-def from_table(spots: np.ndarray) -> np.ndarray:
-    return np.column_stack([spots[:, 1] - CENTRE[1], CENTRE[0] - spots[:, 0]]) / UNIT
+def from_table(spots: np.ndarray, from_behind: bool = False) -> np.ndarray:
+    turn = -1 if from_behind else 1
+    return turn * np.column_stack([spots[:, 1] - CENTRE[1], CENTRE[0] - spots[:, 0]]) / UNIT

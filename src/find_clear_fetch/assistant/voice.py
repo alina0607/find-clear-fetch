@@ -10,6 +10,7 @@ import numpy as np
 ASR_MODEL = "mlx-community/Qwen3-ASR-0.6B-8bit"
 TTS_MODEL = "mlx-community/Kokoro-82M-bf16"
 VOICE = "af_heart"
+TOPIC = "Someone asks a robot arm to lay out snacks as a heart, a circle, a square, a triangle or a smile."
 LISTEN_RATE, SPEAK_RATE = 16_000, 24_000
 CHUNK = 0.1  # seconds of sound that are judged at once
 
@@ -60,7 +61,7 @@ class Voice:
 
         with tempfile.NamedTemporaryFile(suffix=".wav") as f:
             soundfile.write(f.name, audio.astype(np.float32), LISTEN_RATE)
-            return self.listener.generate(f.name, language="English").text.strip()
+            return self.listener.generate(f.name, language="English", system_prompt=TOPIC).text.strip()
 
     def synthesize(self, text: str) -> np.ndarray:
         """24 kHz mono sound of `text`."""

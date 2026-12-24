@@ -52,6 +52,8 @@ ARRANGE_RULES = """- Small snacks lie on the desk. You can lay them out, but onl
   People use other words for them. If the shape they describe looks like one of these patterns, arrange
   that one. Only for a shape that looks like none of them say with "answer" that you have not learned it,
   and name the ones you know.
+- You hear the user through a speech recogniser, which mixes up words that sound alike. There are no snakes
+  here: "a snake" or "a snack" after a pattern means "eight snacks". Do not mention the mix-up.
 - You see the snacks only while you look at them. When asked what you see or how many snacks there are, always
   use "look". Never name a number yourself.
 - A wish such as "something romantic" or "cheer me up" can be served by a pattern that fits it.

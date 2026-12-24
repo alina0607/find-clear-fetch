@@ -130,6 +130,10 @@ def test_patterns_stand_upright_for_the_person_opposite():
     assert top[0] < CENTRE[0] and top[1] == pytest.approx(CENTRE[1])
     places = np.random.default_rng(0).normal(size=(5, 2))
     np.testing.assert_allclose(from_table(to_table(places)), places)
+    np.testing.assert_allclose(from_table(to_table(places, True), True), places)
+    # seen from behind the arm, the top is the far end, and the right stays on the right
+    assert to_table(np.array([[0.0, 1.0]]), True)[0][0] > CENTRE[0]
+    assert to_table(np.array([[1.0, 0.0]]), True)[0][1] < CENTRE[1]
 
 
 class Says:
@@ -441,11 +445,12 @@ def test_the_pile_is_looked_at_again_after_a_while_or_a_miss():
     _, hand = make_hand([[0.14, -0.30]])
     arranger, fresh, looks = Arranger(hand, None, None, quiet), hand.survey(PILE), []
     hand.survey = lambda *_: looks.append(1) or fresh
-    assert arranger._look_at_pile() is fresh
+    picked = Report("heart", 8, np.zeros((0, 2)), attempts=[None])
+    assert arranger._look_at_pile(picked) is fresh
     arranger.pile = old = fresh.without(fresh.snacks[0])  # after a pick that worked
-    assert [arranger._look_at_pile() is old for _ in range(3)] == [True, True, False]
+    assert [arranger._look_at_pile(picked) is old for _ in range(3)] == [True, True, False]
     arranger.pile = None  # after a miss
-    assert arranger._look_at_pile() is fresh and len(looks) == 3
+    assert arranger._look_at_pile(picked) is fresh and len(looks) == 3
 
 
 def test_the_robot_says_what_it_does():
@@ -455,10 +460,9 @@ def test_the_robot_says_what_it_does():
     arranger = Arranger(hand, Rule(), lambda kind, count, lying: goals[len(lying) :], said.append)
     arranger.clear()
     arranger.arrange("heart", 2)
-    assert said[0] == "The table is clear."
-    assert "Now I lay out the heart with 2 snacks." in said and "I see 4 snacks in the pile." in said
+    assert said[0] == "I see 4 snacks in the pile. I need 2 for the heart."  # nothing had to be cleared away
     assert "I have laid 1 of 2 snacks." in said
-    assert clearing(1, first=True).startswith("First I clear the table. I see one snack")
+    assert clearing(1, first=True).startswith("First I clear the table. One snack lies")
 
 
 def test_pictures_are_taken_when_the_hand_hangs_still():
@@ -476,5 +480,24 @@ def test_the_robot_looks_before_it_says_how_many_snacks_there_are():
     brain = Brain(lambda messages: next(script), [], Memory(":memory:"), patterns=PATTERNS)
     desk = SnackDesk(Arranger(hand, Rule(), None, quiet))
     Helper(brain, brain.memory, desk, said.append).hear("How many snacks do you see?")
-    assert said == ["Let me have a look.", "I see 4 snacks in the pile and one snack where the patterns go."]
+    assert said == [
+        "Let me have a look.",
+        "I see 4 snacks in the pile and one snack on the side where I build.",
+    ]
     assert brain.result == said[1]
+
+
+def test_a_snack_in_the_corner_of_the_picture_is_not_put_elsewhere():
+    """The lens formula has no answer there. A snack in the pile was once counted as part of the pattern."""
+    _, hand = make_hand([[0.16, -0.31]])
+    hand.get_ready()
+    hand.survey(VIEWS[0])
+    pose = hand.pose()
+    assert not USUAL.is_sure((22, 12), *pose, MIDDLE)
+    assert all(USUAL.is_sure(p, *pose, MIDDLE) for p in ((320, 240), (60, 240), (580, 240), (320, 460)))
+
+
+def test_a_snack_seen_from_several_sides_counts_once():
+    table = np.vstack([scattered(12, seed=3), [[0.33, -0.16], [0.02, -0.40]], CENTRE])
+    _, hand = make_hand(table)
+    assert Arranger(hand, None, None, quiet).count() == (14, 1)

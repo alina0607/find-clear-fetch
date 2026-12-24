@@ -19,7 +19,7 @@ from find_clear_fetch.sim.sim_desk import SimDesk
 
 PATTERN_NET = Path("models/pattern_net.pt")
 HELLO = "Hello! I am listening. What shall I do for you?"
-HELLO_SNACKS = "Hello! I am ready to lay out snacks for you. What would you like?"
+HELLO_SNACKS = "Hi there! I'm ready to play with some snacks. What would you like me to make?"
 
 
 def main() -> None:
@@ -32,6 +32,9 @@ def main() -> None:
         "--memory", type=Path, help="file to keep the memory in; forgotten at the end without"
     )
     parser.add_argument("--snacks", action="store_true", help="snacks lie on the desk, to be laid out")
+    parser.add_argument(
+        "--from-behind", action="store_true", help="patterns stand upright for a person behind the arm"
+    )
     parser.add_argument("--pace", type=float, default=0.6, help="speed of the arm; 1 is the simulated one")
     parser.add_argument("--travel", type=float, help="radians per second in the air")
     parser.add_argument(
@@ -99,7 +102,7 @@ def snack_desk(args: argparse.Namespace, tell):
         hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, tell, **nets)
         hand.speed = args.travel or hand.speed
         policy, planner = Learned.load(Path("models/pick_net.pt")), PatternPlanner.load(PATTERN_NET)
-        arranger = Arranger(hand, policy, planner, tell)
+        arranger = Arranger(hand, policy, planner, tell, args.from_behind)
         if args.port:
             args.out.mkdir(parents=True, exist_ok=True)
             arranger.on_change = lambda report: keep(args.out, hand, report)
@@ -114,7 +117,7 @@ def talk(desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=
     seen = ", ".join(name for name, _, _ in helper.look()) or f"snacks for a {', '.join(patterns or {})}"
     print("On the desk:", seen, "\nSay goodbye to stop.")
     if talker:
-        talker.tell(HELLO_SNACKS if patterns else HELLO)
+        talker.say(HELLO_SNACKS if patterns else HELLO)
     while True:
         if talker:
             talker.finish()  # so that it does not hear itself
@@ -127,8 +130,6 @@ def talk(desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=
         if request.lower().strip(" .!") in ("goodbye", "bye"):
             break
         if request:
-            if talker:
-                talker.heard(request)
             helper.hear(request)
 
 

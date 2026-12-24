@@ -28,7 +28,7 @@ class SnackDesk:
             return f"I could not look at the table: {e}."
         if not laid:
             return f"I see {snacks(pile)} in the pile."
-        return f"I see {snacks(pile)} in the pile and {snacks(laid)} where the patterns go."
+        return f"I see {snacks(pile)} in the pile and {snacks(laid)} on the side where I build."
 
     def arrange(self, pattern: str, count: int) -> tuple[bool, str]:
         if not self.allow(f"The arm will move now to lay out a {pattern} of {count} snacks."):
