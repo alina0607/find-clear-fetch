@@ -29,4 +29,5 @@ results/*
 !results/remembering.json
 !results/snack_labels.json
 !results/snacks.json
+!results/choices.json
 MUJOCO_LOG.TXT

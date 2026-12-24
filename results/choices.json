@@ -1,0 +1,14 @@
+{
+ "rule": {
+  "scenes": 1000,
+  "tried": 994,
+  "held": 891,
+  "broken": 2
+ },
+ "score": {
+  "scenes": 1000,
+  "tried": 997,
+  "held": 928,
+  "broken": 0
+ }
+}

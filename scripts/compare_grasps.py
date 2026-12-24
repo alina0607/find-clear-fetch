@@ -54,7 +54,7 @@ def duel(hand: SnackHand, policies: dict, pairs: int, folder: Path, done) -> lis
 
 def choose_in_turn(hand: SnackHand, policy, turns: int, folder: Path, done) -> list[dict]:
     """Every snack is chosen once at most, so neither way can live on one easy snack."""
-    rows, used, scorer, idle = [], [], hand.scorer, 0
+    rows, used, scorer, idle, pushes = [], [], hand.scorer, 0, 0
     hand.get_ready()
     while len(rows) < turns and idle < 2:
         who = ("rule", "scorer")[(len(rows) + idle) % 2]
@@ -65,6 +65,9 @@ def choose_in_turn(hand: SnackHand, policy, turns: int, folder: Path, done) -> l
         if snack is None:
             print(f"{who} finds nothing to pick up")
             idle += 1
+            hand.scorer = scorer
+            if idle == 2 and pushes < 8 and hand.push_apart(pile, PILE_AREA):
+                idle, pushes = 0, pushes + 1
             continue
         idle = 0
         used.append(snack.spot)
