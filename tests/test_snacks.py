@@ -14,7 +14,7 @@ from find_clear_fetch.learning.snack_pictures import cleared, compose, cut_out, 
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH, snack_mask
 from find_clear_fetch.perception.snack_net import SeenColours, single_snacks, without_doubles
 from find_clear_fetch.perception.snacks import MIDDLE, find_snacks, middles
-from find_clear_fetch.robot.arranger import all_there, (
+from find_clear_fetch.robot.arranger import (
     CENTRE,
     PILE,
     PILE_AREA,
@@ -22,6 +22,7 @@ from find_clear_fetch.robot.arranger import all_there, (
     Arranger,
     Limits,
     Report,
+    all_there,
     from_table,
     to_table,
     within,
