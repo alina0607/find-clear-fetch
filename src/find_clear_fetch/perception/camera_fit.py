@@ -26,6 +26,9 @@ FEWEST = 8, 3  # poses on the table and in the air
 CLICK, TOUCH, ZERO, BEND = 1.5, 0.002, np.radians(3), 0.15  # pixels at 720 lines, metres, radians, none
 
 
+FACING = 0.4  # how much of a direction may point at the camera before that part hides the fingertip
+
+
 class Fingertip:
     """Where the tip of the fixed finger is, from the joint angles."""
 
@@ -39,6 +42,12 @@ class Fingertip:
         mujoco.mj_kinematics(self.model, self.data)
         turn = self.data.xmat[self.hand].reshape(3, 3)
         return self.data.xpos[self.hand] + turn @ [FIXED_TIP_X, 0, TIP_Z]
+
+    def hidden(self, joints: np.ndarray) -> bool:
+        """Whether something is between the fingertip and a camera that stands opposite the arm."""
+        self(joints)
+        # Next to the fixed finger, the moving one is on the x side and the wrist camera on the y side.
+        return bool(self.data.xmat[self.hand][:2].max() > FACING)
 
 
 @dataclass(frozen=True)
