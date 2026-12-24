@@ -108,6 +108,20 @@ def test_looking_at_the_fingertip_finds_the_camera_and_the_joint_zeros():
         assert on_table(found.lens, click, SIZE) == pytest.approx([x, y], abs=0.006)
 
 
+@needs_arm
+def test_a_finger_that_did_not_touch_the_table_is_found(monkeypatch):
+    spots = np.array(SPOTS)
+    lifted = int(np.nonzero(spots[:, 2] == 0)[0][3])
+    spots[lifted, 2] = 0.012
+    monkeypatch.setitem(globals(), "SPOTS", spots)
+    wrong = np.array([0, 0.05, -0.04, 0.03, 0])
+    clicks, joints, touching, tip = poses(lens(), wrong, np.random.default_rng(3), touch=0.0005, click=1.0)
+    touching[lifted] = True  # that is what the person was asked to do
+    found = fit(clicks, joints, touching, SIZE, tip)
+    worst = np.abs(found.lifted).argmax()
+    assert np.nonzero(touching)[0][worst] == lifted and found.lifted[worst] > 0.008
+
+
 def test_only_cameras_with_the_right_name_are_opened():
     ids = {
         "0x14": "icspring camera",

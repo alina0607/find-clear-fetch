@@ -20,7 +20,7 @@ from find_clear_fetch.sim.scene import CAMERA_EYE
 from .table_camera import LOOKS_AT, Lens
 
 CORRECTED = [1, 2, 3]  # shoulder lift, elbow and wrist; the table says nothing about the other two
-FEWEST = 8, 3  # poses on the table and in the air
+FEWEST = 7, 3  # poses on the table and in the air
 # How far off each thing usually is, used to weigh them against each other.
 CLICK, TOUCH, ZERO, BEND = 1.5, 0.002, np.radians(3), 0.15  # pixels at 720 lines, metres, radians, none
 
@@ -57,6 +57,7 @@ class Fit:
         np.ndarray
     )  # distance between each click and where the mark should appear, in the picture's pixels
     heights: np.ndarray  # metres of each touched mark above the table; should be 0
+    lifted: np.ndarray  # the same height, judged only by the other poses
     errors: np.ndarray  # metres between each mark and where the camera would place it without having used it
 
 
@@ -68,15 +69,17 @@ def fit(
         raise ValueError(f"at least {FEWEST[0]} poses on the table and {FEWEST[1]} in the air are needed")
     everything = np.arange(len(clicks))
     best = _solve(clicks, joints, touching, size, tip, everything, _starts())
-    errors = []
+    errors, lifted = [], []
     for i in np.nonzero(touching)[0]:
         q = _solve(clicks, joints, touching, size, tip, np.delete(everything, i), [best])
         lens, offset = _unpack(q)
-        errors.append(np.linalg.norm(on_table(lens, clicks[i], size) - tip(joints[i] + offset)[:2]))
+        here = tip(joints[i] + offset)
+        errors.append(np.linalg.norm(on_table(lens, clicks[i], size) - here[:2]))
+        lifted.append(here[2])
     lens, offset = _unpack(best)
     tips = np.array([tip(q + offset) for q in joints])
     pixels = np.linalg.norm(lens.project(tips, *size) - clicks, axis=1)
-    return Fit(lens, offset, pixels, tips[touching, 2], np.array(errors))
+    return Fit(lens, offset, pixels, tips[touching, 2], np.array(lifted), np.array(errors))
 
 
 def on_table(lens: Lens, click: np.ndarray, size: tuple[int, int]) -> np.ndarray:

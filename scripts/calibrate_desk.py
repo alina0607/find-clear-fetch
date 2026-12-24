@@ -23,18 +23,19 @@ import numpy as np
 
 from find_clear_fetch.agent import planning_model
 from find_clear_fetch.perception.align import moved, table_shift
-from find_clear_fetch.perception.camera_fit import FEWEST, Fingertip, fit
+from find_clear_fetch.perception.camera_fit import FEWEST, Fingertip, Fit, fit
 from find_clear_fetch.robot.real_desk import Setup
 from find_clear_fetch.robot.so101 import Mapping, open_follower
 
 FOLDER = Path("data/arm/poses")
-ON_TABLE, IN_AIR = FEWEST[0], FEWEST[1] + 1
+ON_TABLE, IN_AIR = FEWEST[0] + 1, FEWEST[1] + 1
 GOOD_ERROR, GOOD_PIXELS = 0.008, 5.0  # metres, and pixels at 720 lines
 
 # When a pose counts, in metres. The joint zeros are not known yet, so "on the table" has to be generous.
 TOUCHING, AIR = 0.05, (0.08, 0.24)
 AREA = (0.10, 0.42)  # distance from the arm
 APART = 0.06  # from every earlier pose of the same kind
+LIFTED = 0.008  # metres; a tip this far off the table according to all other poses did not touch it
 KNOCKED = 5.0  # pixels at 720 lines that the camera may move between the poses in the air
 STILL, STILL_FOR = 0.004, 1.5  # metres the tip may move, and for how many seconds
 REPEAT = 7.0  # seconds before the same advice is given again
@@ -208,6 +209,18 @@ def aligned(clicks: np.ndarray, pictures: list[Path]) -> np.ndarray:
     return np.array(out)
 
 
+def fit_touching(marks: np.ndarray, joints: np.ndarray, size: tuple[int, int]) -> tuple[Fit, np.ndarray]:
+    """The fit, and the numbers of the poses in it. One pose that did not touch the table is left out."""
+    tip, use = Fingertip(planning_model()), np.arange(len(joints))
+    found = fit(marks, joints, use < ON_TABLE, size, tip)
+    worst = int(np.abs(found.lifted).argmax())
+    if abs(found.lifted[worst]) > LIFTED:
+        print(f"Pose {worst + 1} was {found.lifted[worst] * 1000:.0f} mm off the table, so it is not used.")
+        use = np.delete(use, worst)
+        found = fit(marks[use], joints[use], use < ON_TABLE, size, tip)
+    return found, use
+
+
 def click(pictures: list[Path]) -> np.ndarray:
     """Show the pictures one by one and collect one click in each. Backspace goes back."""
     import tkinter
@@ -269,14 +282,13 @@ def main() -> None:
     joints = np.array(raw["joints"])
     pictures = [FOLDER / f"{i:02d}.png" for i in range(len(joints))]
     size = cv2.imread(str(pictures[0])).shape[:2]
-    touching = np.arange(len(joints)) < ON_TABLE
     clicks = read_clicks()
     if missing := [n for n in range(len(joints)) if n not in clicks]:
         new = click([pictures[n] for n in missing])
         clicks |= {n: at.tolist() for n, at in zip(missing, new, strict=True)}
         write_clicks(clicks)
     marks = aligned(np.array([clicks[n] for n in range(len(joints))]), pictures)
-    found = fit(marks, joints, touching, size, Fingertip(planning_model()))
+    found, used = fit_touching(marks, joints, size)
 
     error, pixels = float(np.median(found.errors)), float(np.median(found.pixels)) * 720 / size[0]
     print(f"Places on the table are off by {error * 1000:.0f} mm (median), clicks by {pixels:.1f} pixels.")
@@ -285,7 +297,7 @@ def main() -> None:
     )
     print("Camera at", np.round(found.lens.position, 2), "metres from the arm: forward, left, up.")
     print("Joint zeros corrected by", np.round(np.degrees(found.offset), 1), "degrees.")
-    worst = int(found.pixels.argmax())
+    worst = int(used[found.pixels.argmax()])
     if error > GOOD_ERROR or pixels > GOOD_PIXELS:
         raise SystemExit(
             f"That is not good enough, so nothing was saved. Pose {worst + 1} fits worst. Record it"
