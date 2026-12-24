@@ -24,6 +24,7 @@ EDGE = 1.15  # units of the pattern; what lies farther out does not belong to it
 TAKEN = 0.018  # metres around a place in which nothing else may lie
 TWICE = 0.014  # metres within which two views show the same snack
 REPAIRS = 5  # snacks that may be laid again because they spoil the pattern
+AGAIN = 2  # snacks that may be taken without looking at the pile again
 SAME = 0.012  # metres within which a snack is the one that was just laid
 
 
@@ -58,8 +59,11 @@ class Arranger:
         self.hand, self.policy, self.planner, self.note = hand, policy, planner, note
         self.correction = np.zeros(2)  # metres by which snacks land beside their place, learned on the way
         self.on_change: Callable[[Report], None] = lambda report: None
+        self.pile: Survey | None = None  # the last look at the pile, for as long as it can be trusted
+        self.looks_saved = 0
 
     def arrange(self, kind: str, count: int, most_misses: int = 3, most_pushes: int = 4) -> Report:
+        self.pile, self.looks_saved = None, 0
         report, robot = Report(kind, count, np.zeros((0, 2))), self.hand.arm.robot
         began = robot.now()
         self.hand.get_ready()
@@ -122,7 +126,7 @@ class Arranger:
                 return
             wanted, before = None, len(report.attempts)
             if report.spoiler is None:
-                seen, area, room = self.hand.survey(PILE, "pile"), TAKE_AREA, PILE_AREA
+                seen, area, room = self._look_at_pile(), TAKE_AREA, PILE_AREA
             else:
                 if report.repairs >= REPAIRS:
                     report.reason = "the pattern did not become neat"
@@ -142,6 +146,14 @@ class Arranger:
                     return
             elif not self._go_on(report, before, seen, room, limits):
                 return
+
+    def _look_at_pile(self) -> Survey:
+        """The last look if it still holds. Close to a snack the policy sees for itself where it lies."""
+        if self.pile is None or self.looks_saved >= AGAIN:
+            self.looks_saved = 0
+            return self.hand.survey(PILE, "pile")
+        self.looks_saved += 1
+        return self.pile
 
     def _best_view(self, surveys: list[Survey], spot: np.ndarray) -> Survey:
         """The view that shows this snack, looked at again from there."""
@@ -193,6 +205,7 @@ class Arranger:
             tried = sum(np.linalg.norm(snack.spot - spot) < 0.006 for spot in avoided)
             return tried < 2 and within(snack.spot, area)
 
+        self.pile = None
         for snack, ways in self.hand.grasps(pile, wanted):
             if not self.hand.hover(ways):
                 continue
@@ -201,6 +214,7 @@ class Arranger:
             self.hand.picture("held" if attempt.held else "missed")
             if attempt.held:
                 report.fruitless = 0
+                self.pile = pile.without(snack) if area == TAKE_AREA else None
                 return attempt.jaw
             self.note("I closed my fingers on nothing.")
             avoided.append(snack.spot)

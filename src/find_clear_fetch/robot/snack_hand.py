@@ -6,7 +6,7 @@ is planned. Everything runs the same in simulation and on the physical arm.
 
 import contextlib
 from collections.abc import Callable, Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import islice
 
 import cv2
@@ -43,6 +43,7 @@ PUSH = 0.030  # metres that a snack is pushed aside
 BEHIND = 0.004  # metres between the snack and the fingertips that come down to push it
 GRIP = 0.032  # radians the jaw trails its goal when it holds something; closing freely it is 0.010 to 0.024
 TRAVEL = 1.6  # radians per second in the air, before the pace slows it down
+STEADY = 0.3  # seconds until the hand hangs still
 SAME_PLACE = 0.002  # metres; the lookups for the choice of the grasp are kept for places this close
 SOMETHING = 0.035  # radians the jaw stays more open than when it closed on nothing
 AROUND = np.radians(range(0, 360, 15))
@@ -86,6 +87,18 @@ class Survey:
     camera: HandCamera
     hand: np.ndarray
     rot: np.ndarray
+
+    def without(self, snack: Snack) -> "Survey":
+        """The same look after `snack` was taken away."""
+        mask = self.mask.copy()
+        cv2.circle(mask, tuple(int(p) for p in snack.pixel), round(self.wide(snack)), 0, -1)
+        return replace(self, snacks=[s for s in self.snacks if s is not snack], mask=mask)
+
+    def wide(self, snack: Snack) -> float:
+        """Radius in the picture, a little enlarged."""
+        rim = np.array([[*snack.spot, MIDDLE], [snack.x + 1.2 * snack.radius, snack.y, MIDDLE]])
+        a, b = self.camera.project(rim, self.hand, self.rot)
+        return float(np.linalg.norm(b - a)) + 2
 
     def is_free(self, points: np.ndarray) -> bool:
         """Whether the fingers can come down at these points (x, y)."""
@@ -204,8 +217,8 @@ class SnackHand:
             self.go(self.views[middle])
         else:
             self.views[middle] = self._first_view(middle)
-        self.arm.set_gripper(OPEN, 0.3)
-        self.arm.step(0.5)
+        self.open_wide()
+        self.arm.step(STEADY)
         picture, (hand, rot) = self.picture(name), self.pose()
         snacks, mask = self.find(picture, self.camera, hand, rot)
         return Survey(snacks, cv2.dilate(mask, np.ones((3, 3))), self.camera, hand, rot)
@@ -365,8 +378,12 @@ class SnackHand:
 
     def hover(self, ways: list[Way]) -> bool:
         """Hold the open fingers above a snack, at the beginning of the first way that can be reached."""
-        self.arm.set_gripper(OPEN, 0.4)
-        return self._start_first(ways, 0.6) is not None
+        self.open_wide()
+        return self._start_first(ways, STEADY) is not None
+
+    def open_wide(self) -> None:
+        if abs(self.arm.robot.commanded_gripper - OPEN) > 0.001:
+            self.arm.set_gripper(OPEN, 0.3)
 
     def _start_first(self, ways: list[Way], wait: float) -> Way | None:
         """Go to the beginning of the first way that can be reached."""
@@ -448,7 +465,7 @@ class SnackHand:
         taken = self.lower(way)
         self.arm.step(0.2)
         self.let_go(xy, yaw, taken[-1][1], grip)
-        self.arm.follow(taken[:-1][::-1], 0.8)
+        self.arm.follow(taken[:-1][::-1], 0.6)
         for _ in range(SHAKES):
             if not self.sticks():
                 break
@@ -456,7 +473,7 @@ class SnackHand:
             self.arm.follow(taken[1:], 0.8)
             self.shake()
             self.arm.follow(taken[:-1][::-1], 0.8)
-        self.arm.set_gripper(OPEN, 0.4)
+        self.open_wide()
         return True
 
     def sticks(self) -> bool:

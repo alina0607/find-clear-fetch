@@ -404,3 +404,25 @@ def test_a_second_look_is_only_needed_when_something_is_missing():
     assert all_there(lying, lying + 0.004)
     assert not all_there(np.vstack([lying, [0.30, 0.10]]), lying)
     assert not all_there(lying, np.zeros((0, 2)))
+
+
+def test_a_look_can_be_used_again_without_the_snack_that_was_taken():
+    spots = np.array([[0.14, -0.30], [0.19, -0.33]])
+    _, hand = make_hand(spots)
+    survey = hand.survey(PILE)
+    taken = min(survey.snacks, key=lambda s: np.linalg.norm(s.spot - spots[0]))
+    rest = survey.without(taken)
+    assert len(survey.snacks) == 2 and [round(s.x, 2) for s in rest.snacks] == [0.19]
+    assert rest.is_free(np.array([taken.spot])) and not survey.is_free(np.array([taken.spot]))
+    assert not rest.is_free(spots[1:])
+
+
+def test_the_pile_is_looked_at_again_after_a_while_or_a_miss():
+    _, hand = make_hand([[0.14, -0.30]])
+    arranger, looks = Arranger(hand, None, None, quiet), []
+    hand.survey = lambda *_: looks.append(1) or "fresh"
+    assert arranger._look_at_pile() == "fresh"
+    arranger.pile = "old"  # after a pick that worked
+    assert [arranger._look_at_pile() for _ in range(3)] == ["old", "old", "fresh"]
+    arranger.pile = None  # after a miss
+    assert arranger._look_at_pile() == "fresh" and len(looks) == 3
