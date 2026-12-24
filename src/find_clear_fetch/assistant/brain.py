@@ -11,6 +11,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Protocol
 
 from .memory import Memory, when
@@ -59,14 +60,36 @@ class LanguageModel(Protocol):
     def __call__(self, messages: list[dict[str, str]]) -> str: ...
 
 
+class _TextOnly:
+    """The language half of a model that can also see, in the form that text generation expects."""
+
+    def __init__(self, language_model):
+        self.language_model, self.layers = language_model, language_model.layers
+
+    def make_cache(self):
+        return self.language_model.make_cache()
+
+    def __call__(self, tokens, cache=None, **kwargs):
+        return self.language_model(tokens, cache=cache, **kwargs).logits
+
+
 class Qwen:
     """Runs on this computer with MLX. Nothing is sent anywhere."""
 
-    def __init__(self, name: str = MODEL, max_tokens: int = 200):
-        from mlx_lm import load
+    def __init__(self, name: str = MODEL, max_tokens: int = 200, eyes: bool = False):
+        """With `eyes` it can also look at pictures. The model is loaded once for both."""
         from mlx_lm.sample_utils import make_sampler
 
-        self.model, self.tokenizer = load(name)
+        self.seeing = None
+        if eyes:
+            from mlx_vlm import load
+
+            self.seeing = load(name)
+            self.model, self.tokenizer = _TextOnly(self.seeing[0].language_model), self.seeing[1].tokenizer
+        else:
+            from mlx_lm import load
+
+            self.model, self.tokenizer = load(name)
         self.sampler, self.max_tokens = make_sampler(temp=0.0), max_tokens
         self._read: dict[str, tuple[list[int], list]] = {}  # instructions, already read once
 
@@ -84,6 +107,17 @@ class Qwen:
             sampler=self.sampler,
             prompt_cache=cache,
         )
+
+    def see(self, picture: Path | str, question: str, max_tokens: int = 200) -> str:
+        """Answer a question about one picture."""
+        from mlx_vlm import generate
+        from mlx_vlm.prompt_utils import apply_chat_template
+
+        model, processor = self.seeing
+        prompt = apply_chat_template(processor, model.config, question, num_images=1, enable_thinking=False)
+        return generate(
+            model, processor, prompt, image=[str(picture)], max_tokens=max_tokens, temperature=0.0
+        ).text
 
     def _tokens(self, messages: list[dict[str, str]]) -> list[int]:
         return list(

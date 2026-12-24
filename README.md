@@ -265,6 +265,16 @@ dead", for which it wanted to bring the remote.
 **Limits.** The voice in the listening test is synthetic, which is easier than real people in a real room. The
 histories are invented, and four kinds of object are known. The microphone path has not been tested with a person.
 
+## First steps with the physical arm
+
+LeRobot lives in its own environment:
+
+```bash
+uv venv --python 3.12 .venv-robot
+uv pip install --python .venv-robot/bin/python -e ".[robot]"
+.venv-robot/bin/python scripts/check_arm.py    # reads all motors, never moves them
+```
+
 ## Credits
 
 SO-101 model from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache 2.0).
