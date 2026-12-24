@@ -35,7 +35,7 @@ First readings on the Mac, later the same day, through a USB hub with both arms 
   printed labels have still not been read.
 - Both arms came with offsets and joint limits already set. A copy is in `data/arm/factory_settings.json` on the Mac, not
   in git. Keep it before running `lerobot-calibrate`, which overwrites them.
-- Not known yet: which port belongs to the follower. Neither arm has been moved by a command.
+- The follower is on the port ending in 8071, the leader on the one ending in 9551. Neither has been moved by a command.
 
 Still missing for the real arm: a camera source that feeds RF-DETR masks to `FetchAgent`, and a script that joins it with
 `So101Robot`. The detector and LeRobot also live in separate environments so far and have to share one.
@@ -78,7 +78,10 @@ Order of work, one arm at a time, follower first:
 2. Fix the arm to the table, clear the space around it, connect USB, then power. Unplug at once if anything smells, gets
    hot or makes odd noises.
 3. `scripts/check_arm.py` reads voltage, temperature and angle of every motor and moves nothing.
-4. `lerobot-calibrate`. **Do not run `lerobot-setup-motors`:** the arm came assembled, and this would rewrite motor ids.
+4. `scripts/check_range.py`: turn every joint by hand and compare it with the limits set at the factory. **Do not run
+   `lerobot-calibrate` or `lerobot-setup-motors`.** The first switches the motors on while connecting (lerobot 0.7.1), and
+   the stored target of every motor was 0, so the arm might jump. The second rewrites motor ids. Before the motors are
+   ever switched on, each target has to be set to the present position; `So101Robot.connect` does not do this yet.
 5. Check that every joint turns in the same direction as in the simulation, slowly and with a hand on the power switch.
 
 A person has to be next to the arm and agree before any command that moves it.
