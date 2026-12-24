@@ -19,7 +19,7 @@ from typing import Protocol
 
 import numpy as np
 
-from .perception.pose import FALLEN_BELOW, Camera, Seen, locate
+from .perception.pose import Camera, Seen, is_upright, locate
 from .robot import RobotFault
 from .search.clutter import FOUND_AT, PARKING
 from .search.geometry import Cup, Visibility
@@ -88,12 +88,14 @@ class FetchAgent:
         tell: Callable[[str], None] | None = None,
         remembered: tuple[float, float] | None = None,
         sizes: dict[str, tuple] = BOX_SIZES,
+        is_upright: Callable[[Seen], bool] = is_upright,
     ):
         """With `recover=False` it trusts every step to have worked: a baseline to compare with."""
         self.arm, self.camera, self.make_policy = arm, camera, make_policy
         self.target, self.recover, self.tell = target, recover, tell
         self.remembered = remembered  # where the target was seen last, if ever
         self.sizes = sizes  # as `locate` wants them
+        self.is_upright = is_upright  # tells standing round things from fallen ones
         self.report = Report()
         self.reaching_for: np.ndarray | None = None
         self.expected = 0  # objects seen last time
@@ -124,8 +126,8 @@ class FetchAgent:
         targets = [s for s in seen if s.label == self.target]
         return Scene(
             frame.image,
-            [c for c in cups if c.fit >= FALLEN_BELOW],
-            [c for c in cups if c.fit < FALLEN_BELOW],
+            [c for c in cups if self.is_upright(c)],
+            [c for c in cups if not self.is_upright(c)],
             max(targets, key=lambda s: s.visible, default=None),
             [s for s in seen if s.label not in ("cup", self.target)],
         )
@@ -238,7 +240,7 @@ class FetchAgent:
         return False
 
     def fetch_round(self, scene: Scene, thing: Seen) -> bool:
-        if thing.fit < FALLEN_BELOW:
+        if not self.is_upright(thing):
             raise GiveUp(f"the {thing.label} fell over, please stand it up again")
         width, height = thing.size[0], 0.45 * thing.size[2]
         try:
@@ -253,7 +255,7 @@ class FetchAgent:
     def arrived(self) -> bool:
         target = self.look().target
         round_thing = len(self.sizes[self.target]) == 2
-        lying = target is not None and round_thing and target.fit < FALLEN_BELOW
+        lying = target is not None and round_thing and not self.is_upright(target)
         if target is not None and not lying and np.linalg.norm(target.xy - DELIVERY) < 0.04:
             return True
         self.recovered("misplaced", f"The {self.target} is not where I meant to put it, trying again.")

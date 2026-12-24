@@ -1,10 +1,11 @@
-"""The physical arm, from looking to fetching. Every movement is announced and needs a "yes".
+"""The physical arm, from looking to fetching. Every movement needs a "yes", unless it works `--alone`.
 
     look           names and places of the objects the camera sees; the arm is not even connected
     hold           switches the motors on, turns the base 5 degrees each way, and switches them off
     fetch mouse    finds and brings something, clearing cups out of the way if needed
 
 Keep one hand near the power plug. Ctrl-C stops the arm where it is; it keeps holding until you support it.
+With `--alone` nobody is asked, and it lies down by itself at the end. Only use it with a clear table.
 
 Usage: .venv-robot/bin/python scripts/real_arm.py look
        .venv-robot/bin/python scripts/real_arm.py hold --port /dev/cu.usbmodem...
@@ -12,6 +13,7 @@ Usage: .venv-robot/bin/python scripts/real_arm.py look
 """
 
 import argparse
+import time
 from pathlib import Path
 
 import numpy as np
@@ -20,14 +22,15 @@ from find_clear_fetch.robot.real_desk import Setup, allowed, held_arm
 from find_clear_fetch.robot.so101 import SLOW, So101Robot
 
 PICTURE = Path("results/desk.jpg")
+RUNS = Path("results/runs")
 
 
 def look(size: str) -> None:
     from PIL import Image, ImageDraw
 
-    from find_clear_fetch.perception.pose import FALLEN_BELOW, locate
+    from find_clear_fetch.perception.pose import locate
     from find_clear_fetch.perception.table_camera import SHARPER, Detector, TableCamera, Webcam
-    from find_clear_fetch.robot.real_desk import SIZES, BySize
+    from find_clear_fetch.robot.real_desk import SIZES, BySize, stands
 
     setup = Setup.load()
     webcam = Webcam(setup.camera)
@@ -45,7 +48,7 @@ def look(size: str) -> None:
         draw.ellipse([column - 6, row - 6, column + 6, row + 6], fill="red")
         draw.text((column + 10, row - 6), s.label, fill="red", font_size=28)
         is_box = len(SIZES.get(s.label, ())) == 3
-        note = "" if is_box or s.fit >= FALLEN_BELOW else "   lying, or not straight"
+        note = "" if is_box or stands(s) else "   lying, or not straight"
         print(
             f"{s.label:12s} {s.x * 100:5.0f} cm forward {s.y * 100:5.0f} cm left  "
             f" {s.size[0] * 1000:3.0f} mm wide {s.size[2] * 1000:3.0f} mm high   fit {s.fit:.2f}{note}"
@@ -67,14 +70,19 @@ def hold(robot: So101Robot) -> None:
     print("The first of these turns should have gone to the arm's right, seen from behind the arm.")
 
 
-def fetch(robot: So101Robot, thing: str, setup: Setup, size: str) -> None:
+def fetch(robot: So101Robot, thing: str, setup: Setup, size: str, alone: bool) -> None:
     from find_clear_fetch.perception.table_camera import Detector, TableCamera, Webcam
+    from find_clear_fetch.robot.film import Film
     from find_clear_fetch.robot.real_desk import RealDesk
 
     webcam = Webcam(setup.camera)
     try:
         camera = TableCamera(webcam, Detector(size), setup.lens_now(webcam()[1]))
-        ok, message = RealDesk(robot, camera, allowed, tell=print).fetch(thing)
+        allow = (lambda _: True) if alone else allowed
+        folder = RUNS / time.strftime("%m%d-%H%M%S")
+        with Film(webcam, robot, folder):
+            ok, message = RealDesk(robot, camera, allow, tell=print).fetch(thing)
+        print("Recorded in", folder)
         print("Done:" if ok else "Not done:", message)
     finally:
         webcam.close()
@@ -86,6 +94,7 @@ def main() -> None:
     parser.add_argument("thing", nargs="?", default="mouse")
     parser.add_argument("--port")
     parser.add_argument("--pace", type=float, default=SLOW, help="share of the simulated speed")
+    parser.add_argument("--alone", action="store_true", help="ask nobody, and lie down at the end")
     parser.add_argument("--size", default="medium", help="size of the detector")
     args = parser.parse_args()
     if args.what == "look":
@@ -94,12 +103,12 @@ def main() -> None:
     if not args.port:
         parser.error("--port is needed")
     if args.what == "hold":
-        with held_arm(args.port, np.zeros(5), args.pace) as robot:
+        with held_arm(args.port, np.zeros(5), args.pace, args.alone) as robot:
             hold(robot)
         return
     setup = Setup.load()
-    with held_arm(args.port, setup.offset, args.pace) as robot:
-        fetch(robot, args.thing, setup, args.size)
+    with held_arm(args.port, setup.offset, args.pace, args.alone) as robot:
+        fetch(robot, args.thing, setup, args.size, args.alone)
 
 
 if __name__ == "__main__":

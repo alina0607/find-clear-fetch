@@ -17,7 +17,7 @@ from find_clear_fetch.robot import JOINTS
 from find_clear_fetch.sim.arm import FIXED_TIP_X, TIP_Z
 from find_clear_fetch.sim.scene import CAMERA_EYE
 
-from .table_camera import LOOKS_AT, Lens
+from .table_camera import LOOKS_AT, Lens, on_table
 
 CORRECTED = [1, 2, 3]  # shoulder lift, elbow and wrist; the table says nothing about the other two
 FEWEST = 7, 3  # poses on the table and in the air
@@ -80,17 +80,6 @@ def fit(
     tips = np.array([tip(q + offset) for q in joints])
     pixels = np.linalg.norm(lens.project(tips, *size) - clicks, axis=1)
     return Fit(lens, offset, pixels, tips[touching, 2], np.array(lifted), np.array(errors))
-
-
-def on_table(lens: Lens, click: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    """Point of the table that appears at `click`."""
-    height, width = size
-    bent = (np.asarray(click, float) - [width / 2, height / 2]) / (lens.focal * height)
-    straight = bent.copy()
-    for _ in range(20):
-        straight = bent / (1 + lens.bend * (straight**2).sum())
-    ray = lens.axes @ [straight[0], -straight[1], -1]
-    return (lens.position - ray * lens.position[2] / ray[2])[:2]
 
 
 def _starts() -> list[np.ndarray]:

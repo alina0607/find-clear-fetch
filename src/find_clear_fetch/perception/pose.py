@@ -48,6 +48,11 @@ class Seen:
         return np.array([self.x, self.y])
 
 
+def is_upright(thing: Seen) -> bool:
+    """Whether something round stands, judged by how well a cylinder fits its outline."""
+    return thing.fit >= FALLEN_BELOW
+
+
 def cylinder_hits(origin: np.ndarray, rays: np.ndarray, x, y, radius, height) -> np.ndarray:
     """Which rays hit an upright cylinder standing on the table."""
     offset = origin[:2] - [x, y]

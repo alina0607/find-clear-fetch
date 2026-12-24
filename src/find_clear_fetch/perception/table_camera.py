@@ -6,6 +6,7 @@ It offers the agent the same things as the simulated camera: `believed`, where t
 import json
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -117,6 +118,7 @@ class Webcam:
         self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
         self.capture.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
         self.last, self.time = None, 0.0
+        self._busy = threading.Lock()  # `Film` reads pictures at the same time
         usb = usb_numbers(cameras()[index]["spcamera_unique-id"]) if sys.platform == "darwin" else None
         self.light = SteadyLight(*usb) if usb else None
         self.settle()
@@ -130,14 +132,21 @@ class Webcam:
                 return
 
     def __call__(self) -> tuple[float, np.ndarray | None]:
-        for _ in range(5):  # a few older pictures may be waiting
-            good, picture = self.capture.read()
+        with self._busy:
+            for _ in range(5):  # a few older pictures may be waiting
+                good, picture = self.capture.read()
         if not good:
             return self.time, self.last
         # Two pictures are never exactly alike, unless the camera has frozen.
         if self.last is None or not np.array_equal(picture, self.last):
             self.last, self.time = picture, time.monotonic()
         return self.time, picture
+
+    def peek(self) -> np.ndarray | None:
+        """The next picture, for a recording."""
+        with self._busy:
+            good, picture = self.capture.read()
+        return picture if good else None
 
     def close(self) -> None:
         self.capture.release()
@@ -166,6 +175,17 @@ def without_doubles(masks: Masks) -> Masks:
         if label in KNOWN and all((mask & m).sum() < SAME_OBJECT * (mask | m).sum() for _, m in kept):
             kept.append((label, mask))
     return kept
+
+
+def on_table(lens: Lens, click: np.ndarray, size: tuple[int, int]) -> np.ndarray:
+    """Point of the table that appears at `click`."""
+    height, width = size
+    bent = (np.asarray(click, float) - [width / 2, height / 2]) / (lens.focal * height)
+    straight = bent.copy()
+    for _ in range(20):
+        straight = bent / (1 + lens.bend * (straight**2).sum())
+    ray = lens.axes @ [straight[0], -straight[1], -1]
+    return (lens.position - ray * lens.position[2] / ray[2])[:2]
 
 
 def on_the_table(mask: np.ndarray, camera: Camera) -> bool:

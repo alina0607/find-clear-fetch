@@ -194,6 +194,11 @@ class So101Robot:
             self.follower.send_action(self.mapping.to_lerobot(self._measured, self._measured_gripper))
             raise RobotFault(f"{JOINTS[int(lag.argmax())]} is blocked")
 
+    def accept(self) -> None:
+        """Give up the last goal: the next movement starts from where the arm really is."""
+        self._measured, self._measured_gripper = self._read()
+        self.commanded, self._late_since = self._measured.copy(), None
+
     def joints(self) -> np.ndarray:
         return self._measured.copy()
 

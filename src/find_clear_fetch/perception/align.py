@@ -5,13 +5,16 @@ import numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
-from .table_camera import Lens
+from .table_camera import Lens, on_table
 
 # The table in the picture, as shares of its width and height. A few points beside it do no harm.
 TABLE = np.array([[0.34, 0.53], [0.79, 0.53], [0.96, 0.78], [0.53, 0.89], [0.30, 0.80]])
 FEWEST_POINTS = 60
-NUDGE, TILT = 0.02, 0.03  # metres and radians that a knock usually moves a camera
+FEWEST_SIDEWAYS = 40  # of the points that also show movement along the grain
+NUDGE, TILT = 0.05, 0.10  # metres and radians that a knock may move a camera
 BLOCK = {"winSize": (25, 25), "maxLevel": 2, "flags": cv2.OPTFLOW_USE_INITIAL_FLOW}
+
+WIDE = BLOCK | {"winSize": (41, 41), "maxLevel": 3}
 
 
 def _grain(picture: np.ndarray) -> np.ndarray:
@@ -62,20 +65,62 @@ def moved(shift: np.ndarray, point: np.ndarray) -> np.ndarray:
     return np.array([x, y]) / scale
 
 
-def knocked(lens: Lens, shift: np.ndarray, size: tuple[int, int]) -> Lens:
-    """Where the camera stands after a knock that moved the table in its picture by `shift`."""
-    x, y = np.meshgrid(np.linspace(0.10, 0.45, 6), np.linspace(-0.25, 0.25, 6))
-    spots = np.column_stack([x.ravel(), y.ravel(), np.zeros(x.size)])
-    wanted = np.array([moved(shift, p) for p in lens.project(spots, *size)])
+def knocked(lens: Lens, before: np.ndarray, after: np.ndarray) -> Lens | None:
+    """Where the camera stands after a knock, from a picture of the table before and one after it.
 
-    def after(q: np.ndarray) -> Lens:
-        return Lens(
-            lens.position + q[:3], Rotation.from_rotvec(q[3:]).as_matrix() @ lens.axes, lens.focal, lens.bend
-        )
+    The grain of the wood runs sideways, so most points show only how far they moved across it; the seam and
+    the corners show the rest. Each point therefore counts only in the directions in which it is sharp.
+    None if too little of the table can be followed.
+    """
+    size = before.shape[:2]
+    old, new = (cv2.cvtColor(p, cv2.COLOR_BGR2GRAY) for p in (before, after))
+    table = np.zeros(size, np.uint8)
+    cv2.fillPoly(table, [np.round(TABLE * size[::-1]).astype(np.int32)], 255)
+    start = cv2.goodFeaturesToTrack(old, 1500, 0.001, 5, mask=table)
+    if start is None:
+        return None
+    sharp = _sharpness(old, start[:, 0])
+    spots = np.array([[*on_table(lens, p, size), 0] for p in start[:, 0]])
+    guess = start + _rough_shift(_grain(before), _grain(after))
 
-    def misfit(q: np.ndarray) -> np.ndarray:
-        return np.concatenate(
-            [(after(q).project(spots, *size) - wanted).ravel(), q[:3] / NUDGE, q[3:] / TILT]
-        )
+    def stands(q: np.ndarray) -> Lens:
+        turn = Rotation.from_rotvec(q[3:]).as_matrix()
+        return Lens(lens.position + q[:3], turn @ lens.axes, lens.focal, lens.bend)
 
-    return after(least_squares(misfit, np.zeros(6), x_scale=[NUDGE] * 3 + [TILT] * 3).x)
+    q = np.zeros(6)
+    for round_ in range(6):  # each answer says better where to look for the points
+        search = WIDE if round_ < 3 else BLOCK
+        end, back, found = _follow(old, new, start, guess, search)
+        good = found & (np.linalg.norm(back - start[:, 0], axis=1) < 1)
+        if good.sum() < FEWEST_POINTS:
+            return None
+
+        def off(q: np.ndarray, good=good, end=end) -> np.ndarray:
+            return np.einsum("nij,nj->ni", sharp[good], stands(q).project(spots[good], *size) - end[good])
+
+        def misfit(q: np.ndarray, off=off) -> np.ndarray:
+            return np.concatenate([off(q).ravel(), q[:3] / NUDGE, q[3:] / TILT])
+
+        scale = [NUDGE] * 3 + [TILT] * 3
+        q = least_squares(misfit, q, loss="cauchy", f_scale=0.7, x_scale=scale).x
+        guess = stands(q).project(spots, *size)[:, None]
+    fits = np.linalg.norm(off(q), axis=1) < 1.5
+    sideways = (sharp[good][:, 0, 0] > 0.5) & fits
+    return stands(q) if fits.mean() > 0.6 and sideways.sum() >= FEWEST_SIDEWAYS else None
+
+
+def _sharpness(picture: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """For each point a matrix that keeps the directions in which its surroundings have contrast."""
+    x, y = (cv2.Scharr(picture.astype(np.float32), cv2.CV_32F, *d) for d in ((1, 0), (0, 1)))
+    column, row = points.astype(int).T
+    xx, xy, yy = (cv2.GaussianBlur(a, (0, 0), 6)[row, column] for a in (x * x, x * y, y * y))
+    strength, direction = np.linalg.eigh(np.stack([np.stack([xx, xy], -1), np.stack([xy, yy], -1)], -2))
+    usual = np.median(strength[:, 1])
+    weight = np.where(strength > 0.5 * usual, np.sqrt(strength / (strength + usual)), 0)
+    return np.einsum("nij,nj,nkj->nik", direction, weight, direction)
+
+
+def _follow(old, new, start, guess, search) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    end, found, _ = cv2.calcOpticalFlowPyrLK(old, new, start, guess.astype(np.float32), **search)
+    back, found_back, _ = cv2.calcOpticalFlowPyrLK(new, old, end, start.copy(), **search)
+    return end[:, 0], back[:, 0], (found & found_back).astype(bool)[:, 0]
