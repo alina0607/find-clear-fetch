@@ -86,6 +86,13 @@ def test_real_arm_refuses_a_sudden_jump(fake):
         so101.So101Robot(fake).command(np.full(5, 0.5))
 
 
+def test_real_arm_can_be_told_not_to_refuse(fake):
+    robot = so101.So101Robot(fake)
+    robot.refuses_jumps = False
+    robot.command(np.full(5, 0.1))
+    assert robot.joints() == pytest.approx(np.full(5, 0.1), abs=0.02)
+
+
 def test_real_arm_stops_when_blocked(fake):
     robot = so101.So101Robot(fake)
     fake.stuck = True

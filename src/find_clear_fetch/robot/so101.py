@@ -152,6 +152,7 @@ class So101Robot:
         """
         self.follower, self.mapping, self.pace = follower, mapping or Mapping(), pace
         self.reopen, self._holds = reopen, True
+        self.refuses_jumps = True  # a jump means a mistake in the plan; without this it is carried out
         self._start = self._next = time.monotonic()
         self._late_since: float | None = None
         self.lie_down: Callable[[], None] | None = None  # how it gets to where it can lie without power
@@ -179,7 +180,7 @@ class So101Robot:
     def command(self, joints: np.ndarray | None = None, gripper: float | None = None) -> None:
         if joints is not None:
             jump = np.degrees(np.abs(joints - self.commanded)).max()
-            if jump > MAX_STEP_DEG:
+            if self.refuses_jumps and jump > MAX_STEP_DEG:
                 raise RobotFault(f"refused a jump of {jump:.0f} degrees in one step")
             self.commanded = np.array(joints, float)
         if gripper is not None:

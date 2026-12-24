@@ -40,6 +40,7 @@ def main() -> None:
         "--from-behind", action="store_true", help="patterns stand upright for a person behind the arm"
     )
     parser.add_argument("--pace", type=float, default=0.6, help="speed of the arm; 1 is the simulated one")
+    parser.add_argument("--no-step-check", action="store_true", help="also carry out sudden jumps of the arm")
     parser.add_argument("--travel", type=float, help="radians per second in the air")
     parser.add_argument(
         "--out", type=Path, default=Path("results/runs/talk"), help="for pictures of the snacks"
@@ -111,6 +112,8 @@ def snack_desk(args: argparse.Namespace, tell):
     )
     keep_off = [tuple(map(float, thing.split(","))) for thing in args.keep_off]
     with (physical if args.port else simulated)(options, camera) as (robot, look):
+        if args.port:
+            robot.refuses_jumps = not args.no_step_check
         nets = trained(str(WEIGHTS), str(SCORER), args.port)
         hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, tell, **nets)
         hand.speed = args.travel or hand.speed
