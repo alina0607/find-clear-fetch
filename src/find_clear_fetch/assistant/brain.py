@@ -305,6 +305,8 @@ class Brain:
                 raise Mistake(f"{action['object']!r} is not an object you can fetch")
         if kind == "arrange":
             self._check_pattern(action)
+        if kind == "look":
+            action["say"] = "Let me have a look."  # it cannot say yet what it will see
         if kind == "remember" and not str(action.get("fact") or "").strip():
             raise Mistake('"fact" is missing')
         return action
