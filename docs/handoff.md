@@ -54,6 +54,30 @@ next to a person. People further back in the room do not stop it. It relies on t
 
 With `--alone` nobody is asked for permission, and the arm lies down by itself at the end.
 
+## Second evening: snacks (2026-12-24)
+
+The README has the results. What is not in there:
+
+- At first the arm was driven step by step from a chat, then by a rule, and now by two trained networks. `talk.py --snacks`
+  runs without any outside help.
+- Order in which the simulation was made realistic, each step from recordings of the arm: play, delay and sag of the joints
+  (`sim/motors.py`); the jaw's play; outlines and shadows (`sim/snack_looks.py`); longer reach; the rule for going down
+  (`next_height`); an askew camera. `scripts/compare_grasps.py` saves such recordings as `.npz`.
+- `models/pick_net.pt` belongs to 256 patch cells and 20 state numbers. Changing `hand_state` means training again.
+- Training went on in steps from earlier networks (`--start-from`) while the simulation changed. A single run from the
+  start with the final settings has not been made.
+- Seeds 5000-5799 of `evaluate_pick.py` are used up as tests; 7000-7759 were used to choose the network. The first 400 were
+  drawn with at most 36 cm of reach, as the code was at commit 181739d.
+- Snacks that touch are pushed apart first. Very dark shadows can still pass for snacks.
+- Two motors reached 59 degrees before the arm learned to rest.
+- Next step for the simulation: the sag should grow with the reach. The real fingertips lag 7 to 14 mm above their goal while
+  moving, the simulated ones about 3 mm. Raising `MOST_SAG` only cured the error at rest.
+- `compare_grasps.py` is not quite fair: a snack pushed out of reach by the first gives the
+  second no turn. A fairer test would put the same snack back in the same place.
+- Chocolate gets soft and sticks to the fingers; `SnackHand.shake` helps. Wiping the fingers helps more.
+- Pictures and films stay on the Mac in `results/runs/`. The complete run is `results/runs/talk`.
+- Some snacks were crushed on the first evening. Crumbs on the table are ignored by size.
+
 ## The options that were compared
 
 The arm needs one computer that reads its motors and cameras and runs the models. The options:
@@ -108,7 +132,7 @@ A person has to be next to the arm and agree before any command that moves it.
 - Tests are written and committed before they are run, and never tuned on. The first run stays the reported result.
   Later repeats are described as such.
 - These seeds have been used and cannot serve as a new final test: 0-59, 100-114, 200-219, 300-319, 1000-1014, 3000-3499,
-  4000-4099, 6000-6049, 7000-7049, 8000-8199, 9000-9059, 10000-10059.
+  4000-4099, 6000-6049, 7000-7049, 8000-8199, 9000-9059, 10000-10059. For picking snacks see above.
 - The language model listens, reads and quotes. The code checks each quote against the label and makes the decision.
 - Voice is English only.
 - The warehouse project (ARMBench, RF-DETR training) is separate and not part of this repository.

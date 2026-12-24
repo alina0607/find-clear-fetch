@@ -13,7 +13,8 @@ The project targets the low-cost SO-101 arm: learn and measure in MuJoCo first, 
 - [x] Camera-only operation: positions from one picture, failure checks and recovery
 - [x] Programs for the physical SO-101 and a webcam, tested against a simulated arm only
 - [x] Spoken requests, understood by a local language model with a searchable memory
-- [ ] Real arm
+- [x] Learned picking and arranging of small snacks, in simulation and on the real arm
+- [ ] Search and fetch on the real arm
 
 ## Setup
 
@@ -269,10 +270,104 @@ dead", for which it wanted to bring the remote.
 **Limits.** The voice in the listening test is synthetic, which is easier than real people in a real room. The
 histories are invented, and four kinds of object are known. The microphone path has not been tested with a person.
 
+## Laying snacks out as a pattern
+
+The arm picks small chocolate snacks (about 17 mm wide) from a pile one by one and lays them out as a heart, circle,
+square, triangle or smile. Two small networks trained here do the work; the camera sits on the gripper.
+
+| Step | How |
+|---|---|
+| Understand "Lay out a heart for me, please" | Qwen3.5 9B chooses pattern and number, code checks both |
+| Find the snacks | colour and size in the hand camera's picture, no learning |
+| **Pick one up** | **policy network, trained by reinforcement learning in simulation** |
+| **Decide where the missing ones go** | **denoising network that sees what lies there already** |
+| Move there, lay it down, look again | planned motion; a snack that spoils the pattern is laid again |
+
+**Picking up.** Ten times per second the network gets a 64 mm patch of what the camera sees below the fingers, plus the
+height, the jaw and how far the motors trail behind. It answers with a small movement in x, y, height, turn and jaw. It
+first copies a hand-written rule and then improves by PPO in MuJoCo. The rule stays as the baseline.
+
+**From simulation to the real arm.** The first network picked up nearly everything in simulation and almost nothing on
+the table. Each real attempt was therefore recorded, compared with the simulated ones, and what differed was put into the
+simulation: play, delay and sag of the motors, a jaw that trails behind, ragged outlines and shadows, the longer reach, and
+a camera that sits slightly askew.
+
+Simulated attempts the network had never seen, the same 400 per table for both ways. The network was chosen on other
+attempts. After the first test the reach was widened to 42 cm, because the real pile lies that far out, and tested again:
+
+| Simulated table | Way | Picked up (95% interval) | Snack crushed | Time |
+|---|---|---|---|---|
+| Up to 36 cm away, errors as measured on the real arm | rule | 82% (77-85) | 4.5% | 3.4 s |
+| | **learned** | **90% (87-93)** | **1.0%** | **2.2 s** |
+| Up to 42 cm away, the same errors | rule | 74% (69-78) | 5.5% | 3.2 s |
+| | **learned** | **79% (75-83)** | **1.3%** | **2.2 s** |
+| Up to 42 cm away, twice these errors | rule | 53% (48-57) | 4.0% | 3.5 s |
+| | **learned** | **67% (62-71)** | **2.3%** | **2.4 s** |
+| Up to 42 cm away, no errors | rule | 81% (77-85) | 6.0% | 3.1 s |
+| | learned | 88% (84-90) | 0.8% | 1.9 s |
+
+The network is worth most when things are inexact. How much force crushes a snack was estimated from the real arm's
+records, and simulated snacks weigh 50 g, more than real ones, to keep the physics stable.
+
+How much the realistic simulation matters: networks trained before these changes were tried in the final simulation, 60
+attempts each. One trained with exact motors picked up 1 of 60, one trained with only the jaw's play 41 of 60.
+
+**Arranging.** The network learned from 400 examples of each pattern to turn random places into fitting ones. It is told
+which snacks lie there already, so that a snack that landed a little off is made up for by the rest. The idea follows
+StructDiffusion and TarGF; the code is new. The examples were not laid by people: a formula drew them and random errors
+were added.
+
+Good means less than 8 mm off (root mean square) and enough room between the snacks. Lying snacks are 4 mm off:
+
+| Task | Learned | Copies the best example | Knows the formula |
+|---|---|---|---|
+| Half laid, a number of snacks it has seen (264) | 98.9% | 98.5% | 99.2% |
+| Half laid, a number it has never seen (204) | **97.5%** | 36.8% | 98.5% |
+| The same, and one was knocked 20 mm away (204) | **88.2%** | 21.1% | 97.1% |
+
+So the network does more than remember: it lays patterns with numbers of snacks that no example had. For shapes with a known
+formula, the formula is still better; the network only needs examples.
+
+**Wishes.** 24 of 30 typed wishes led to the right pattern or a fitting answer. It takes "Valentine's Day" for a heart, but
+refuses "an O" or "a wheel", mostly offering the circle instead. The wording of the prompt was changed while looking at 20 of
+these 30, so new sentences may do worse: of the 10 written afterwards, 6 were right.
+
+**On the real arm.** Typed: "Could you lay out a heart for me with twelve snacks, please?" The arm cleared an earlier
+pattern away, laid a heart of 12 and said so, without help, in 33 minutes with three breaks for warm motors. One snack
+stuck to the fingers and was shaken off, one was laid again. This complete run was done once. Before it, one heart had been
+finished with stops in which the program was improved (8 mm off, at least 26 mm between the snacks), and three earlier tries
+had failed.
+
+| Real picks in these runs, learned network | Held |
+|---|---|
+| Lying apart, in the old or new pattern | 30 of 30 |
+| From the pile | 25 of 29 |
+
+| Both ways in turn on the snacks left over, 31 to 42 cm away | Rule | Learned |
+|---|---|---|
+| First round | 6 of 6 | 4 of 8 |
+| Second round, sag of the stretched arm corrected | 4 of 5 | 5 of 8 |
+
+**So the advantage seen in simulation has not been shown on the real arm.** When both hold the snack, the network needs about
+4 seconds and the rule 7. The rule had fewer turns because a miss of the network sometimes pushed the snack out of reach.
+Six earlier rounds with less trained networks were lost more clearly: 12 of 26 against the rule's 18 of 25.
+A known remaining gap: while moving, the real fingertips lag 7 to 14 mm above their goal, the simulated ones about 3 mm.
+
+```bash
+.venv/bin/python scripts/talk.py --snacks                      # typed wish, simulated table
+.venv/bin/python scripts/arrange_snacks.py --kind heart        # without the language model
+.venv/bin/python scripts/train_pick.py                         # reinforcement learning, on the processor
+.venv/bin/python scripts/train_pattern.py
+.venv/bin/python scripts/evaluate_pick.py --attempts 400
+.venv/bin/python scripts/evaluate_pattern.py
+.venv-robot/bin/python scripts/compare_grasps.py --port /dev/...   # both ways in turn on the real arm
+.venv-robot/bin/python scripts/arrange_snacks.py --port /dev/... --clear
+```
+
 ## The physical arm
 
-Not moved yet: so far only its motors have been read. The programs below ran from end to end with a simulated arm and
-camera in place of the real ones. The arm needs its own environment, because LeRobot asks for an older torch:
+The arm lays out snacks (see above). Search among cups has run only with a simulated arm. The arm needs its own
+environment, because LeRobot asks for an older torch:
 
 ```bash
 uv venv --python 3.12 .venv-robot
@@ -291,7 +386,9 @@ uv pip install --python .venv-robot/bin/python -e ".[robot,perception,assistant,
   simulated set-ups with 2 pixels of clicking error, a small play in the joints and joint zeros a few degrees off,
   places on the table came out 3 mm off on average and 7 mm at worst. With more play it was 5 mm and 13 mm.
 - **Movement needs a "yes"** typed by the person next to the arm, and the motors are never switched off before that
-  person supports the arm.
+  person supports the arm. The snack programs are the exception: they start at once and the arm lies down by itself.
+- **Warm motors get a break.** At 58 degrees the arm lies down, switches its motors off and goes on at 50. Just folding
+  up was not enough: after 15 minutes with the motors on they were as warm as before.
 
 ## Credits
 
