@@ -10,6 +10,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from .bottles import AMBER, add_cap, add_label, draw_label
+
 ARM_XML = Path(__file__).resolve().parents[3] / "third_party/robotstudio_so101/so101.xml"
 CAMERA, DEMO_CAMERA = "table_cam", "demo_cam"
 CAMERA_EYE = (0.72, 0.0, 0.27)
@@ -31,6 +33,7 @@ OBJECTS = {
     "banana": ObjectType((0.150, 0.036, 0.036), 0.12, (0.95, 0.80, 0.20, 1)),
     "teddy bear": ObjectType((0.080, 0.050, 0.060), 0.05, (0.55, 0.35, 0.20, 1)),
     "cup": ObjectType((0.076, 0.076, 0.095), 0.20, (0.85, 0.30, 0.25, 1), is_round=True),
+    "bottle": ObjectType((0.050, 0.050, 0.090), 0.05, AMBER, is_round=True),
 }
 
 
@@ -41,6 +44,7 @@ class Placement:
     y: float
     yaw: float = 0.0
     size: tuple[float, float, float] | None = None  # overrides the usual size of this kind
+    printed: tuple[str, str, str, str] | None = None  # name, strength, small print and colour of a label
 
 
 def build_model(placements: dict[str, Placement]) -> mujoco.MjModel:
@@ -72,6 +76,12 @@ def build_model(placements: dict[str, Placement]) -> mujoco.MjModel:
         body.add_geom(
             name=name, type=shape, size=size, mass=kind.mass, rgba=kind.rgba, friction=[0.6, 0.005, 1e-4]
         )
+        if p.kind == "bottle":
+            body.geoms[0].condim = 6  # with rolling friction, or a fallen bottle would roll for ever
+            body.geoms[0].friction = [0.6, 0.005, 0.0005]
+        if p.printed:
+            add_label(spec, body, name, half[0], 2 * half[2], draw_label(*p.printed))
+            add_cap(body, name, half[0], 2 * half[2])
     return spec.compile()
 
 

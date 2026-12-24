@@ -29,12 +29,15 @@ from .sim.scene import OBJECTS, Placement, build_model
 
 DELIVERY = np.array([0.13, -0.28])
 SEARCH_AREA_X = 0.10  # cups closer to the base than this are parked
-MAX_CUPS, MAX_BOXES = 7, 4
+MAX_CUPS, MAX_BOXES = 7, 6
 MAX_ACTIONS = 14
 MAX_LOOKS = 5
 JAW_MARGINS = (0.030, 0.016)
 BOX_SIZES = {name: kind.size for name, kind in OBJECTS.items() if not kind.is_round}
 RETRY_SHIFTS = (0.0, 0.010, -0.010, 0.018, -0.018)  # along the closing direction, after 0, 1, 2 ... misses
+
+# Closing directions for round things, measured from the one that needs the least wrist roll.
+TURNS = np.array(sorted(np.radians(np.arange(0, 360, 20)), key=lambda a: abs(np.sin(a))))
 
 
 class CameraSource(Protocol):
@@ -84,11 +87,13 @@ class FetchAgent:
         recover: bool = True,
         tell: Callable[[str], None] | None = None,
         remembered: tuple[float, float] | None = None,
+        sizes: dict[str, tuple] = BOX_SIZES,
     ):
         """With `recover=False` it trusts every step to have worked: a baseline to compare with."""
         self.arm, self.camera, self.make_policy = arm, camera, make_policy
         self.target, self.recover, self.tell = target, recover, tell
         self.remembered = remembered  # where the target was seen last, if ever
+        self.sizes = sizes  # as `locate` wants them
         self.report = Report()
         self.reaching_for: np.ndarray | None = None
         self.expected = 0  # objects seen last time
@@ -114,7 +119,7 @@ class FetchAgent:
         else:
             raise GiveUp("the camera stopped sending usable pictures")
         self.last_time, self.expected = frame.time, len(frame.masks)
-        seen = locate(self.camera.believed, frame.masks, BOX_SIZES)
+        seen = locate(self.camera.believed, frame.masks, self.sizes)
         cups = [s for s in seen if s.label == "cup"]
         targets = [s for s in seen if s.label == self.target]
         return Scene(
@@ -150,7 +155,9 @@ class FetchAgent:
 
     # --- acting ----------------------------------------------------------------------------------
 
-    def pick(self, scene: Scene, thing: Seen, directions, width: float, height: float) -> bool:
+    def pick(
+        self, scene: Scene, thing: Seen, directions, width: float, height: float, both_ways: bool = False
+    ) -> bool:
         """Grasp and lift. Returns whether something is really in the hand."""
         self.avoid(scene, skip=thing)
         # The camera may be slightly off, so repeating the same grasp would repeat the same miss.
@@ -163,7 +170,7 @@ class FetchAgent:
                 center = thing.xy + shift * np.array([np.cos(yaw), np.sin(yaw)])
                 try:
                     self.arm.grasp(
-                        center, yaw, width, height, margin, both_ways=False, clearance=0.4 * margin
+                        center, yaw, width, height, margin, both_ways=both_ways, clearance=0.4 * margin
                     )
                 except Unreachable:
                     continue
@@ -189,10 +196,9 @@ class FetchAgent:
 
     def move_cup(self, scene: Scene, cup: Seen) -> bool:
         width, height = cup.size[0], 0.45 * cup.size[2]
-        turns = np.array(sorted(np.radians(np.arange(0, 360, 20)), key=lambda a: abs(np.sin(a))))
         others = [c.xy for c in scene.standing + scene.fallen if c is not cup]
         free = [s for s in PARKING if all(np.linalg.norm(s - o) > 0.085 for o in others)]
-        if not self.pick(scene, cup, tangent(cup.xy) + turns, width, height):
+        if not self.pick(scene, cup, tangent(cup.xy) + TURNS, width, height):
             return False
         for spot in sorted(free, key=lambda s: np.linalg.norm(s - cup.xy)):
             try:
@@ -214,6 +220,8 @@ class FetchAgent:
 
     def fetch(self, scene: Scene) -> bool:
         thing = scene.target
+        if len(self.sizes[self.target]) == 2:
+            return self.fetch_round(scene, thing)
         across = thing.yaw + np.pi / 2
         lengthwise = np.array([np.cos(thing.yaw), np.sin(thing.yaw)])
         _, width, tall = thing.size
@@ -229,9 +237,24 @@ class FetchAgent:
         self.make_room(scene, thing.xy)
         return False
 
+    def fetch_round(self, scene: Scene, thing: Seen) -> bool:
+        if thing.fit < FALLEN_BELOW:
+            raise GiveUp(f"the {thing.label} fell over, please stand it up again")
+        width, height = thing.size[0], 0.45 * thing.size[2]
+        try:
+            if not self.pick(scene, thing, tangent(thing.xy) + TURNS, width, height, both_ways=True):
+                return False
+            # It swings in the hand, so press its foot flat on the table before letting go.
+            return self.put(DELIVERY, width, height - 0.004, self.target)
+        except Unreachable:
+            self.make_room(scene, thing.xy)
+            return False
+
     def arrived(self) -> bool:
         target = self.look().target
-        if target is not None and np.linalg.norm(target.xy - DELIVERY) < 0.04:
+        round_thing = len(self.sizes[self.target]) == 2
+        lying = target is not None and round_thing and target.fit < FALLEN_BELOW
+        if target is not None and not lying and np.linalg.norm(target.xy - DELIVERY) < 0.04:
             return True
         self.recovered("misplaced", f"The {self.target} is not where I meant to put it, trying again.")
         return False

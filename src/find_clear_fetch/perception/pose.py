@@ -90,15 +90,22 @@ def refine(score, start: np.ndarray, step: np.ndarray, rounds: int = 7) -> tuple
     return best, value
 
 
+CUP = (0.0345, 0.085)  # usual radius and height
+
+
 def locate(camera: Camera, masks: list[tuple[str, np.ndarray]], sizes: dict[str, tuple]) -> list[Seen]:
-    """Fit a shape to every mask. `sizes` gives the known size of each kind of box; other labels are cups."""
+    """Fit a shape to every mask.
+
+    `sizes` gives the size of each kind of box, or the usual radius and height of something round. Labels that
+    are not in it are cups.
+    """
     rays, seen = camera.rays(), []
     for i, (label, mask) in enumerate(masks):
         if mask.sum() < 30:
             continue
-        others, size = [m for j, (_, m) in enumerate(masks) if j != i], sizes.get(label)
+        others, size = [m for j, (_, m) in enumerate(masks) if j != i], sizes.get(label, CUP)
         found = _fit(camera, rays, label, mask, others, size)
-        if size is not None and found.fit < LYING_FLAT_ABOVE:
+        if len(size) == 3 and found.fit < LYING_FLAT_ABOVE:
             # It may have landed on its side or on end.
             a, b, c = size
             tipped = [_fit(camera, rays, label, mask, others, s) for s in ((a, c, b), (b, c, a))]
@@ -127,7 +134,9 @@ def _fit(camera, rays, label, mask, others, size) -> Seen:
     foot = camera.rays()[rows.max(), int(np.median(columns[rows >= rows.max() - 1]))]
     front = eye[:2] - foot[:2] * eye[2] / foot[2]
     away = foot[:2] / np.linalg.norm(foot[:2])
-    if size is None:
+    if len(size) == 2:
+        usual_radius, usual_height = size
+
         # Search over bearing, distance, and how wide and how high the cup looks. Changing the distance then
         # keeps the outline in place, and a preference for ordinary sizes settles it if the foot is covered.
         def cup(q):
@@ -137,13 +146,14 @@ def _fit(camera, rays, label, mask, others, size) -> Seen:
 
         def score(q):
             x, y, radius, height = cup(q)
-            odd = ((radius - 0.0345) / 0.004) ** 2 + ((height - 0.085) / 0.012) ** 2
+            odd = ((radius - usual_radius) / 0.004) ** 2 + ((height - usual_height) / 0.012) ** 2
             return overlap(cylinder_hits(eye, rays, x, y, radius, height)) - 0.004 * odd
 
-        nearest = np.linalg.norm(front - eye[:2]) + 0.034
+        nearest = np.linalg.norm(front - eye[:2]) + usual_radius
         bearing = np.arctan2(away[1], away[0])
         starts = [
-            [bearing, d, 0.0345 / d, (eye[2] - 0.085) / d] for d in nearest + np.array([0, 0.05, 0.1, 0.15])
+            [bearing, d, usual_radius / d, (eye[2] - usual_height) / d]
+            for d in nearest + np.array([0, 0.05, 0.1, 0.15])
         ]
         step = np.array([0.02, 0.02, 0.008, 0.016])
         q, _ = max((refine(score, np.array(s), step) for s in starts), key=lambda r: r[1])

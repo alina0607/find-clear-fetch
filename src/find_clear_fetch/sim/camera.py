@@ -68,14 +68,17 @@ class SimCamera:
         self.renderer.update_scene(self.data, CAMERA)
         seg = self.renderer.render()
         self.renderer.disable_segmentation_rendering()
-        return np.where(seg[..., 1] == mujoco.mjtObj.mjOBJ_GEOM, seg[..., 0], -1)
+        geoms = np.where(seg[..., 1] == mujoco.mjtObj.mjOBJ_GEOM, seg[..., 0], -1)
+        # A bottle's cap and label count as the bottle: the first shape of a body stands for all of it.
+        first = self.model.body_geomadr[self.model.geom_bodyid]
+        return np.where(geoms >= 0, first[geoms], -1)
 
     def _alone(self, geom: int) -> int:
         """Pixels the object would cover if nothing stood in front of it."""
         groups = self.model.geom_group.copy()
         try:
             self.model.geom_group[:] = 5
-            self.model.geom_group[geom] = 0
+            self.model.geom_group[self.model.geom_bodyid == self.model.geom_bodyid[geom]] = 0
             return int((self._ids() == geom).sum())
         finally:
             self.model.geom_group[:] = groups
