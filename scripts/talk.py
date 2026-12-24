@@ -14,11 +14,12 @@ from find_clear_fetch.assistant.brain import Brain, Qwen
 from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.learning.pattern import KINDS, PatternPlanner, counts
-from find_clear_fetch.robot.arranger import sentences
 from find_clear_fetch.sim.desk import THINGS, random_desk
 from find_clear_fetch.sim.sim_desk import SimDesk
 
 PATTERN_NET = Path("models/pattern_net.pt")
+HELLO = "Hello! I am listening. What shall I do for you?"
+HELLO_SNACKS = "Hello! I am ready to lay out snacks for you. What would you like?"
 
 
 def main() -> None:
@@ -39,33 +40,27 @@ def main() -> None:
     parser.add_argument("--keep-off", nargs="*", default=[], help="tall things there: x,y,width,height")
     args = parser.parse_args()
 
-    voice = None
+    voice = talker = None
     if args.voice:
+        from find_clear_fetch.assistant.narrator import Talker
         from find_clear_fetch.assistant.voice import Voice
 
-        voice = Voice()
+        talker, voice = Talker(), Voice(speaks=False)
         if args.hands_free:
             voice.record = voice.listen
 
-    def say(text: str) -> None:
-        print("Robot:", text)
-        if voice:
-            voice.say(text)
-
     def tell(text: str) -> None:
         print("   ...", text)
-        if voice:
-            voice.say_meanwhile(text)
+        if talker:
+            talker.progress(text)
 
     if args.snacks:
-        if voice:
-            voice.prepare(sentences(8) + sentences(12))
         with snack_desk(args, tell) as desk:
-            talk(desk, args.memory, voice, say, [], {kind: counts(kind) for kind in KINDS})
+            talk(desk, args.memory, voice, talker, [], {kind: counts(kind) for kind in KINDS})
         return
     if not args.port:
         desk = SimDesk(random_desk(args.seed).placements(), args.seed, tell=tell)
-        talk(desk, args.memory, voice, say)
+        talk(desk, args.memory, voice, talker)
         return
     from find_clear_fetch.perception.table_camera import Detector, TableCamera, Webcam
     from find_clear_fetch.robot.real_desk import RealDesk, Setup, allowed, held_arm
@@ -73,7 +68,7 @@ def main() -> None:
     setup = Setup.load()
     camera = TableCamera(Webcam(setup.camera), Detector(), setup.lens)
     with held_arm(args.port, setup.offset) as robot:
-        talk(RealDesk(robot, camera, allowed, tell), args.memory, voice, say)
+        talk(RealDesk(robot, camera, allowed, tell), args.memory, voice, talker)
 
 
 @contextmanager
@@ -111,14 +106,18 @@ def snack_desk(args: argparse.Namespace, tell):
         yield SnackDesk(arranger)
 
 
-def talk(desk, memory_file: Path | None, voice, say, things=THINGS, patterns=None) -> None:
+def talk(desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=None) -> None:
     memory = Memory(memory_file or ":memory:")
-    helper = Helper(Brain(Qwen(), list(things), memory, patterns=patterns), memory, desk, say)
+    brain = Brain(Qwen(), list(things), memory, patterns=patterns)
+    say, tell = (talker.say, talker.tell) if talker else (lambda text: print("Robot:", text), None)
+    helper = Helper(brain, memory, desk, say, tell=tell)
     seen = ", ".join(name for name, _, _ in helper.look()) or f"snacks for a {', '.join(patterns or {})}"
     print("On the desk:", seen, "\nSay goodbye to stop.")
-    if voice:
-        say("Hello! I am listening. What shall I do for you?")
+    if talker:
+        talker.tell(HELLO_SNACKS if patterns else HELLO)
     while True:
+        if talker:
+            talker.finish()  # so that it does not hear itself
         try:
             request = voice.transcribe(voice.record()) if voice else input("You: ").strip()
         except (EOFError, KeyboardInterrupt):
@@ -128,6 +127,8 @@ def talk(desk, memory_file: Path | None, voice, say, things=THINGS, patterns=Non
         if request.lower().strip(" .!") in ("goodbye", "bye"):
             break
         if request:
+            if talker:
+                talker.heard(request)
             helper.hear(request)
 
 

@@ -26,7 +26,10 @@ class Helper:
         desk: Desk,
         say: Callable[[str], None] = print,
         clock: Callable[[], datetime] = datetime.now,
+        tell: Callable[[str], None] | None = None,
     ):
+        """`say` speaks exactly these words; `tell` may put them differently."""
+        self.tell = tell or say
         self.brain, self.memory, self.desk, self.say, self.clock = brain, memory, desk, say, clock
 
     def look(self) -> list[tuple[str, float, float]]:
@@ -39,7 +42,8 @@ class Helper:
         decision = self.brain.decide(
             request, [(n, place(x, y)) for n, x, y in seen if n in self.brain.things]
         )
-        self.say(decision.say)
+        # What it remembers is said as it is, because every word of a place or a time counts.
+        (self.tell if decision.action in ("arrange", "ask") else self.say)(decision.say)
         if decision.action == "remember":
             self.memory.told(self.clock(), decision.fact)
         if decision.action == "fetch":
@@ -65,5 +69,5 @@ class Helper:
         outcome = message if done else f"I failed to lay out the {pattern}: {message}"
         self.memory.did(self.clock(), outcome, pattern)
         self.brain.result = outcome
-        self.say(message)
+        self.tell(message)
         return done

@@ -38,7 +38,9 @@ Rules:
 - If it is unclear what the user wants, use "ask". Do not guess.
 - A question gets an "answer", not a "fetch".
 - Use "remember" only when the user tells you a lasting fact or asks you to remember something.
-{more_rules}- Speak plainly, in one or two short sentences."""
+{more_rules}- Small talk, jokes and compliments get a playful "answer" that picks up what the user said.
+  You are a robot arm with an AI for a mind, and proud of it. Do not list what you can do unless you are asked.
+- Speak in one or two short sentences, the way a warm, witty friend talks. Use contractions."""
 
 ARRANGE_ACTION = (
     '{{"action": "arrange", "pattern": "<one of: {patterns}>", "count": <number of snacks, 0 if not said>, '
@@ -88,7 +90,9 @@ class _TextOnly:
 class Qwen:
     """Runs on this computer with MLX. Nothing is sent anywhere."""
 
-    def __init__(self, name: str = MODEL, max_tokens: int = 200, eyes: bool = False):
+    def __init__(
+        self, name: str = MODEL, max_tokens: int = 200, eyes: bool = False, temperature: float = 0.0
+    ):
         """With `eyes` it can also look at pictures. The model is loaded once for both."""
         from mlx_lm.sample_utils import make_sampler
 
@@ -102,7 +106,7 @@ class Qwen:
             from mlx_lm import load
 
             self.model, self.tokenizer = load(name)
-        self.sampler, self.max_tokens = make_sampler(temp=0.0), max_tokens
+        self.sampler, self.max_tokens = make_sampler(temp=temperature), max_tokens
         self._read: dict[str, tuple[list[int], list]] = {}  # instructions, already read once
 
     def __call__(self, messages: list[dict[str, str]]) -> str:

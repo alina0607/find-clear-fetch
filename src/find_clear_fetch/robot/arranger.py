@@ -258,12 +258,6 @@ def in_pile(number: int) -> str:
     return f"I see {snacks(number)} in the pile."
 
 
-def sentences(count: int) -> list[str]:
-    """What the robot will probably say while it lays out `count` snacks."""
-    told = [MISSED, OUT_OF_PLACE, clearing(0, first=True), *(laid(k, count) for k in range(count + 1))]
-    return told + [in_pile(k) for k in range(25)]
-
-
 def clearing(number: int, first: bool) -> str:
     """What the robot says while it makes room for the pattern."""
     if not number:
