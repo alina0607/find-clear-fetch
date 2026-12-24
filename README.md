@@ -1,12 +1,12 @@
 # Say it, and a robot arm lays out your snacks as a heart
 
+[![Film: the real SO-101 arm lays out a heart of 12 snacks](docs/films/real_arm.jpg)](https://youtu.be/xwHNgwFp350)
+
+**[▶ Watch the real arm (6 min, with sound)](https://youtu.be/xwHNgwFp350)**: one spoken sentence, 12 snacks, and five corrections it made by itself.
+
 "Lay out a heart for me, please." A low-cost robot arm (SO-101) understands the sentence, picks small chocolate snacks out of
 a pile one by one without crushing them, and lays them out as a heart. It learned how to see, grasp and arrange them.
 Once the models are downloaded, everything runs on one laptop, without the internet.
-
-![The simulated arm lays out a heart](docs/films/snack_demo.gif)
-
-*Simulation, six times as fast. The networks that choose, grasp and arrange are the ones that run on the real arm.*
 
 | | |
 |---|---|
@@ -41,6 +41,10 @@ flowchart LR
   A[Voice] --> B[Language model<br/>+ memory, RAG] --> C[Pattern network:<br/>where next?] --> D[Detector:<br/>where are snacks?] --> E[Grasp network:<br/>which one, how?] --> F[Picking network:<br/>grasp gently] --> G[Lay down,<br/>look again]
   G --> C
 ```
+
+![The simulated arm lays out a heart](docs/films/snack_demo.gif)
+
+*Simulation, six times as fast. The networks that choose, grasp and arrange are the ones that run on the real arm.*
 
 **1. Learned to grasp by practice, not only by copying.** The picking network first copied a hand-written rule (behaviour
 cloning from a scripted expert, no human demonstrations). Then it practised by itself in simulation with reinforcement
@@ -90,7 +94,7 @@ networks move the arm.
 
 - **A spoken sentence becomes a heart of 8 snacks in 128 seconds**: 8 of 8 picked up at the first try, on average 6 mm from
   their ideal places. The arm talks about its work meanwhile.
-- **A heart of 12, also spoken, that it corrected by itself five times.** Three snacks lay badly and were laid again. Two were
+- **A heart of 12, also spoken, that it corrected by itself five times** ([film](https://youtu.be/xwHNgwFp350)). Three snacks lay badly and were laid again. Two were
   not where they had been put, and it fetched others. In the end all 12 lay in place, about 8 mm off, after 319 seconds. The
   first heart of 12 had taken 33 minutes, breaks for warm motors included.
 - **More than twice as fast as before, 34 → 16 seconds per snack**, by finding out where the time went: fewer looks at the
