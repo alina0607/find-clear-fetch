@@ -24,6 +24,9 @@ SHOULDER_X = 0.0388
 HOVER = 0.13  # fingertip height that clears a 10 cm cup with an empty hand
 CARRY = 0.17  # fingertip height that lets a carried cup clear another cup
 SAFETY = 0.003  # obstacles are planned around as if they were this much larger
+TOUCH_FROM, TOUCH_BELOW = 0.03, 0.015  # metres above and below the planned height where a foot may touch
+TOUCH_SPEED = 0.02  # metres per second
+TOUCHED = 0.003  # metres that the fingertips stay behind once something stands on the table
 TILTS = np.radians([0, 10, 20, 30, 40, 50, 60, 70])
 
 
@@ -38,6 +41,7 @@ class Arm:
         self.model = model = plan_model
         self.scene = np.array(plan_model.qpos0) if world is None else world.qpos
         self.tilt = 0.0  # current outward lean of the fingers
+        self.feels = False  # lower things until they touch the table, instead of trusting their height
         self.qadr = np.array([model.joint(j).qposadr[0] for j in JOINTS])
         self.dadr = np.array([model.joint(j).dofadr[0] for j in JOINTS])
         self.limits = np.array([model.joint(j).range for j in JOINTS])
@@ -172,6 +176,39 @@ class Arm:
                 self.robot.command(begin + (q - begin) * k / steps)
             self.tilt = tilt
 
+    def lower(self, path, seconds: float, end, yaw: float, tool_x: float) -> list[tuple[np.ndarray, float]]:
+        """Follow `path` down, the last part slowly and further if needed, until something touches the table.
+
+        Returns the way that was really taken.
+        """
+        end = np.asarray(end, float)
+        fast = max(1, len(path) - round(TOUCH_FROM / 0.01))
+        self.follow(path[:fast], seconds * fast / len(path))
+        self.step(0.6)
+        tilt = path[-1][1]
+        deeper = self.plan_line(end, end - [0, 0, TOUCH_BELOW], yaw, tool_x, tilt)
+        slow, taken, gaps = [*path[fast:], *deeper], path[:fast], []
+        for q, tilt in slow:
+            begin = self.robot.commanded.copy()
+            for share in (0.25, 0.5, 0.75, 1.0):
+                self.follow([(begin + share * (q - begin), tilt)], 0.0025 / TOUCH_SPEED)
+                gaps.append(self.height_error())
+                if len(gaps) > 3 and gaps[-1] - np.median(gaps[:3]) > TOUCHED:
+                    return [*taken, (self.robot.commanded.copy(), tilt)]
+            taken.append((q, tilt))
+        return taken
+
+    def height_error(self) -> float:
+        """How much higher the fingertips are than they were told to be."""
+        d, heights = self._scratch, []
+        for q in (self.robot.joints(), self.robot.commanded):
+            d.qpos[self.qadr] = q
+            mujoco.mj_kinematics(self.model, d)
+            heights.append(
+                d.xpos[self.body][2] + d.xmat[self.body].reshape(3, 3)[2] @ [FIXED_TIP_X, 0, TIP_Z]
+            )
+        return float(heights[0] - heights[1])
+
     def plan_line(self, start, end, yaw: float, tool_x: float, tilt: float) -> list[tuple[np.ndarray, float]]:
         """Joint angles and lean every centimetre. It drifts towards the least lean the end needs."""
         start, end = np.asarray(start, float), np.asarray(end, float)
@@ -257,7 +294,10 @@ class Arm:
         seconds = (travel - height) / 0.10
         if still_holding and not still_holding():
             return False
-        self.follow(path, seconds)
+        if self.feels:
+            path = self.lower(path, seconds, [*xy, height], yaw, tool_x)
+        else:
+            self.follow(path, seconds)
         if still_holding and not still_holding():
             self.follow(path[::-1], seconds)
             return False

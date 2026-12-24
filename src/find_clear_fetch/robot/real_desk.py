@@ -12,17 +12,23 @@ import numpy as np
 
 from find_clear_fetch.agent import BOX_SIZES, FetchAgent, planning_model
 from find_clear_fetch.learning.policy import Learned
-from find_clear_fetch.perception.align import knocked
+from find_clear_fetch.perception.align import has_not_moved, knocked
+from find_clear_fetch.perception.fallen import Fallen, find_fallen
 from find_clear_fetch.perception.pose import Seen, is_upright, locate
-from find_clear_fetch.perception.table_camera import Frame, Lens, TableCamera
-from find_clear_fetch.sim.arm import REST, Arm
+from find_clear_fetch.perception.table_camera import ROUND, Frame, Lens, Masks, TableCamera
+from find_clear_fetch.sim.arm import REST, Arm, Unreachable
 from find_clear_fetch.sim.scene import OBJECTS
 
 from . import Robot, RobotFault
+from .rescue import NotStanding, Rescue
 from .so101 import SLOW, So101Robot
 
+DELIVERY = np.array([0.13, -0.21])  # close enough to put things down with upright fingers
 SETUP = Path("data/arm/desk.json")
+LAST = Path("data/arm/desk_last")  # what the camera saw last time, and where it stood then
 BOTTLE_FITS, BOTTLE_HIGH = 0.88, 1.55  # least fit and height, in widths, of a bottle that stands
+USUAL_BOTTLE = 0.042, 0.093  # width and length of a bottle, as long as none was measured
+MOST_RESCUES = 2  # per fetch
 NARROW = 0.060  # metres; bottles are narrower than this, cups are wider
 _bottle = OBJECTS["bottle"].size
 SIZES = BOX_SIZES | {"bottle": (_bottle[0] / 2, _bottle[2])}  # what `locate` should expect on this desk
@@ -60,13 +66,26 @@ class Setup:
         if self.reference is None:
             raise SystemExit("The picture of the calibration is missing; run scripts/calibrate_desk.py first")
         lens = knocked(self.lens, self.reference, picture)
+        if lens is None and (last := Setup.last(picture)) is not None:
+            tell("The table is covered; the camera has not moved since the last time, so I use that.")
+            return last
         if lens is None:
             raise SystemExit("The camera has moved too far; run scripts/calibrate_desk.py again")
         spot = np.array([[0.25, 0.0, 0.0]])
         size = picture.shape[:2]
         distance = np.linalg.norm(lens.project(spot, *size) - self.lens.project(spot, *size))
         tell(f"The camera moved by {distance:.0f} pixels since the calibration; this is corrected.")
+        LAST.with_suffix(".json").write_text(json.dumps(lens.as_dict()) + "\n")
+        cv2.imwrite(str(LAST.with_suffix(".png")), picture)
         return lens
+
+    @staticmethod
+    def last(picture: np.ndarray) -> Lens | None:
+        """The lens as corrected last time, if the room behind the table still looks the same."""
+        before = cv2.imread(str(LAST.with_suffix(".png")))
+        if before is None or not has_not_moved(before, picture):
+            return None
+        return Lens.from_dict(json.loads(LAST.with_suffix(".json").read_text()))
 
 
 def is_folded(joints: np.ndarray) -> bool:
@@ -164,15 +183,21 @@ class BySize:
         self.camera, self.believed = camera, camera.believed
 
     def look(self) -> Frame:
+        """Less certain finds also count if they have the shape of a standing bottle or cup."""
         frame = self.camera.look()
-        places = locate(self.believed, frame.masks, SIZES)
-        if len(places) != len(frame.masks):
-            return frame  # some outline was too small to measure
-        names = [
-            ("bottle" if place.size[0] < NARROW else "cup") if label in ("bottle", "cup") else label
-            for (label, _), place in zip(frame.masks, places, strict=True)
+        masks, _ = self._named(frame.masks)
+        for (name, mask), place in zip(*self._named(self.camera.guesses()), strict=False):
+            if stands(place) and not any((mask & m).sum() > 0.3 * mask.sum() for _, m in masks):
+                masks.append((name, mask))
+        return replace(frame, masks=masks)
+
+    def _named(self, masks: Masks) -> tuple[Masks, list[Seen]]:
+        """The outlines and where they stand, with round things named by their width."""
+        places = [
+            replace(p, label="bottle" if p.size[0] < NARROW else "cup") if p.label in ROUND else p
+            for p in locate(self.believed, masks, SIZES)
         ]
-        return replace(frame, masks=[(n, m) for n, (_, m) in zip(names, frame.masks, strict=True)])
+        return [(p.label, mask) for p, (_, mask) in zip(places, masks, strict=True)], places
 
 
 class RealDesk:
@@ -188,6 +213,8 @@ class RealDesk:
             raise RobotFault("the arm is not folded up; please fold it by hand first")
         self.robot, self.camera, self.allow, self.tell = robot, BySize(camera), allow, tell
         self.arm = Arm(robot, planning_model())
+        self.arm.feels = True
+        self.bottle = USUAL_BOTTLE
 
     def look(self) -> list[tuple[str, float, float]]:
         return [(s.label, s.x, s.y) for s in find(self.camera)]
@@ -197,6 +224,42 @@ class RealDesk:
             return False, f"I have not learned how to hold a {thing}"
         if not self.allow(f"The arm will move now to fetch the {thing}."):
             return False, "I was not allowed to move"
+        for _ in range(MOST_RESCUES):
+            ok, reason = self._fetch(thing, remembered)
+            if ok or thing != "bottle" or not self.rescue():
+                return ok, reason
+        return self._fetch(thing, remembered)
+
+    def rescue(self) -> bool:
+        """Stand up a fallen bottle, if there is one. Returns whether it was tried without a problem."""
+        width, length = self.bottle
+        hands = Rescue(self.arm, width, length)
+        for _ in range(2):  # it may have to be pulled closer first
+            fallen = self.find_fallen()
+            if fallen is None:
+                return False
+            try:
+                if hands.is_near(fallen):
+                    self.say("The bottle fell over, I stand it up again.")
+                    hands.stand_up(fallen)
+                    return True
+                self.say("The bottle fell over and lies far away, I pull it closer.")
+                hands.pull_closer(fallen)
+            except (NotStanding, Unreachable) as e:
+                self.say(f"I could not stand it up: {e}")
+                return False
+        return False
+
+    def find_fallen(self) -> Fallen | None:
+        camera, (width, length) = self.camera.camera, self.bottle
+        _, picture = camera.grab()
+        return find_fallen(camera.lens, picture, camera.unsure or camera.detect, width / 2, length)
+
+    def say(self, text: str) -> None:
+        if self.tell:
+            self.tell(text)
+
+    def _fetch(self, thing: str, remembered: tuple[float, float] | None) -> tuple[bool, str]:
         agent = FetchAgent(
             self.arm,
             self.camera,
@@ -206,6 +269,7 @@ class RealDesk:
             remembered=remembered,
             sizes=SIZES,
             is_upright=stands,
+            delivery=DELIVERY,
         )
         report = agent.run()
         return report.ok, report.reason

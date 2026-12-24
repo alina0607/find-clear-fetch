@@ -1,6 +1,6 @@
 """The physical SO-101 follower arm, driven through LeRobot.
 
-Not yet moved on hardware. The motors came with offsets and limits set at the factory, and these are used as
+The motors came with offsets and limits set at the factory, and these are used as
 they are. LeRobot puts zero in the middle of each joint's range; `Mapping` turns that into the angles of the
 MuJoCo model.
 
@@ -28,6 +28,9 @@ STEPS_PER_TURN = 4096
 MAX_STEP_DEG = 4.0  # per command; a larger jump means a planning mistake
 MAX_LAG = 0.35  # radians a joint may trail its goal before we assume it is blocked
 LAG_SECONDS = 0.5
+# The motors are springs: under its own weight the arm hangs up to 5 degrees below its goal, 2 cm at the
+# fingertips. What is missing is added to the goal bit by bit, up to a limit so that nothing is pressed hard.
+SAG_SHARE, MOST_SAG = 0.05, np.radians(7)  # per command; radians
 SLOW = 0.4  # share of the simulated speed
 JUMPED = 3.0  # degrees a joint may move when the motors are switched on
 JUMPED_STEPS = JUMPED / 360 * STEPS_PER_TURN
@@ -141,6 +144,8 @@ class So101Robot:
         self.follower, self.mapping, self.pace = follower, mapping or Mapping(), pace
         self._start = self._next = time.monotonic()
         self._late_since: float | None = None
+        self._sag = np.zeros(5)
+        self.may_move: Callable[[], bool] = lambda: True  # it holds still for as long as this says no
         self._measured, self._measured_gripper = self._read()
         self.commanded, self.commanded_gripper = self._measured.copy(), self._measured_gripper
 
@@ -168,14 +173,21 @@ class So101Robot:
             self.commanded = np.array(joints, float)
         if gripper is not None:
             self.commanded_gripper = float(gripper)
+        while not self.may_move():
+            time.sleep(0.1)
         try:
-            self.follower.send_action(self.mapping.to_lerobot(self.commanded, self.commanded_gripper))
+            self._send(self.commanded, self.commanded_gripper)
         except (ConnectionError, OSError) as e:
             raise RobotFault(f"lost the arm: {e}") from e
         self._measured, self._measured_gripper = self._read()
         self._check_following()
+        missing = SAG_SHARE * (self.commanded - self._measured)
+        self._sag = np.clip(self._sag + missing, -MOST_SAG, MOST_SAG)
         self._next = max(self._next + self.period / self.pace, time.monotonic())
         time.sleep(max(0.0, self._next - time.monotonic()))
+
+    def _send(self, joints: np.ndarray, gripper: float) -> None:
+        self.follower.send_action(self.mapping.to_lerobot(joints + self._sag, gripper))
 
     def _read(self) -> tuple[np.ndarray, float]:
         try:
@@ -191,7 +203,7 @@ class So101Robot:
             return
         self._late_since = self._late_since or time.monotonic()
         if time.monotonic() - self._late_since > LAG_SECONDS:
-            self.follower.send_action(self.mapping.to_lerobot(self._measured, self._measured_gripper))
+            self._send(self._measured, self._measured_gripper)
             raise RobotFault(f"{JOINTS[int(lag.argmax())]} is blocked")
 
     def accept(self) -> None:

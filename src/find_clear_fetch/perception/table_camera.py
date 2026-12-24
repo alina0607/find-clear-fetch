@@ -3,6 +3,7 @@
 It offers the agent the same things as the simulated camera: `believed`, where the camera stands, and `look`.
 """
 
+import copy
 import json
 import subprocess
 import sys
@@ -25,7 +26,9 @@ SHARPER = 3  # the detector gets a picture this many times larger
 LOOKS_AT = (0.20, 0.0, 0.02)  # where the simulated camera points
 # Focal length per metre of distance, so that things look as large as in the simulation (42 degrees high).
 ZOOM = 0.5 / np.tan(np.radians(21)) / np.linalg.norm(np.subtract(CAMERA_EYE, LOOKS_AT))
-KNOWN = ("cup", "bottle", "mouse", "remote", "banana", "teddy bear")
+ROUND = frozenset({"bottle", "cup"})
+LIVING = frozenset({"person", "cat", "dog"})
+KNOWN = frozenset({"cup", "bottle", "mouse", "remote", "banana", "teddy bear"})
 MIN_PIXELS = 60
 LAG = 20  # pictures until a change of the exposure shows
 SAME_OBJECT = 0.7  # overlap above which two outlines are one object
@@ -159,32 +162,57 @@ class Detector:
         from .detector import class_name, load_model
 
         self.model, self.name, self.threshold = load_model(size), class_name, threshold
+        self.known = KNOWN
+        self._busy = threading.Lock()  # `Guard` uses the same model at the same time
+
+    def unsure(self, threshold: float = 0.2) -> "Detector":
+        """Finds bottles and cups that the detector is less sure of. Check them in another way."""
+        other = copy.copy(self)
+        other.threshold, other.known = threshold, ROUND
+        return other
 
     def __call__(self, picture: np.ndarray) -> Masks:
+        return without_doubles(self._everything(picture), self.known)
+
+    def living(self, picture: np.ndarray) -> Masks:
+        """People and animals in a picture as the camera delivers it."""
+        found = self._everything(cv2.cvtColor(picture, cv2.COLOR_BGR2RGB))
+        return [(label, mask) for label, mask in found if label in LIVING]
+
+    def _everything(self, picture: np.ndarray) -> Masks:
         from PIL import Image
 
-        found = self.model.predict(Image.fromarray(picture), threshold=self.threshold)
+        with self._busy:
+            found = self.model.predict(Image.fromarray(picture), threshold=self.threshold)
         best_first = np.argsort(-found.confidence)
-        return without_doubles([(self.name(found.class_id[i]), found.mask[i]) for i in best_first])
+        return [(self.name(found.class_id[i]), found.mask[i]) for i in best_first]
 
 
-def without_doubles(masks: Masks) -> Masks:
+def without_doubles(masks: Masks, known: frozenset[str] = KNOWN) -> Masks:
     """Drop unknown things, and outlines that mostly repeat an earlier one under another name."""
     kept: Masks = []
     for label, mask in masks:
-        if label in KNOWN and all((mask & m).sum() < SAME_OBJECT * (mask | m).sum() for _, m in kept):
+        if label in known and all((mask & m).sum() < SAME_OBJECT * (mask | m).sum() for _, m in kept):
             kept.append((label, mask))
     return kept
 
 
-def on_table(lens: Lens, click: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    """Point of the table that appears at `click`."""
+def sight(lens: Lens, click: np.ndarray, size: tuple[int, int]) -> np.ndarray:
+    """Direction from the camera towards whatever appears at `click`."""
     height, width = size
     bent = (np.asarray(click, float) - [width / 2, height / 2]) / (lens.focal * height)
-    straight = bent.copy()
-    for _ in range(20):
-        straight = bent / (1 + lens.bend * (straight**2).sum())
-    ray = lens.axes @ [straight[0], -straight[1], -1]
+    # The lens squeezes the picture's corners. Beyond the turning point of that formula there is no answer, so
+    # those pixels count as lying on it.
+    farthest = min(3.0, np.sqrt(-1 / (3 * lens.bend))) if lens.bend < 0 else 3.0
+    out = np.linspace(0, farthest, 600)
+    length = max(np.linalg.norm(bent), 1e-9)
+    straight = bent / length * np.interp(length, out * (1 + lens.bend * out**2), out)
+    return lens.axes @ [straight[0], -straight[1], -1]
+
+
+def on_table(lens: Lens, click: np.ndarray, size: tuple[int, int]) -> np.ndarray:
+    """Point of the table that appears at `click`."""
+    ray = sight(lens, click, size)
     return (lens.position - ray * lens.position[2] / ray[2])[:2]
 
 
@@ -213,6 +241,7 @@ class TableCamera:
     ):
         """`grab` gives the time and a picture as OpenCV does (blue first), such as `Webcam(0)`."""
         self.grab, self.detect, self.lens = grab, detect, lens
+        self.unsure = detect.unsure() if isinstance(detect, Detector) else None
         _, picture = grab()
         if picture is None:
             raise RuntimeError("the camera sends no pictures")
@@ -223,9 +252,16 @@ class TableCamera:
         taken, picture = self.grab()
         self.sharp = neutral(cv2.cvtColor(self.lens.straighten(picture), cv2.COLOR_BGR2RGB))
         small = cv2.resize(self.sharp, SMALL[::-1], interpolation=cv2.INTER_AREA)
+        return Frame(taken, small, self.outlines(self.detect))
+
+    def guesses(self) -> Masks:
+        """What the detector is less sure of in the picture of the last `look`."""
+        return self.outlines(self.unsure) if self.unsure else []
+
+    def outlines(self, detect: Callable[[np.ndarray], Masks]) -> Masks:
         masks = []
-        for label, mask in self.detect(self.sharp):
+        for label, mask in detect(self.sharp):
             shrunk = cv2.resize(mask.astype(np.float32), SMALL[::-1], interpolation=cv2.INTER_AREA) > 0.5
             if shrunk.sum() >= MIN_PIXELS and on_the_table(shrunk, self.believed):
                 masks.append((label, shrunk))
-        return Frame(taken, small, masks)
+        return masks

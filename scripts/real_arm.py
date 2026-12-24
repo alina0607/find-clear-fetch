@@ -2,6 +2,7 @@
 
     look           names and places of the objects the camera sees; the arm is not even connected
     hold           switches the motors on, turns the base 5 degrees each way, and switches them off
+    rescue         stands a fallen bottle up again
     fetch mouse    finds and brings something, clearing cups out of the way if needed
 
 Keep one hand near the power plug. Ctrl-C stops the arm where it is; it keeps holding until you support it.
@@ -23,6 +24,7 @@ from find_clear_fetch.robot.so101 import SLOW, So101Robot
 
 PICTURE = Path("results/desk.jpg")
 RUNS = Path("results/runs")
+RESCUE = "fallen bottle"
 
 
 def look(size: str) -> None:
@@ -73,15 +75,24 @@ def hold(robot: So101Robot) -> None:
 def fetch(robot: So101Robot, thing: str, setup: Setup, size: str, alone: bool) -> None:
     from find_clear_fetch.perception.table_camera import Detector, TableCamera, Webcam
     from find_clear_fetch.robot.film import Film
+    from find_clear_fetch.robot.guard import Guard
     from find_clear_fetch.robot.real_desk import RealDesk
 
     webcam = Webcam(setup.camera)
     try:
-        camera = TableCamera(webcam, Detector(size), setup.lens_now(webcam()[1]))
+        detector = Detector(size)
+        camera = TableCamera(webcam, detector, setup.lens_now(webcam()[1]))
+        guard = Guard(webcam.peek, detector.living, camera.lens)
         allow = (lambda _: True) if alone else allowed
         folder = RUNS / time.strftime("%m%d-%H%M%S")
-        with Film(webcam, robot, folder):
-            ok, message = RealDesk(robot, camera, allow, tell=print).fetch(thing)
+        with guard, Film(webcam, robot, folder):
+            robot.may_move = guard.may_move
+            desk = RealDesk(robot, camera, allow, tell=print)
+            if thing == RESCUE:
+                ok = allow("The arm will stand a fallen bottle up.") and desk.rescue()
+                message = "I tried to stand the bottle up." if ok else "No bottle was stood up."
+            else:
+                ok, message = desk.fetch(thing)
         print("Recorded in", folder)
         print("Done:" if ok else "Not done:", message)
     finally:
@@ -90,7 +101,7 @@ def fetch(robot: So101Robot, thing: str, setup: Setup, size: str, alone: bool) -
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("what", choices=("look", "hold", "fetch"))
+    parser.add_argument("what", choices=("look", "hold", "fetch", "rescue"))
     parser.add_argument("thing", nargs="?", default="mouse")
     parser.add_argument("--port")
     parser.add_argument("--pace", type=float, default=SLOW, help="share of the simulated speed")
@@ -108,7 +119,7 @@ def main() -> None:
         return
     setup = Setup.load()
     with held_arm(args.port, setup.offset, args.pace, args.alone) as robot:
-        fetch(robot, args.thing, setup, args.size, args.alone)
+        fetch(robot, args.thing if args.what == "fetch" else RESCUE, setup, args.size, args.alone)
 
 
 if __name__ == "__main__":

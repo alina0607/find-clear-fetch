@@ -14,7 +14,15 @@ from find_clear_fetch.perception.pose import Seen
 from find_clear_fetch.perception.table_camera import SMALL, Lens, TableCamera
 from find_clear_fetch.robot import JOINTS, RobotFault, so101
 from find_clear_fetch.robot.film import Film
-from find_clear_fetch.robot.real_desk import RealDesk, Setup, held_arm, is_folded, lie_down_alone, stands
+from find_clear_fetch.robot.real_desk import (
+    DELIVERY,
+    RealDesk,
+    Setup,
+    held_arm,
+    is_folded,
+    lie_down_alone,
+    stands,
+)
 from find_clear_fetch.robot.sim import SimRobot
 from find_clear_fetch.robot.so101 import Mapping, So101Robot
 from find_clear_fetch.sim.arm import GRIPPER_CLOSED, REST
@@ -90,7 +98,7 @@ def test_it_sees_and_fetches_through_the_real_programs(desk):
     assert seen["mouse"] == pytest.approx((0.22, 0.03), abs=0.01)
     ok, message = real.fetch("mouse")
     assert ok, message
-    assert data.body("mouse").xpos[:2] == pytest.approx([0.13, -0.28], abs=0.04)
+    assert data.body("mouse").xpos[:2] == pytest.approx(DELIVERY, abs=0.04)
 
 
 @pytest.mark.parametrize("desk", [{"bottle": Placement("bottle", 0.25, 0.0)}], indirect=True)
@@ -98,7 +106,7 @@ def test_a_bottle_comes_standing(desk):
     real, data = desk
     ok, message = real.fetch("bottle")
     assert ok, message
-    assert data.body("bottle").xpos[:2] == pytest.approx([0.13, -0.28], abs=0.04)
+    assert data.body("bottle").xpos[:2] == pytest.approx(DELIVERY, abs=0.04)
     assert data.body("bottle").xmat[8] > 0.95
 
 

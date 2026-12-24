@@ -89,12 +89,14 @@ class FetchAgent:
         remembered: tuple[float, float] | None = None,
         sizes: dict[str, tuple] = BOX_SIZES,
         is_upright: Callable[[Seen], bool] = is_upright,
+        delivery: np.ndarray = DELIVERY,
     ):
         """With `recover=False` it trusts every step to have worked: a baseline to compare with."""
         self.arm, self.camera, self.make_policy = arm, camera, make_policy
         self.target, self.recover, self.tell = target, recover, tell
         self.remembered = remembered  # where the target was seen last, if ever
         self.sizes = sizes  # as `locate` wants them
+        self.delivery = delivery
         self.is_upright = is_upright  # tells standing round things from fallen ones
         self.report = Report()
         self.reaching_for: np.ndarray | None = None
@@ -233,7 +235,7 @@ class FetchAgent:
             try:
                 if not self.pick(scene, spot, np.array([across, across + np.pi]), width, height):
                     return False
-                return self.put(DELIVERY, width, height + 0.004, self.target)
+                return self.put(self.delivery, width, height + 0.004, self.target)
             except Unreachable:
                 continue
         self.make_room(scene, thing.xy)
@@ -247,7 +249,7 @@ class FetchAgent:
             if not self.pick(scene, thing, tangent(thing.xy) + TURNS, width, height, both_ways=True):
                 return False
             # It swings in the hand, so press its foot flat on the table before letting go.
-            return self.put(DELIVERY, width, height - 0.004, self.target)
+            return self.put(self.delivery, width, height - 0.004, self.target)
         except Unreachable:
             self.make_room(scene, thing.xy)
             return False
@@ -256,7 +258,7 @@ class FetchAgent:
         target = self.look().target
         round_thing = len(self.sizes[self.target]) == 2
         lying = target is not None and round_thing and not self.is_upright(target)
-        if target is not None and not lying and np.linalg.norm(target.xy - DELIVERY) < 0.04:
+        if target is not None and not lying and np.linalg.norm(target.xy - self.delivery) < 0.04:
             return True
         self.recovered("misplaced", f"The {self.target} is not where I meant to put it, trying again.")
         return False

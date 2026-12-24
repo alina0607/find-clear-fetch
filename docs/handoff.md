@@ -5,8 +5,8 @@ it runs Windows or Linux, and how much graphics memory it has, must be checked t
 
 ## Where the project stands
 
-- Everything in the README works in simulation, on an Apple M5 with 32 GB. The real arm has not been moved by a program yet, only
-  its motors have been read.
+- Everything in the README works in simulation, on an Apple M5 with 32 GB. The real arm has made its first movements; see
+  "First evening with the real arm" below.
 - Films of the simulation: `docs/films/`.
 - The trained search network is in `models/search_net.pt`. RF-DETR uses its public weights, downloaded on first use.
 - Not in git, and how to get it back: `third_party/` (`scripts/fetch_arm_model.py`), `data/coco_sample`
@@ -39,11 +39,20 @@ First readings on the Mac, later the same day, through a USB hub with both arms 
   flex within 10. The wrist roll has no end stops and was only turned. The leader has not been compared.
 - The follower is on the port ending in 8071, the leader on the one ending in 9551. Neither has been moved by a command.
 
-The programs for the real arm were written after that. They ran from end to end with a simulated arm and camera, but
-**not yet on the real arm or with the real camera**: `perception/table_camera.py` (webcam and RF-DETR),
+The programs for the real arm were written after that and first run from end to end with a simulated arm and camera:
+`perception/table_camera.py` (webcam and RF-DETR),
 `perception/camera_fit.py` (where the camera stands), `robot/so101.py` (switching on without a jump),
 `robot/real_desk.py`, `scripts/calibrate_desk.py`, `scripts/real_arm.py`, and `scripts/talk.py --port`. Everything runs in
 `.venv-robot`. Not written yet:
+
+## First evening with the real arm (2026-12-23)
+
+ Single runs, not a success rate:
+
+`Guard` makes the arm hold still while somebody is within its reach. It was added after a recording showed the arm moving
+next to a person. People further back in the room do not stop it. It relies on the detector, so it is no safety device.
+
+With `--alone` nobody is asked for permission, and the arm lies down by itself at the end.
 
 ## The options that were compared
 

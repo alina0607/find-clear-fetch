@@ -199,7 +199,8 @@ acceptance limit that was too loose and a grasp that left too little room for ca
 
 **Limits.** In simulation the masks come from the renderer, not from RF-DETR, which does not recognise a plain box as
 a mouse. Dropped cups often topple; the agent works around them but does not stand them up. A blocked joint and a lost
-connection are tested with a stand-in for the driver, and `robot/so101.py` has not moved a physical arm yet.
+connection are tested with a stand-in for the driver. The numbers above are all from simulation. The real arm has made its
+first movements, which are listed in `docs/handoff.md`; its success rate has not been measured yet.
 
 ## Talking to it
 

@@ -10,6 +10,8 @@ from .table_camera import Lens, on_table
 # The table in the picture, as shares of its width and height. A few points beside it do no harm.
 TABLE = np.array([[0.34, 0.53], [0.79, 0.53], [0.96, 0.78], [0.53, 0.89], [0.30, 0.80]])
 FEWEST_POINTS = 60
+HORIZON = 0.45  # share of the picture's height above which only the room is seen
+STILL = 1.0  # pixels
 FEWEST_SIDEWAYS = 40  # of the points that also show movement along the grain
 NUDGE, TILT = 0.05, 0.10  # metres and radians that a knock may move a camera
 BLOCK = {"winSize": (25, 25), "maxLevel": 2, "flags": cv2.OPTFLOW_USE_INITIAL_FLOW}
@@ -107,6 +109,19 @@ def knocked(lens: Lens, before: np.ndarray, after: np.ndarray) -> Lens | None:
     fits = np.linalg.norm(off(q), axis=1) < 1.5
     sideways = (sharp[good][:, 0, 0] > 0.5) & fits
     return stands(q) if fits.mean() > 0.6 and sideways.sum() >= FEWEST_SIDEWAYS else None
+
+
+def has_not_moved(before: np.ndarray, after: np.ndarray) -> bool:
+    """Whether the room above the table is in the same place in both pictures."""
+    horizon = round(HORIZON * before.shape[0])
+    old, new = (cv2.cvtColor(p[:horizon], cv2.COLOR_BGR2GRAY) for p in (before, after))
+    start = cv2.goodFeaturesToTrack(old, 500, 0.01, 10)
+    if start is None:
+        return False
+    end, back, found = _follow(old, new, start, start, WIDE)
+    good = found & (np.linalg.norm(back - start[:, 0], axis=1) < 1)
+    moves = np.linalg.norm(end - start[:, 0], axis=1)[good]
+    return bool(len(moves) >= FEWEST_POINTS and np.percentile(moves, 70) < STILL)
 
 
 def _sharpness(picture: np.ndarray, points: np.ndarray) -> np.ndarray:
