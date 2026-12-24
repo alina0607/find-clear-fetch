@@ -93,6 +93,14 @@ def test_real_arm_can_be_told_not_to_refuse(fake):
     assert robot.joints() == pytest.approx(np.full(5, 0.1), abs=0.02)
 
 
+def test_real_arm_can_do_without_breaks(fake):
+    robot = so101.So101Robot(fake)
+    fake.bus = SimpleNamespace(motors=JOINTS, read=lambda *a, **_: so101.WARM)
+    assert robot.is_warm()
+    robot.takes_breaks = False
+    assert not robot.is_warm()
+
+
 def test_real_arm_stops_when_blocked(fake):
     robot = so101.So101Robot(fake)
     fake.stuck = True

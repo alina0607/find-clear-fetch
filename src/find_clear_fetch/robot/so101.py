@@ -152,6 +152,7 @@ class So101Robot:
         """
         self.follower, self.mapping, self.pace = follower, mapping or Mapping(), pace
         self.reopen, self._holds = reopen, True
+        self.takes_breaks = True  # without this only the motors' own protection at 70 degrees is left
         self.refuses_jumps = True  # a jump means a mistake in the plan; without this it is carried out
         self._start = self._next = time.monotonic()
         self._late_since: float | None = None
@@ -268,7 +269,7 @@ class So101Robot:
         return max(bus.read("Present_Temperature", name, normalize=False) for name in bus.motors)
 
     def is_warm(self) -> bool:
-        return self.temperature() >= WARM
+        return self.takes_breaks and self.temperature() >= WARM
 
     def take_break(self) -> None:
         """Lie down and cool with the motors off: motors that hold the arm up stay warm."""
