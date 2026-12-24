@@ -11,6 +11,7 @@ before the motors are switched on.
 
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from itertools import product
 from typing import TYPE_CHECKING
@@ -29,6 +30,7 @@ STEPS_PER_TURN = 4096
 MAX_STEP_DEG = 4.0  # per command; a larger jump means a planning mistake
 MAX_LAG = 0.35  # radians a joint may be behind before we assume it is blocked
 LAG_SECONDS = 0.5
+USB_PATIENCE, USB_PAUSE = 30.0, 0.5  # seconds to wait for a lost connection, and between two tries
 SLOW = 0.4  # share of the simulated speed
 JUMPED = 3.0  # degrees a joint may move when the motors are switched on
 JUMPED_STEPS = JUMPED / 360 * STEPS_PER_TURN
@@ -136,12 +138,20 @@ def _hold(bus: "SerialMotorsBus", before: dict[str, int], wait: Callable[[float]
 class So101Robot:
     period = 0.02
 
-    def __init__(self, follower, mapping: Mapping | None = None, pace: float = 1.0):
+    def __init__(
+        self,
+        follower,
+        mapping: Mapping | None = None,
+        pace: float = 1.0,
+        reopen: Callable[[], "SO101Follower"] | None = None,
+    ):
         """`follower` is a LeRobot SO101Follower that is switched on, or anything with its two methods.
 
         `pace` slows everything down: at 0.5, each command takes twice as long as in the simulation.
+        `reopen` connects again after the USB connection was lost.
         """
         self.follower, self.mapping, self.pace = follower, mapping or Mapping(), pace
+        self.reopen, self._holds = reopen, True
         self._start = self._next = time.monotonic()
         self._late_since: float | None = None
         self.lie_down: Callable[[], None] | None = None  # how it gets to where it can lie without power
@@ -160,7 +170,7 @@ class So101Robot:
             follower.bus.disconnect(disable_torque=True)
             raise
         mapping = Mapping(np.zeros(5) if offset is None else offset, gripper_span(follower.bus))
-        return cls(follower, mapping, pace)
+        return cls(follower, mapping, pace, lambda: open_follower(port))
 
     def release(self) -> None:
         """Switch the motors off. The arm falls unless it rests on something or is held."""
@@ -176,10 +186,7 @@ class So101Robot:
             self.commanded_gripper = float(gripper)
         while not self.may_move():
             time.sleep(0.1)
-        try:
-            self._send(self.commanded, self.commanded_gripper)
-        except (ConnectionError, OSError) as e:
-            raise RobotFault(f"lost the arm: {e}") from e
+        self._send(self.commanded, self.commanded_gripper)
         self._measured, self._measured_gripper = self._read()
         self._correction.update(self.commanded, self._measured)
         self._check_following()
@@ -187,13 +194,44 @@ class So101Robot:
         time.sleep(max(0.0, self._next - time.monotonic()))
 
     def _send(self, joints: np.ndarray, gripper: float) -> None:
-        self.follower.send_action(self.mapping.to_lerobot(joints + self._correction.value, gripper))
+        action = self.mapping.to_lerobot(joints + self._correction.value, gripper)
+        self._ask(lambda: self.follower.send_action(action))
 
     def _read(self) -> tuple[np.ndarray, float]:
+        return self.mapping.from_lerobot(self._ask(lambda: self.follower.get_observation()))
+
+    def _ask(self, question: Callable):
+        """The answer of the arm. If the connection is lost, wait for it and ask again."""
         try:
-            return self.mapping.from_lerobot(self.follower.get_observation())
+            return question()
+        except (ConnectionError, OSError) as e:
+            self._reconnect(e)
+        try:
+            return question()
         except (ConnectionError, OSError) as e:
             raise RobotFault(f"lost the arm: {e}") from e
+
+    def _reconnect(self, error: Exception) -> None:
+        """A loose plug can come back within seconds. The motors hold the arm still meanwhile."""
+        lost = time.monotonic()
+        if self.reopen:
+            with suppress(ConnectionError, OSError, RuntimeError):
+                self.follower.bus.disconnect(disable_torque=False)
+        while self.reopen and time.monotonic() - lost < USB_PATIENCE:
+            time.sleep(USB_PAUSE)
+            try:
+                follower = self.reopen()
+                on = all(follower.bus.read("Torque_Enable", n, normalize=False) for n in follower.bus.motors)
+            except (ConnectionError, OSError, RuntimeError):  # not there yet, or not all motors answer yet
+                continue
+            self.follower, self._late_since = follower, None
+            if self._holds and not on:
+                raise RobotFault("the motors lost their power")
+            print(
+                f"The connection to the arm was lost for {time.monotonic() - lost:.0f} seconds.", flush=True
+            )
+            return
+        raise RobotFault(f"lost the arm: {error}") from error
 
     def _check_following(self) -> None:
         """Hold still and report if a joint stays far from where it should be by now: it hit something.
@@ -222,11 +260,11 @@ class So101Robot:
 
     def temperature(self) -> int:
         """Degrees Celsius of the warmest motor."""
+        return self._ask(self._warmest)
+
+    def _warmest(self) -> int:
         bus = self.follower.bus
-        try:
-            return max(bus.read("Present_Temperature", name, normalize=False) for name in bus.motors)
-        except (ConnectionError, OSError) as e:
-            raise RobotFault(f"lost the arm: {e}") from e
+        return max(bus.read("Present_Temperature", name, normalize=False) for name in bus.motors)
 
     def is_warm(self) -> bool:
         return self.temperature() >= WARM
@@ -236,11 +274,13 @@ class So101Robot:
         if self.lie_down is None:
             return
         self.lie_down()
+        self._holds = False
         self.follower.bus.disable_torque(num_retry=5)
         until = time.monotonic() + LONGEST_BREAK
         while self.temperature() > COOL and time.monotonic() < until:
             time.sleep(5)
         switch_on(self.follower.bus)
+        self._holds = True
         self.accept()
         self._correction = Correction(self._measured, self.period / self.pace)
 

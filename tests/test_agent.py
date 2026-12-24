@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -113,6 +115,39 @@ def test_real_arm_reports_a_lost_connection(fake):
     robot = so101.So101Robot(fake)
     fake.unplugged = True
     with pytest.raises(RobotFault, match="lost the arm"):
+        robot.command()
+
+
+class LooseCable:
+    """An arm that is gone after some commands. A new connection works at the third try."""
+
+    def __init__(self, fake, on=True):
+        self.fake, self.tries = fake, 0
+        fake.bus = SimpleNamespace(
+            motors=JOINTS, read=lambda *a, **_: int(on), disconnect=lambda disable_torque: None
+        )
+
+    def reopen(self):
+        self.tries += 1
+        if self.tries < 3:
+            raise (ConnectionError if self.tries == 1 else RuntimeError)("not there yet")
+        self.fake.unplugged = False
+        return self.fake
+
+
+def test_real_arm_goes_on_after_a_short_interruption(fake):
+    cable = LooseCable(fake)
+    robot = so101.So101Robot(fake, reopen=cable.reopen)
+    robot.command(np.full(5, 0.02))
+    fake.unplugged = True
+    robot.command(np.full(5, 0.04))
+    assert cable.tries == 3 and robot.joints() == pytest.approx(np.full(5, 0.04), abs=0.02)
+
+
+def test_real_arm_does_not_go_on_without_power(fake):
+    robot = so101.So101Robot(fake, reopen=LooseCable(fake, on=False).reopen)
+    fake.unplugged = True
+    with pytest.raises(RobotFault, match="power"):
         robot.command()
 
 
