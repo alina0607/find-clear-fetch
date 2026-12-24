@@ -1,57 +1,139 @@
 """The physical SO-101 follower arm, driven through LeRobot.
 
-Not yet run on hardware. Before the first run, check each joint's direction and zero with small moves: LeRobot
-puts zero in the middle of the calibrated range, and `SIGN` and `OFFSET` map that to the MuJoCo model.
+Not yet moved on hardware. The motors came with offsets and limits set at the factory, and these are used as
+they are. LeRobot puts zero in the middle of each joint's range; `Mapping` turns that into the angles of the
+MuJoCo model.
 
-Needs `pip install "lerobot[feetech]"` and a calibrated arm (`lerobot-calibrate --robot.type=so101_follower`).
+LeRobot's own `connect` is avoided. It switches the motors on while their stored target may be anything (it
+was 0 on ours), so the arm could jump. Here every target is set to where the joint already is, and read back,
+before the motors are switched on.
 """
 
 import time
+from dataclasses import dataclass, field
 
 import numpy as np
 
 from . import JOINTS, RobotFault
 
-SIGN = np.ones(5)
-OFFSET = np.zeros(5)  # radians, added after the sign
-GRIPPER_RANGE = (-0.17, 1.75)  # model angles at LeRobot's 0 (closed) and 100 (open)
+GRIPPER_CLOSED_AT = -0.17  # model angle at LeRobot's 0, closed
+STEPS_PER_TURN = 4096
 MAX_STEP_DEG = 4.0  # per command; a larger jump means a planning mistake
 MAX_LAG = 0.35  # radians a joint may trail its goal before we assume it is blocked
 LAG_SECONDS = 0.5
+SLOW = 0.4  # share of the simulated speed
+JUMPED = 3.0  # degrees a joint may move when the motors are switched on
+HOT, VOLTS = 55, (11.0, 13.5)  # degrees Celsius; range for the 12 V supply
 
 
-def to_lerobot(joints: np.ndarray, gripper: float) -> dict[str, float]:
-    degrees = np.degrees((joints - OFFSET) * SIGN)
-    low, high = GRIPPER_RANGE
-    action = {f"{name}.pos": float(v) for name, v in zip(JOINTS, degrees, strict=True)}
-    action["gripper.pos"] = float(np.clip((gripper - low) / (high - low) * 100, 0, 100))
-    return action
+@dataclass(frozen=True)
+class Mapping:
+    """From LeRobot's angles to those of the model."""
+
+    offset: np.ndarray = field(default_factory=lambda: np.zeros(5))  # radians to add, per joint
+    gripper_span: float = 1.92  # radians between closed and fully open
+
+    def to_lerobot(self, joints: np.ndarray, gripper: float) -> dict[str, float]:
+        degrees = np.degrees(joints - self.offset)
+        action = {f"{name}.pos": float(v) for name, v in zip(JOINTS, degrees, strict=True)}
+        opened = (gripper - GRIPPER_CLOSED_AT) / self.gripper_span * 100
+        return action | {"gripper.pos": float(np.clip(opened, 0, 100))}
+
+    def from_lerobot(self, observation: dict[str, float]) -> tuple[np.ndarray, float]:
+        joints = np.radians([observation[f"{name}.pos"] for name in JOINTS]) + self.offset
+        return joints, GRIPPER_CLOSED_AT + observation["gripper.pos"] / 100 * self.gripper_span
 
 
-def from_lerobot(observation: dict[str, float]) -> tuple[np.ndarray, float]:
-    joints = np.radians([observation[f"{name}.pos"] for name in JOINTS]) * SIGN + OFFSET
-    low, high = GRIPPER_RANGE
-    return joints, low + observation["gripper.pos"] / 100 * (high - low)
+def open_follower(port: str):
+    """A LeRobot follower that can be read. Its motors stay off."""
+    from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig
+
+    follower = SO101Follower(SO101FollowerConfig(port=port, id="follower", use_degrees=True))
+    follower.bus.connect()
+    follower.bus.calibration = follower.bus.read_calibration()
+    for name, c in follower.bus.calibration.items():
+        if not 0 < c.range_max - c.range_min < STEPS_PER_TURN - 1:
+            follower.bus.disconnect(disable_torque=False)
+            raise RobotFault(f"{name} has no limits stored; it needs a calibration")
+    return follower
+
+
+def gripper_span(bus) -> float:
+    c = bus.calibration["gripper"]
+    return (c.range_max - c.range_min) / STEPS_PER_TURN * 2 * np.pi
+
+
+def switch_on(bus, wait=time.sleep) -> None:
+    """Make the motors hold the arm exactly where it is, or leave them off and say why."""
+    bus.disable_torque()
+    for name in bus.motors:
+        warm = bus.read("Present_Temperature", name, normalize=False)
+        volts = bus.read("Present_Voltage", name, normalize=False) / 10
+        if warm > HOT:
+            raise RobotFault(f"{name} is too hot: {warm} degrees")
+        if not VOLTS[0] <= volts <= VOLTS[1]:
+            raise RobotFault(f"{name} gets {volts:.1f} volts instead of 12")
+    # The settings LeRobot uses for this arm.
+    bus.configure_motors()
+    bus.set_operating_mode("position")
+    for name in bus.motors:
+        for register, value in (("P_Coefficient", 16), ("I_Coefficient", 0), ("D_Coefficient", 32)):
+            bus.write(register, name, value, normalize=False)
+    for register, value in (("Max_Torque_Limit", 500), ("Protection_Current", 250), ("Overload_Torque", 25)):
+        bus.write(register, "gripper", value, normalize=False)  # so that it cannot burn out while holding
+
+    slack = JUMPED / 360 * STEPS_PER_TURN
+    before = bus.sync_read("Present_Position", normalize=False)
+    for name, position in before.items():
+        c = bus.calibration[name]
+        if not c.range_min - slack <= position <= c.range_max + slack:
+            raise RobotFault(f"{name} is beyond its limits, please move it by hand")
+    try:
+        bus.sync_write("Goal_Position", before, normalize=False)
+        goals = bus.sync_read("Goal_Position", normalize=False)
+        if any(abs(goals[n] - before[n]) > 2 for n in before):
+            raise RobotFault("the motors did not accept their present position as target")
+        bus.enable_torque()
+        for _ in range(5):
+            wait(0.1)
+            after = bus.sync_read("Present_Position", normalize=False)
+            moved = max(before, key=lambda n: abs(after[n] - before[n]))
+            if abs(after[moved] - before[moved]) > slack:
+                raise RobotFault(f"{moved} moved when the motors were switched on")
+    except (RobotFault, ConnectionError, OSError):
+        bus.disable_torque(num_retry=5)
+        raise
 
 
 class So101Robot:
     period = 0.02
 
-    def __init__(self, follower):
-        """`follower` is a connected LeRobot SO101Follower, or anything with its two methods."""
-        self.follower = follower
+    def __init__(self, follower, mapping: Mapping | None = None, pace: float = 1.0):
+        """`follower` is a LeRobot SO101Follower that is switched on, or anything with its two methods.
+
+        `pace` slows everything down: at 0.5, each command takes twice as long as in the simulation.
+        """
+        self.follower, self.mapping, self.pace = follower, mapping or Mapping(), pace
         self._start = self._next = time.monotonic()
         self._late_since: float | None = None
         self._measured, self._measured_gripper = self._read()
         self.commanded, self.commanded_gripper = self._measured.copy(), self._measured_gripper
 
     @classmethod
-    def connect(cls, port: str, name: str = "follower") -> "So101Robot":
-        from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig
+    def connect(cls, port: str, offset: np.ndarray | None = None, pace: float = SLOW) -> "So101Robot":
+        """Switches the motors on. The arm holds its position until the first command."""
+        follower = open_follower(port)
+        try:
+            switch_on(follower.bus)
+        except BaseException:
+            follower.bus.disconnect(disable_torque=True)
+            raise
+        mapping = Mapping(np.zeros(5) if offset is None else offset, gripper_span(follower.bus))
+        return cls(follower, mapping, pace)
 
-        follower = SO101Follower(SO101FollowerConfig(port=port, id=name, use_degrees=True))
-        follower.connect()
-        return cls(follower)
+    def release(self) -> None:
+        """Switch the motors off. The arm falls unless it rests on something or is held."""
+        self.follower.bus.disconnect(disable_torque=True)
 
     def command(self, joints: np.ndarray | None = None, gripper: float | None = None) -> None:
         if joints is not None:
@@ -62,17 +144,17 @@ class So101Robot:
         if gripper is not None:
             self.commanded_gripper = float(gripper)
         try:
-            self.follower.send_action(to_lerobot(self.commanded, self.commanded_gripper))
+            self.follower.send_action(self.mapping.to_lerobot(self.commanded, self.commanded_gripper))
         except (ConnectionError, OSError) as e:
             raise RobotFault(f"lost the arm: {e}") from e
         self._measured, self._measured_gripper = self._read()
         self._check_following()
-        self._next = max(self._next + self.period, time.monotonic())
+        self._next = max(self._next + self.period / self.pace, time.monotonic())
         time.sleep(max(0.0, self._next - time.monotonic()))
 
     def _read(self) -> tuple[np.ndarray, float]:
         try:
-            return from_lerobot(self.follower.get_observation())
+            return self.mapping.from_lerobot(self.follower.get_observation())
         except (ConnectionError, OSError) as e:
             raise RobotFault(f"lost the arm: {e}") from e
 
@@ -84,7 +166,7 @@ class So101Robot:
             return
         self._late_since = self._late_since or time.monotonic()
         if time.monotonic() - self._late_since > LAG_SECONDS:
-            self.follower.send_action(to_lerobot(self._measured, self._measured_gripper))
+            self.follower.send_action(self.mapping.to_lerobot(self._measured, self._measured_gripper))
             raise RobotFault(f"{JOINTS[int(lag.argmax())]} is blocked")
 
     def joints(self) -> np.ndarray:

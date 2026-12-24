@@ -11,7 +11,7 @@ The project targets the low-cost SO-101 arm: learn and measure in MuJoCo first, 
 - [x] Search among several cups: simple rules, and planning over possible hiding places
 - [x] Learned search policy, compared with these baselines on identical scenes
 - [x] Camera-only operation: positions from one picture, failure checks and recovery
-- [x] Driver for the physical SO-101 through LeRobot, tested against a stand-in only
+- [x] Programs for the physical SO-101 and a webcam, tested against a simulated arm only
 - [x] Spoken requests, understood by a local language model with a searchable memory
 - [ ] Real arm
 
@@ -268,15 +268,29 @@ dead", for which it wanted to bring the remote.
 **Limits.** The voice in the listening test is synthetic, which is easier than real people in a real room. The
 histories are invented, and four kinds of object are known. The microphone path has not been tested with a person.
 
-## First steps with the physical arm
+## The physical arm
 
-LeRobot lives in its own environment:
+Not moved yet: so far only its motors have been read. The programs below ran from end to end with a simulated arm and
+camera in place of the real ones. The arm needs its own environment, because LeRobot asks for an older torch:
 
 ```bash
 uv venv --python 3.12 .venv-robot
-uv pip install --python .venv-robot/bin/python -e ".[robot]"
-.venv-robot/bin/python scripts/check_arm.py    # reads all motors, never moves them
+uv pip install --python .venv-robot/bin/python -e ".[robot,perception,assistant,video,dev]"
+.venv-robot/bin/python scripts/check_arm.py        # reads all motors, never moves them
+.venv-robot/bin/python scripts/check_range.py      # compares joints turned by hand with the stored limits
+.venv-robot/bin/python scripts/calibrate_desk.py   # finds the camera; you move the arm by hand
+.venv-robot/bin/python scripts/real_arm.py look    # what the camera sees, and where
+.venv-robot/bin/python scripts/real_arm.py hold    # first movement: 5 degrees each way
+.venv-robot/bin/python scripts/real_arm.py fetch mouse
 ```
+
+- **No jump when switched on.** Each motor's target is set to where the joint already is, and read back, before the
+  motors get power. If anything moves more than 3 degrees, they are switched off again.
+- **The arm is the ruler.** To find the camera, the arm is moved by hand and its fingertip clicked in 12 pictures. In 20
+  simulated set-ups with 2 pixels of clicking error, a small play in the joints and joint zeros a few degrees off,
+  places on the table came out 3 mm off on average and 7 mm at worst. With more play it was 5 mm and 13 mm.
+- **Movement needs a "yes"** typed by the person next to the arm, and the motors are never switched off before that
+  person supports the arm.
 
 ## Credits
 

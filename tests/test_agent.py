@@ -72,7 +72,8 @@ def fake(monkeypatch):
 
 def test_units_survive_the_round_trip():
     joints, gripper = np.array([0.1, -1.7, 1.2, 0.6, -0.4]), 0.5
-    back, back_gripper = so101.from_lerobot(so101.to_lerobot(joints, gripper))
+    mapping = so101.Mapping(np.array([0, 0.05, -0.02, 0, 0]), 2.3)
+    back, back_gripper = mapping.from_lerobot(mapping.to_lerobot(joints, gripper))
     assert back == pytest.approx(joints)
     assert back_gripper == pytest.approx(gripper)
 

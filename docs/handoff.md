@@ -37,8 +37,11 @@ First readings on the Mac, later the same day, through a USB hub with both arms 
   in git. Keep it before running `lerobot-calibrate`, which overwrites them.
 - The follower is on the port ending in 8071, the leader on the one ending in 9551. Neither has been moved by a command.
 
-Still missing for the real arm: a camera source that feeds RF-DETR masks to `FetchAgent`, and a script that joins it with
-`So101Robot`. The detector and LeRobot also live in separate environments so far and have to share one.
+The programs for the real arm were written after that. They ran from end to end with a simulated arm and camera, but
+**not yet on the real arm or with the real camera**: `perception/table_camera.py` (webcam and RF-DETR),
+`perception/camera_fit.py` (where the camera stands), `robot/so101.py` (switching on without a jump),
+`robot/real_desk.py`, `scripts/calibrate_desk.py`, `scripts/real_arm.py`, and `scripts/talk.py --port`. Everything runs in
+`.venv-robot`. Not written yet:
 
 ## The options that were compared
 
@@ -79,10 +82,13 @@ Order of work, one arm at a time, follower first:
    hot or makes odd noises.
 3. `scripts/check_arm.py` reads voltage, temperature and angle of every motor and moves nothing.
 4. `scripts/check_range.py`: turn every joint by hand and compare it with the limits set at the factory. **Do not run
-   `lerobot-calibrate` or `lerobot-setup-motors`.** The first switches the motors on while connecting (lerobot 0.7.1), and
-   the stored target of every motor was 0, so the arm might jump. The second rewrites motor ids. Before the motors are
-   ever switched on, each target has to be set to the present position; `So101Robot.connect` does not do this yet.
-5. Check that every joint turns in the same direction as in the simulation, slowly and with a hand on the power switch.
+   `lerobot-calibrate`, `lerobot-teleoperate` or `lerobot-setup-motors`.** The first two switch the motors on while
+   connecting (lerobot 0.7.1), and the stored target of every motor was 0, so the arm might jump. The last rewrites ids.
+5. Put the camera across the table, looking back at the arm: about 70 cm away and 27 cm up, as in the simulation. The
+   search was trained for that view. Run `scripts/calibrate_desk.py`; the motors stay off.
+6. `scripts/real_arm.py look`: are names and places right? The arm is not connected.
+7. `scripts/real_arm.py hold`: the first time the motors are switched on. The base turns 5 degrees each way.
+8. `scripts/real_arm.py fetch mouse`, at 40% of the simulated speed.
 
 A person has to be next to the arm and agree before any command that moves it.
 

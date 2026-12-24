@@ -1,7 +1,8 @@
-"""Ask the simulated robot for things, typed or spoken. Everything runs on this computer.
+"""Ask the robot for things, typed or spoken. Everything runs on this computer.
 
 Usage: python scripts/talk.py            # type, read
        python scripts/talk.py --voice    # speak, listen
+       .venv-robot/bin/python scripts/talk.py --port /dev/cu.usbmodem...    # with the physical arm
 """
 
 import argparse
@@ -17,6 +18,7 @@ from find_clear_fetch.sim.sim_desk import SimDesk
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--voice", action="store_true")
+    parser.add_argument("--port", help="use the physical arm; needs scripts/calibrate_desk.py first")
     parser.add_argument("--seed", type=int, default=0, help="which desk")
     parser.add_argument(
         "--memory", type=Path, help="file to keep the memory in; forgotten at the end without"
@@ -34,8 +36,24 @@ def main() -> None:
         if voice:
             voice.say(text)
 
-    desk = SimDesk(random_desk(args.seed).placements(), args.seed, tell=lambda text: print("   ...", text))
-    memory = Memory(args.memory or ":memory:")
+    def tell(text: str) -> None:
+        print("   ...", text)
+
+    if not args.port:
+        desk = SimDesk(random_desk(args.seed).placements(), args.seed, tell=tell)
+        talk(desk, args.memory, voice, say)
+        return
+    from find_clear_fetch.perception.table_camera import Detector, TableCamera, Webcam
+    from find_clear_fetch.robot.real_desk import RealDesk, Setup, allowed, held_arm
+
+    setup = Setup.load()
+    camera = TableCamera(Webcam(setup.camera), Detector(), setup.lens)
+    with held_arm(args.port, setup.offset) as robot:
+        talk(RealDesk(robot, camera, allowed, tell), args.memory, voice, say)
+
+
+def talk(desk, memory_file: Path | None, voice, say) -> None:
+    memory = Memory(memory_file or ":memory:")
     helper = Helper(Brain(Qwen(), list(THINGS), memory), memory, desk, say)
     print("On the desk:", ", ".join(name for name, _, _ in helper.look()), "\nSay goodbye to stop.")
     while True:
