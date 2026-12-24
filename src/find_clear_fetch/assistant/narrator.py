@@ -5,10 +5,13 @@ claims nothing else. All of this runs in a process of its own, so that the arm n
 """
 
 import multiprocessing
+import os
 import queue
 import re
 import signal
+import threading
 from collections.abc import Callable
+from contextlib import suppress
 
 from .brain import LanguageModel, Qwen
 from .numbers import NUMBERS, numbers
@@ -133,21 +136,23 @@ class Talker:
 
 def _speak(waiting) -> None:
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl-C is for the arm; this process ends with it
+    threading.Thread(target=_end_with_parent, daemon=True).start()
     from .voice import Voice
 
     voice, narrator = Voice(listens=False), Narrator(Qwen(max_tokens=60, temperature=0.7))
     serve(waiting, narrator, voice.say)
 
 
+def _end_with_parent() -> None:
+    """Also if the program of the arm was killed. Otherwise the models would stay in memory."""
+    multiprocessing.parent_process().join()
+    os._exit(0)
+
+
 def serve(waiting, narrator: Narrator, say: Callable[[str], None], once: bool = False) -> None:
     """Say what waits in the queue. Progress that piled up meanwhile becomes one sentence."""
     while True:
-        items = [waiting.get(not once)] if not (once and waiting.empty()) else []
-        while True:
-            try:
-                items.append(waiting.get(timeout=0.05))
-            except queue.Empty:
-                break
+        items = _all_waiting(waiting, wait=not once)
         for kind, text in merged(items):
             try:
                 sentence = text if kind == "say" else narrator.tell(text)
@@ -159,6 +164,15 @@ def serve(waiting, narrator: Narrator, say: Callable[[str], None], once: bool = 
             waiting.task_done()
         if once:
             return
+
+
+def _all_waiting(waiting, wait: bool) -> list[tuple[str, str]]:
+    """Everything in the queue. `wait`: for the first of it, as long as it takes."""
+    items = [waiting.get()] if wait else []
+    with suppress(queue.Empty):
+        while True:
+            items.append(waiting.get(timeout=0.05))
+    return items
 
 
 def merged(items: list[tuple[str, str]]) -> list[tuple[str, str]]:

@@ -7,7 +7,9 @@ Usage: python scripts/talk.py            # type, read
 """
 
 import argparse
+from collections.abc import Iterator
 from contextlib import contextmanager
+from itertools import count
 from pathlib import Path
 
 from find_clear_fetch.assistant.brain import Brain, Qwen
@@ -65,20 +67,11 @@ def main() -> None:
 
     if args.snacks:
         with snack_desk(args, tell) as desk:
-            talk(
-                desk,
-                args.memory,
-                voice,
-                talker,
-                [],
-                {kind: counts(kind) for kind in KINDS},
-                args.out,
-                args.count,
-            )
+            talk(desk, args, voice, talker, [], {kind: counts(kind) for kind in KINDS})
         return
     if not args.port:
         desk = SimDesk(random_desk(args.seed).placements(), args.seed, tell=tell)
-        talk(desk, args.memory, voice, talker)
+        talk(desk, args, voice, talker)
         return
     from find_clear_fetch.perception.table_camera import Detector, TableCamera, Webcam
     from find_clear_fetch.robot.real_desk import RealDesk, Setup, allowed, held_arm
@@ -86,7 +79,7 @@ def main() -> None:
     setup = Setup.load()
     camera = TableCamera(Webcam(setup.camera), Detector(), setup.lens)
     with held_arm(args.port, setup.offset) as robot:
-        talk(RealDesk(robot, camera, allowed, tell), args.memory, voice, talker)
+        talk(RealDesk(robot, camera, allowed, tell), args, voice, talker)
 
 
 @contextmanager
@@ -126,41 +119,46 @@ def snack_desk(args: argparse.Namespace, tell):
         yield SnackDesk(arranger)
 
 
-def talk(
-    desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=None, keep=None, usual=0
-) -> None:
-    """`keep`: a folder for the sound of every spoken request."""
-    memory = Memory(memory_file or ":memory:")
-    brain = Brain(Qwen(), list(things), memory, patterns=patterns, ask_number=voice is not None, usual=usual)
+def talk(desk, args: argparse.Namespace, voice, talker, things=THINGS, patterns=None) -> None:
+    memory = Memory(args.memory or ":memory:")
+    asks = {"ask_number": voice is not None, "usual": args.count}
+    brain = Brain(Qwen(), list(things), memory, patterns=patterns, **asks)
     say, tell = (talker.say, talker.tell) if talker else (lambda text: print("Robot:", text), None)
     helper = Helper(brain, memory, desk, say, tell=tell)
     seen = ", ".join(name for name, _, _ in helper.look()) or f"snacks for a {', '.join(patterns or {})}"
     print("On the desk:", seen, "\nSay goodbye to stop.")
     if talker:
         talker.say(HELLO_SNACKS if patterns else HELLO)
-    if voice:
-        from find_clear_fetch.assistant.voice import meant
-    heard = 0
-    while True:
-        if talker:
-            talker.finish()  # so that it does not hear itself
-        try:
-            if voice:
-                heard += 1
-                request = voice.transcribe(voice.record(), keep and keep / f"heard_{heard}.wav")
-                request = meant(request) if patterns else request
-            else:
-                request = input("You: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            break
-        if voice:
-            print("You:", request)
+    for request in spoken(voice, talker, args.out, bool(patterns)) if voice else typed():
         if request.lower().strip(" .!") in ("goodbye", "bye"):
             break
-        if request.lower().strip(" .,!?") in NOISES:
-            continue
+        helper.hear(request)
+
+
+def typed() -> Iterator[str]:
+    while True:
+        try:
+            request = input("You: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return
         if request:
-            helper.hear(request)
+            yield request
+
+
+def spoken(voice, talker, keep: Path, snacks: bool) -> Iterator[str]:
+    """What the user says. The sound of every request goes into the folder `keep` if there are `snacks`."""
+    from find_clear_fetch.assistant.voice import meant
+
+    for number in count(1):
+        talker.finish()  # so that it does not hear itself
+        try:
+            request = voice.transcribe(voice.record(), keep / f"heard_{number}.wav" if snacks else None)
+        except (EOFError, KeyboardInterrupt):
+            return
+        request = meant(request) if snacks else request
+        print("You:", request)
+        if request.lower().strip(" .,!?") not in ("", *NOISES):
+            yield request
 
 
 if __name__ == "__main__":

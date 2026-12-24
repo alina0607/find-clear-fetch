@@ -5,6 +5,9 @@ centimetres, which is as much as the distance between two snacks. Near its edge 
 stretched. The pattern of the snacks themselves shows how the views belong together.
 """
 
+from collections.abc import Iterator
+from itertools import combinations
+
 import numpy as np
 
 MOST_SHIFT, MOST_TURN = 0.035, np.radians(12)  # by which a view can be wrong, metres
@@ -15,24 +18,23 @@ ENOUGH = 5  # snacks in both views from which on the stretching can be told
 
 def aligned(seen: np.ndarray, known: np.ndarray) -> np.ndarray:
     """`seen` shifted and turned so that as many snacks as possible lie on `known` ones."""
-    best, best_fit = seen, _fit(seen, known)
+    return max([seen, *_moved(seen, known)], key=lambda spots: _fit(spots, known))
+
+
+def _moved(seen: np.ndarray, known: np.ndarray) -> Iterator[np.ndarray]:
+    """`seen` in every way in which two of them lie on two `known` ones."""
     length = np.linalg.norm(known[:, None] - known[None], axis=2)
-    for i in range(len(seen)):
-        for j in range(i + 1, len(seen)):
-            side = seen[j] - seen[i]
-            for k, m in np.argwhere(np.abs(length - np.linalg.norm(side)) < FITS):
-                other = known[m] - known[k]
-                turn = np.arctan2(side[0] * other[1] - side[1] * other[0], side @ other)
-                if k == m or abs(turn) > MOST_TURN:
-                    continue
-                c, s = np.cos(turn), np.sin(turn)
-                moved = (seen - (seen[i] + seen[j]) / 2) @ np.array([[c, s], [-s, c]])
-                moved += (known[k] + known[m]) / 2
-                if np.linalg.norm(moved.mean(axis=0) - seen.mean(axis=0)) < MOST_SHIFT:
-                    fit = _fit(moved, known)
-                    if fit > best_fit:
-                        best, best_fit = moved, fit
-    return best
+    for a, b in combinations(seen, 2):
+        side = b - a
+        for k, m in np.argwhere(np.abs(length - np.linalg.norm(side)) < FITS):
+            other = known[m] - known[k]
+            turn = np.arctan2(side[0] * other[1] - side[1] * other[0], side @ other)
+            if k == m or abs(turn) > MOST_TURN:
+                continue
+            c, s = np.cos(turn), np.sin(turn)
+            moved = (seen - (a + b) / 2) @ np.array([[c, s], [-s, c]]) + (known[k] + known[m]) / 2
+            if np.linalg.norm(moved.mean(axis=0) - seen.mean(axis=0)) < MOST_SHIFT:
+                yield moved
 
 
 def _fit(seen: np.ndarray, known: np.ndarray) -> tuple[int, float]:

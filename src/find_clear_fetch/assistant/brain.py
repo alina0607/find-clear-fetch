@@ -307,20 +307,23 @@ class Brain:
             }
         if not str(action.get("say") or "").strip():
             raise Mistake('"say" is missing')
-        if kind == "fetch":
-            action["object"] = str(action.get("object") or "").lower()
-            if action["object"] not in self.things:
-                raise Mistake(f"{action['object']!r} is not an object you can fetch")
-        if kind == "arrange":
-            self._check_pattern(action, request)
-        if kind == "look":
-            wanted = [p for p in self.patterns if p in request.lower()]
-            if wanted and not re.search(r"\b(how many|see|count)\b", request.lower()):
-                raise Mistake(f"the user wants a {wanted[0]}, so the action is arrange")
-            action["say"] = "Let me have a look."  # it cannot say yet what it will see
+        checks = {"fetch": self._check_object, "arrange": self._check_pattern, "look": self._check_look}
+        if kind in checks:
+            checks[kind](action, request)
         if kind == "remember" and not str(action.get("fact") or "").strip():
             raise Mistake('"fact" is missing')
         return action
+
+    def _check_object(self, action: dict, _: str) -> None:
+        action["object"] = str(action.get("object") or "").lower()
+        if action["object"] not in self.things:
+            raise Mistake(f"{action['object']!r} is not an object you can fetch")
+
+    def _check_look(self, action: dict, request: str) -> None:
+        wanted = [p for p in self.patterns if p in request.lower()]
+        if wanted and not re.search(r"\b(how many|see|count)\b", request.lower()):
+            raise Mistake(f"the user wants a {wanted[0]}, so the action is arrange")
+        action["say"] = "Let me have a look."  # it cannot say yet what it will see
 
     def _check_pattern(self, action: dict, request: str) -> None:
         action["pattern"] = pattern = str(action.get("pattern") or "").lower()

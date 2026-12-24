@@ -54,6 +54,15 @@ nothing on the table. I recorded the real arm, measured what was different (dela
 askew camera, ragged outlines) and put that into the simulation. Every practice snack got another size, height, friction and
 breaking point. Later, records of successful real grasps were mixed into the training.
 
+| What was different on the real arm | What it did | What helped |
+|---|---|---|
+| Motors react late and trail behind | After a quick movement the arm shot 17 to 25 mm too low | Compare each joint with where it should be *by now* |
+| The stretched arm sags by up to 5 degrees | Fingertips about 2 cm too low | Correct it bit by bit, with the same code in simulation and reality |
+| Light and colours change | A fixed colour rule found only 63.5% (F1) | A detector trained on many colours and lights |
+| The joints have play | Two pictures of the same table differ by up to 2 cm, so snacks were counted twice | Lay the pictures over each other by the pattern of the snacks |
+| Chocolate sticks and crumbles | A snack hangs on a finger, or a crumb looks like one | Look at the open fingers after letting go, shake once if needed |
+| Laid snacks jump away or get pushed | The pattern is spoiled although every step went well | Never trust the plan: look again after each snack (see 6) |
+
 **3. Learned which snack to take.** A second network predicts how likely each possible grasp is to work and takes the best
 one. It learned from 20,000 simulated attempts. The idea is that of Dex-Net.
 
@@ -63,7 +72,13 @@ real pictures and pasted onto others, in many colours and lights. Nobody had to 
 **5. Learned what a heart looks like.** A denoising network, a relative of the ones that generate pictures, learned from
 examples where the next snack belongs. If one lands a little off, it fits the others to it.
 
-**6. Gave it ears, a voice and a memory.** Speech recognition (Qwen3-ASR) and a speaking voice (Kokoro) surround a language
+**6. Made it check and correct itself.** After every single snack the arm looks at the table and compares what lies there with
+what should. A snack that jumped away is simply missing, so it fetches another one. If two lie too close together, or the shape
+is more than 8 mm off, it finds the snack that spoils the pattern most, picks it up and lays it again. Where it goes is decided
+anew by the pattern network, from what really lies there. It says that it is done only when the picture shows it.
+[The exact rules](docs/experiments.md#how-it-corrects-itself)
+
+**7. Gave it ears, a voice and a memory.** Speech recognition (Qwen3-ASR) and a speaking voice (Kokoro) surround a language
 model (Qwen3.5 9B). Before it answers, the model looks up what it was told and what happened (retrieval-augmented
 generation, RAG, with full-text search in SQLite). Told once that "Emma likes hearts made of ten snacks", it knows what to do
 when somebody says "Surprise Emma". The model only chooses *what* to do. Ordinary code checks its choice, and the trained
@@ -75,8 +90,9 @@ networks move the arm.
 
 - **A spoken sentence becomes a heart of 8 snacks in 128 seconds**: 8 of 8 picked up at the first try, on average 6 mm from
   their ideal places. The arm talks about its work meanwhile.
-- **A heart of 12, also spoken, in 319 seconds.** The arm cleared the table first, looked at its own work, found three snacks
-  out of place and laid them again. At the end the snacks were about 8 mm off.
+- **A heart of 12, also spoken, that it corrected by itself five times.** Three snacks lay badly and were laid again. Two were
+  not where they had been put, and it fetched others. In the end all 12 lay in place, about 8 mm off, after 319 seconds. The
+  first heart of 12 had taken 33 minutes, breaks for warm motors included.
 - **More than twice as fast as before, 34 → 16 seconds per snack**, by finding out where the time went: fewer looks at the
   table, quicker travel through the air, and still slow where a snack can break.
 - Learning which snack to take: **13 of 13** picks held, against 7 of 11 with the rule, in less than half the time.
@@ -103,7 +119,7 @@ demonstration**. Records of the real arm then left that number as it was (88.5%)
 | Spoken wishes such as "Lay out the pattern Nora likes" | 3 of 10 | **10 of 10** |
 | Questions about two weeks of invented events | 15 of 105 | **87 of 105** |
 
-**Did it understand?** 33 of 34 spoken sentences were written down exactly, and 24 of 30 typed wishes led to the right pattern
+**Did it understand?** 33 of 34 spoken sentences were written down exactly, and 21 of 30 typed wishes led to the right pattern
 or a fitting answer.
 
 ### What is not proven

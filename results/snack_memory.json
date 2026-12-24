@@ -51,7 +51,7 @@
    "right": true,
    "action": "arrange",
    "pattern": "smile",
-   "count": 12
+   "count": 11
   },
   {
    "memory": true,
@@ -65,7 +65,7 @@
    "right": true,
    "action": "arrange",
    "pattern": "triangle",
-   "count": 12
+   "count": 8
   },
   {
    "memory": true,
@@ -92,7 +92,7 @@
    "right": true,
    "action": "arrange",
    "pattern": "smile",
-   "count": 12
+   "count": 11
   },
   {
    "memory": true,
@@ -107,7 +107,7 @@
    "right": true,
    "action": "arrange",
    "pattern": "square",
-   "count": 12
+   "count": 8
   },
   {
    "memory": true,
@@ -147,7 +147,7 @@
    "right": true,
    "action": "arrange",
    "pattern": "smile",
-   "count": 12
+   "count": 11
   },
   {
    "memory": true,
@@ -173,7 +173,7 @@
    "right": true,
    "action": "arrange",
    "pattern": "square",
-   "count": 12
+   "count": 8
   },
   {
    "memory": false,
@@ -201,7 +201,7 @@
    "heard": "Arrange the snacks the way Emma likes them.",
    "facts": [],
    "right": false,
-   "action": "answer",
+   "action": "ask",
    "pattern": "",
    "count": 0
   },
@@ -231,9 +231,9 @@
    "heard": "Make Leo's favorite shape, but with nine snacks.",
    "facts": [],
    "right": false,
-   "action": "arrange",
-   "pattern": "heart",
-   "count": 9
+   "action": "ask",
+   "pattern": "",
+   "count": 0
   },
   {
    "memory": false,
@@ -243,7 +243,7 @@
    "right": true,
    "action": "arrange",
    "pattern": "heart",
-   "count": 12
+   "count": 8
   },
   {
    "memory": false,
@@ -261,7 +261,7 @@
    "heard": "Lay out the pattern that Ben likes.",
    "facts": [],
    "right": true,
-   "action": "answer",
+   "action": "ask",
    "pattern": "",
    "count": 0
   },
@@ -273,7 +273,7 @@
    "right": true,
    "action": "arrange",
    "pattern": "square",
-   "count": 12
+   "count": 8
   }
  ]
 }

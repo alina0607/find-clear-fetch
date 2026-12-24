@@ -122,14 +122,19 @@ class Arranger:
         self.hand.arm.rest()
         return report
 
+    def _in_the_way(self) -> tuple[Survey, list]:
+        """The view that shows snacks where the pattern goes, and these snacks."""
+        for view in VIEWS:
+            table = self.hand.survey(view, "pattern")
+            inside = self._inside(table)
+            if inside:
+                break
+        return table, inside
+
     def _clear(self, report: Report, limits: Limits) -> None:
         avoided, others = [], None
         while True:
-            for view in VIEWS:
-                table = self.hand.survey(view, "pattern")
-                inside = self._inside(table)
-                if inside:
-                    break
+            table, inside = self._in_the_way()
             report.lying = self.from_table(np.array([s.spot for s in inside]).reshape(-1, 2))
             self.on_change(report)
             if inside or report.attempts:

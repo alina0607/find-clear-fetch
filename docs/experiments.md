@@ -78,9 +78,10 @@ Good means less than 8 mm off (root mean square) and enough room between the sna
 So the network does more than remember: it lays patterns with numbers of snacks that no example had. For shapes with a known
 formula, the formula is still better; the network only needs examples.
 
-**Wishes.** 24 of 30 typed wishes led to the right pattern or a fitting answer. It takes "Valentine's Day" for a heart, but
+**Wishes.** 21 of 30 typed wishes led to the right pattern or a fitting answer (24 before the last changes of the prompt, which
+made it answer more lively and better in short dialogues). It takes "Valentine's Day" for a heart, but
 refuses "an O" or "a wheel", mostly offering the circle instead. The wording of the prompt was changed while looking at 20 of
-these 30, so new sentences may do worse: of the 10 written afterwards, 6 were right.
+these 30, so new sentences may do worse: of the 10 written afterwards, 5 were right.
 
 **On the real arm.** Typed: "Could you lay out a heart for me with twelve snacks, please?" The arm cleared an earlier
 pattern away, laid a heart of 12 and said so, without help, in 33 minutes with three breaks for warm motors. One snack
@@ -214,6 +215,56 @@ The six tries before it on the same afternoon ended early:
 | 3 | a rounding error made a short movement 2% faster than allowed | rounded the other way |
 | 9 | stopped by hand: a cable swept snacks away | cable moved |
 | 0 | it could not clear a snack at the edge of the picture | it looks again from above the snack |
+
+### How it corrects itself
+
+The *rules when* something is laid again are written by hand. *Where* it goes is decided by the pattern network. After every
+snack the arm lifts the hand and takes a picture. If all snacks lie within 12 mm of where they should, one picture is enough.
+Otherwise it takes a second one from another side, because the fingers hide a part of each. Then:
+
+| The picture shows | What the arm does |
+|---|---|
+| Fewer snacks than were laid (one jumped away, or was pushed out) | Counts only what lies there and fetches another one from the pile |
+| Two snacks less than 18 mm apart, middle to middle | Takes the one of the two without which the others fit the pattern better, and lays it again |
+| One snack too many | Takes away the one without which the others fit best |
+| All there, but more than 8 mm off (root mean square) | Lays the snack again that spoils the shape most |
+| All there, at least 18 mm apart, at most 8 mm off | Done. Only now does it say so |
+
+- The network does not go back to the first plan. It sees where the snacks really lie and shifts the missing places to fit them.
+- If snacks keep landing off to the same side, 30% of the last error is taken into account next time, 5 mm at most.
+- A snack in the open fingers after letting go is shaken off, once at most. Crumbs are told apart by their size.
+- A missed snack is tried again; one missed twice is left alone.
+- After five snacks laid again it stops and says that the pattern did not become neat, instead of going on for ever.
+
+What happened in the heart of 12, from its records and pictures:
+
+| Snack | What the picture showed | Correction |
+|---|---|---|
+| 5th | touched its neighbour | picked up and laid again |
+| 12th, twice | no snack at its place; the nearest one lay 4 cm away | another one fetched, both times |
+| after the 12th | the shape was off | one snack moved along the line |
+| after that | still off | one more moved: 7.6 mm, done |
+
+So it laid three snacks again and replaced two. The pictures do not show where those two went; the person filming saw snacks
+jump away.
+
+### From simulation to the real arm: what stood in the way
+
+| Obstacle | How it showed | What was done | Left over |
+|---|---|---|---|
+| Motors react after 0.07 s and trail behind by 0.09 s | the arm took the delay for sag and shot 17 to 25 mm too low | each joint is compared with where it should be by now | about 6 to 8 mm too high while going down |
+| Joints with play, a jaw that trails behind | a network trained with exact motors picked up 1 of 60 in the realistic simulation | play, delay and sag measured on the arm and put into the simulation | |
+| Sag that grows with the reach, up to 5 degrees | fingertips 2 cm too low | fitted to recorded angles, and corrected while moving | half a degree when stretched |
+| No force sensor | crumbs, crushed snacks on the first evening | force felt through the trailing jaw; the squeeze has a limit | crumbs |
+| Camera slightly askew, lens bent at the edges | snacks at the edge placed in the middle of the pattern | camera measured on the arm; corners of the picture not trusted | two blind corners outside the pattern |
+| Other light than on the day before | F1 of the colour rule 63.5% | detector trained on made-up pictures in many lights | shown on one table only |
+| Views of the same table shifted by up to 2 cm | wrong counts, neighbours laid twice | views laid over each other by the pattern of the snacks | |
+| The network hesitated to lift a snack it held | many slow picks | recorded real picks mixed into the training: 69% instead of 32% go on to lift | |
+| Snacks that stick, roll and jump; simulated ones are smooth discs | good steps, bad pattern | the checks above, after every snack | the simulation still lacks this |
+| Warm motors, a loose plug, a cable on the table | stops in the middle | breaks, waiting for the connection, cable moved away | |
+
+The last two rows matter most to me: **no simulation contained them.** What made the arm finish was looking
+again after each step, not a better simulation.
 
 **Memory.** Nine invented facts were told by a synthetic voice ("Please remember that Emma likes hearts made of ten snacks"),
 one of them corrected later, then ten wishes. With the memory 10 of 10 led to the right pattern, with an empty one 3 of 10. The
