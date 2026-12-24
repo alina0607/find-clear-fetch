@@ -5,8 +5,8 @@ it runs Windows or Linux, and how much graphics memory it has, must be checked t
 
 ## Where the project stands
 
-- Everything in the README works in simulation, on an Apple M5 with 32 GB. The real arm has not been moved yet, and no
-  computer has read its motors yet.
+- Everything in the README works in simulation, on an Apple M5 with 32 GB. The real arm has not been moved by a program yet, only
+  its motors have been read.
 - Films of the simulation: `docs/films/`.
 - The trained search network is in `models/search_net.pt`. RF-DETR uses its public weights, downloaded on first use.
 - Not in git, and how to get it back: `third_party/` (`scripts/fetch_arm_model.py`), `data/coco_sample`
@@ -26,9 +26,16 @@ Checked on the PC (Windows 11, RTX 3080 Laptop with 8 GB, 32 GB RAM), without co
   the motors.
 - Not tried there: the language model, the voice and the arm.
 
-Two CH343 serial devices were plugged into the PC, probably the two arms. **No motor has been read, and the motor labels
-have still not been checked.** Go on with step 1 under "The arm". With both arms plugged in, `check_arm.py` stops and asks
-for `--port`, so plug in the follower only.
+Two CH343 serial devices were plugged into the PC, probably the two arms. No motor was read there.
+
+First readings on the Mac, later the same day, through a USB hub with both arms and both cameras connected:
+
+- All six motors of both arms answer `check_arm.py`: 12.2 to 12.4 V, 39 to 41 degrees Celsius, motors switched off.
+- The motors report the STS3215 family (model 777) and are set to accept up to 14 V, which fits the 12 V supplies. The
+  printed labels have still not been read.
+- Both arms came with offsets and joint limits already set. A copy is in `data/arm/factory_settings.json` on the Mac, not
+  in git. Keep it before running `lerobot-calibrate`, which overwrites them.
+- Not known yet: which port belongs to the follower. Neither arm has been moved by a command.
 
 Still missing for the real arm: a camera source that feeds RF-DETR masks to `FetchAgent`, and a script that joins it with
 `So101Robot`. The detector and LeRobot also live in separate environments so far and have to share one.
