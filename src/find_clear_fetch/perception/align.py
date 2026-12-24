@@ -17,6 +17,8 @@ def _rough_shift(old: np.ndarray, new: np.ndarray) -> np.ndarray:
     """Median movement of the few points that look alike in both pictures, wherever they are."""
     sift = cv2.SIFT_create(3000)
     (points, looks), (others, their_looks) = (sift.detectAndCompute(p, None) for p in (old, new))
+    if looks is None or their_looks is None or len(others) < 2:
+        return np.zeros(2)
     pairs = cv2.BFMatcher().knnMatch(looks, their_looks, k=2)
     moves = [
         np.subtract(others[a.trainIdx].pt, points[a.queryIdx].pt)
