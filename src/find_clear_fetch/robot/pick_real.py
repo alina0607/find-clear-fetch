@@ -9,14 +9,13 @@ from find_clear_fetch.learning.pick_env import (
     ACTIONS,
     LIMIT,
     MOVE,
-    OPEN,
-    SHUT,
     STEP,
     TOOL,
     TURN,
     follow,
     hand_state,
     next_height,
+    next_jaw,
     patch_on_table,
 )
 from find_clear_fetch.perception.hand_camera import HandCamera, in_picture, snack_mask
@@ -63,8 +62,8 @@ class RealPick:
         self.goal[1] += along * change[0] + across * change[1]
         self.goal[2] = next_height(self.goal[2], change[2], tip[2])
         self.yaw += change[3]
-        self.jaw = float(np.clip(self.jaw + change[4], SHUT, OPEN + 0.02))
         robot = self.arm.robot
+        self.jaw = next_jaw(self.jaw, change[4], robot.gripper())
         begin, jaw = robot.commanded.copy(), robot.commanded_gripper
         end = begin + np.clip(follow(self.arm, begin, self.goal, self.yaw) - begin, -TURN, TURN)
         ticks = max(1, round(STEP / robot.period))

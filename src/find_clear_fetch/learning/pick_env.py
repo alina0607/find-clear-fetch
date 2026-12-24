@@ -30,6 +30,7 @@ MOVE = np.array([0.006, 0.006, 0.012, 0.12, 0.03])  # largest change per decisio
 LIFTED = 0.030
 LOWEST, HIGHEST = 0.004, 0.065  # metres above the table that the fingertips are sent to
 PRESSED = 0.008  # metres they may lag behind on the way down before they count as standing on something
+GENTLE = 0.040  # radians the jaw may be sent ahead of where it is: limits the force; 0.066 broke off a corner
 STRAIGHTEN = 0.05  # radians per decision
 TURN = 0.25  # radians a joint turns at most per decision; a stretched arm would have to whip round
 MASS = 0.05
@@ -169,7 +170,7 @@ class PickEnv:
         self.goal[2] = next_height(self.goal[2], change[2], self.tip()[2] - self.table)
         self.yaw += change[3]
         begin, jaw = self.robot.commanded.copy(), self.robot.commanded_gripper
-        self.jaw = np.clip(jaw + change[4], SHUT, OPEN + 0.02)
+        self.jaw = next_jaw(jaw, change[4], self.robot.gripper())
         end = follow(self.arm, begin, self.goal + [0, 0, self.table], self.yaw)
         end = begin + np.clip(end - begin, -TURN, TURN)
         ticks = round(STEP / self.robot.period)
@@ -273,6 +274,11 @@ def next_height(goal: float, change: float, tip: float) -> float:
     if tip - goal > PRESSED:
         change = max(change, 0.0)
     return float(np.clip(goal + change, LOWEST, HIGHEST))
+
+
+def next_jaw(goal: float, change: float, jaw: float) -> float:
+    """Where the jaw is sent next: never so far ahead that it squeezes hard."""
+    return float(np.clip(max(goal + change, jaw - GENTLE), SHUT, OPEN + 0.02))
 
 
 def hand_state(tip, rot, height: float, behind, jaws, time: int, last: np.ndarray) -> np.ndarray:

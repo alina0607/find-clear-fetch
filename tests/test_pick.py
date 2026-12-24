@@ -10,6 +10,7 @@ from find_clear_fetch.learning.pick_env import (
     ACTIONS,
     CELL,
     CELLS,
+    GENTLE,
     OPEN,
     SNACKS,
     STATE,
@@ -19,6 +20,7 @@ from find_clear_fetch.learning.pick_env import (
     Rule,
     follow,
     next_height,
+    next_jaw,
 )
 from find_clear_fetch.learning.pick_net import Learned, PickNet, advantages, improve
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH, HandCamera, snack_mask
@@ -237,3 +239,9 @@ def test_nobody_presses_on_what_the_fingers_stand_on():
     assert next_height(0.004, -0.006, tip=0.016) == 0.004
     assert next_height(0.010, -0.006, tip=0.019) == 0.010  # something is in the way
     assert next_height(0.010, 0.006, tip=0.019) == pytest.approx(0.016)  # up is always possible
+
+
+def test_the_jaw_never_squeezes_hard():
+    assert next_jaw(0.20, -0.03, jaw=0.21) == pytest.approx(0.17)  # closing freely
+    assert next_jaw(0.17, -0.03, jaw=0.20) == pytest.approx(0.20 - GENTLE)  # something is between the fingers
+    assert next_jaw(0.16, 0.03, jaw=0.20) == pytest.approx(0.19)  # opening is always possible
