@@ -53,6 +53,7 @@ class Difficulty:
 class PickEnv:
     def __init__(self, seed: int = 0, difficulty: Difficulty | None = None):
         self.rng, self.hard = np.random.default_rng(seed), difficulty or Difficulty()
+        self.aim = None  # may choose (snack, heading) from (spots, radii) instead of chance; None: no way
         places = {
             f"s{i}": Placement("bottle", 0.2, 0.05 * i, 0, (0.015, 0.015, 0.011)) for i in range(SNACKS)
         }
@@ -106,9 +107,16 @@ class PickEnv:
         start = first + rng.normal(0, rng.choice([0.004, 0.011]), 2)
         self.yaw = rng.uniform(-np.pi, np.pi)
         self.goal = np.array([*start, rng.uniform(0.030, 0.06)])
+        self.target = 0
+        if self.aim:
+            choice = self.aim(np.array(spots), self.radius[: len(spots)])
+            if choice is None:
+                return False
+            self.target, self.yaw = choice
+            self.goal[:2] += spots[self.target] - first
         self.robot.reset(REST, OPEN)
         leans = np.radians([0, 15, 30, 45])
-        for lean in leans if rng.random() < 0.5 else rng.permutation(leans):
+        for lean in leans if rng.random() < 0.5 or self.aim else rng.permutation(leans):
             try:
                 q = self.arm.solve(self.goal, self.yaw, TOOL[0], lean)
             except Unreachable:
@@ -118,6 +126,7 @@ class PickEnv:
             return False
         if abs(q[4]) > 2.4:
             return False
+        self.lean, self.wrist = float(lean), float(q[4])
         self.robot.reset(q, OPEN)
         self.robot.equip(Motors.random(rng) if self.hard.motors else None)
         self.jaw, self.squeeze, self.before = OPEN, 0.0, 0.0

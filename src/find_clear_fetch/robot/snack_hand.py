@@ -7,12 +7,14 @@ is planned. Everything runs the same in simulation and on the physical arm.
 import contextlib
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
+from itertools import islice
 
 import cv2
 import mujoco
 import numpy as np
 from scipy.optimize import least_squares
 
+from find_clear_fetch.learning.grasp_score import describe
 from find_clear_fetch.learning.pick_env import OPEN, follow
 from find_clear_fetch.perception.hand_camera import HandCamera, in_picture, snack_mask
 from find_clear_fetch.perception.snacks import MIDDLE, Snack, find_snacks
@@ -33,7 +35,9 @@ LOW, LIFTED = 0.02, 0.042  # metres; an attempt goes down below one and ends abo
 CRUMB = 0.0035  # metres, radius below which a piece is left alone; a snack on its edge has about 0.005
 DOUBLE = 0.0105  # metres, radius above which it is probably two
 ROOM = 0.022  # metres to the next snack that a grasp needs
+MIN_CHANCE = 0.5  # of success, below which making room first is better than grasping
 PUSH = 0.030  # metres that a snack is pushed aside
+BEHIND = 0.004  # metres between the snack and the fingertips that come down to push it
 GRIP = 0.032  # radians the jaw trails its goal when it holds something; closing freely it is 0.010 to 0.024
 SOMETHING = 0.035  # radians the jaw stays more open than when it closed on nothing
 AROUND = np.radians(range(0, 360, 15))
@@ -79,6 +83,11 @@ class Survey:
         fits = [s for s in self.snacks if CRUMB < s.radius < DOUBLE and self.distance_to_next(s) > ROOM]
         return sorted(fits, key=lambda s: np.hypot(s.x - SHOULDER_X, s.y))
 
+    def whole(self) -> tuple[np.ndarray, np.ndarray]:
+        """Places and radii of everything larger than a crumb."""
+        big = [s for s in self.snacks if s.radius > CRUMB]
+        return np.array([s.spot for s in big]).reshape(-1, 2), np.array([s.radius for s in big])
+
     def distance_to_next(self, snack: Snack) -> float:
         gaps = [
             np.linalg.norm(s.spot - snack.spot) - max(0, s.radius - 0.0075)
@@ -115,9 +124,18 @@ def snack_arm(robot: Robot, camera: HandCamera, keep_off: Sequence[tuple[float, 
 
 
 class SnackHand:
-    def __init__(self, arm: Arm, camera: HandCamera, look: Callable[[], np.ndarray], note=print):
-        """`look` returns the newest picture of the hand camera."""
+    def __init__(
+        self, arm: Arm, camera: HandCamera, look: Callable[[], np.ndarray], note=print, eye=None, scorer=None
+    ):
+        """`look` returns the newest picture of the hand camera.
+
+        `eye`: a `SnackNet` that finds the snacks, otherwise they are found by colour.
+        `scorer`: a `GraspScore` that chooses the grasps, otherwise the closest snack is taken, with the
+        hand as upright as possible.
+        """
         self.arm, self.camera, self.look, self.note = arm, camera, look, note
+        self.find, self.mask = eye or find_snacks, eye.mask if eye else snack_mask
+        self.scorer = scorer
         self.empty = GRIPPER_CLOSED
         self.views: dict[tuple[float, float], np.ndarray] = {}
         self.pictures: list[tuple[str, np.ndarray]] = []  # the latest ones, for the record
@@ -167,7 +185,7 @@ class SnackHand:
         self.arm.set_gripper(OPEN, 0.3)
         self.arm.step(0.5)
         picture, (hand, rot) = self.picture(name), self.pose()
-        snacks, mask = find_snacks(picture, self.camera, hand, rot)
+        snacks, mask = self.find(picture, self.camera, hand, rot)
         return Survey(snacks, cv2.dilate(mask, np.ones((3, 3))), self.camera, hand, rot)
 
     def _first_view(self, middle: tuple[float, float]) -> np.ndarray:
@@ -275,16 +293,51 @@ class SnackHand:
 
     # --- picking up ------------------------------------------------------------------------------
 
-    def hover(self, snack: Snack, survey: Survey) -> bool:
-        """Hold the open fingers above a snack, turned so that both have room. False: there is no way."""
-        tool, ways = FIXED_TIP_X + GAP / 2, []
-        for yaw in AROUND:
-            if survey.is_free(under_fingers(yaw, snack.spot, GAP, GAP / 2)):
-                way = self.descent(snack.spot, yaw, tool)
-                if way:
-                    ways.append(way)
+    def grasps(self, survey: Survey, wanted: Callable[[Snack], bool]) -> Iterator[tuple[Snack, list[Way]]]:
+        """Wanted snacks worth trying, the best first, each with ways down to it, also the best first."""
+        if self.scorer is None:
+            for snack in filter(wanted, survey.with_room()):
+                yield snack, sorted(self._ways(snack, self._free(survey, snack)), key=strain)
+            return
+        spots, radii = survey.whole()
+        found, seen = [], []
+        for snack in survey.snacks:
+            if CRUMB < snack.radius < DOUBLE and wanted(snack):
+                i = int(np.linalg.norm(spots - snack.spot, axis=1).argmin())
+                for way in self._above(snack.spot, self._free(survey, snack)):
+                    found.append((snack, way[0]))
+                    seen.append(describe(spots, radii, i, way))
+        chances, headings = self.scorer.chances(seen), {}
+        for k in np.argsort(-chances):
+            if chances[k] > MIN_CHANCE:
+                headings.setdefault(found[k][0], []).append(found[k][1])
+        for snack, best in headings.items():  # finding the whole way down takes long, so only for the best
+            ways = list(islice(self._ways(snack, best), 3))
+            if ways:
+                yield snack, ways
+
+    def _free(self, survey: Survey, snack: Snack) -> list[float]:
+        """Headings at which both open fingers have room beside the snack."""
+        return [yaw for yaw in AROUND if survey.is_free(under_fingers(yaw, snack.spot, GAP, GAP / 2))]
+
+    def _ways(self, snack: Snack, headings: list[float]) -> Iterator[Way]:
+        ways = (self.descent(snack.spot, yaw, FIXED_TIP_X + GAP / 2) for yaw in headings)
+        return (way for way in ways if way)
+
+    def _above(self, spot: np.ndarray, headings) -> Iterator[tuple[float, float, float]]:
+        """(heading, lean, wrist) of the open hand above a place, for the headings it can take there."""
+        for yaw in headings:
+            for lean in np.radians([0, 15, 30, 45]):
+                with contextlib.suppress(Unreachable):
+                    q = self.arm.solve([*spot, 0.045], yaw, FIXED_TIP_X + GAP / 2, lean)
+                    if abs(q[4]) < 2.4:
+                        yield yaw, lean, q[4]
+                    break
+
+    def hover(self, ways: list[Way]) -> bool:
+        """Hold the open fingers above a snack, at the beginning of the first way that can be reached."""
         self.arm.set_gripper(OPEN, 0.4)
-        return self._start_first(sorted(ways, key=strain), 0.6) is not None
+        return self._start_first(ways, 0.6) is not None
 
     def _start_first(self, ways: list[Way], wait: float) -> Way | None:
         """Go to the beginning of the first way that can be reached."""
@@ -300,7 +353,7 @@ class SnackHand:
         """Let the policy try to pick up what is below, then make sure by closing gently."""
         policy.reset()
         arm, began = self.arm, self.arm.robot.now()
-        pick = RealPick(arm, self.camera, self.look)
+        pick = RealPick(arm, self.camera, self.look, self.mask)
         seen, over, held, been_low, squeeze = pick.observe(), False, False, False, 0.0
         while not (over or held):
             seen, over = pick.step(policy(seen))
@@ -381,7 +434,7 @@ class SnackHand:
         """Whether a snack hangs between the raised, open fingers. Soft chocolate does that."""
         self.arm.step(0.3)
         left, right, top, bottom = BETWEEN
-        return bool((snack_mask(self.look())[top:bottom, left:right] > 0).mean() > STUCK)
+        return bool((self.mask(self.look())[top:bottom, left:right] > 0).mean() > STUCK)
 
     def shake(self) -> None:
         """Twist the hand and move the jaw a little, with the snack on the table, so that it comes off."""
@@ -397,7 +450,7 @@ class SnackHand:
         """Push one outer snack out of a heap into free space inside `area` (x and y from, to)."""
         spots = np.array([s.spot for s in survey.snacks if s.radius > CRUMB]).reshape(-1, 2)
         self.arm.set_gripper(GRIPPER_CLOSED, 0.4)
-        for snack, start, end in pushes(spots, area)[:10]:
+        for snack, start, end in self._best_pushes(survey, pushes(spots, area)):
             for yaw in np.radians(range(0, 360, 30)):
                 stroke = self._stroke(start, end, yaw)
                 if stroke is None:
@@ -412,6 +465,20 @@ class SnackHand:
                 self.arm.follow(up, 0.7)
                 return True
         return False
+
+    def _best_pushes(self, survey: Survey, found: list) -> list:
+        """The ten pushes to try first: those that leave the snack where it is easiest to pick up."""
+        if self.scorer is None or not found:
+            return found[:10]
+        spots, radii = survey.whole()
+        seen = []
+        for snack, start, end in found:
+            i, after = int(np.linalg.norm(spots - snack, axis=1).argmin()), spots.copy()
+            after[i] = snack + (end - start) * (1 - BEHIND / np.linalg.norm(end - start))
+            ways = self._above(after[i], AROUND[::4])
+            chances = self.scorer.chances([describe(after, radii, i, way) for way in ways])
+            seen.append(max(chances, default=0.0))
+        return [found[k] for k in np.argsort(-np.array(seen), kind="stable")[:10]]
 
     def _stroke(self, start: np.ndarray, end: np.ndarray, yaw: float) -> tuple[Way, Way, Way] | None:
         """The way down beside the snack, along the table, and up again."""
@@ -457,7 +524,7 @@ def pushes(spots: np.ndarray, area) -> list[tuple[np.ndarray, np.ndarray, np.nda
             continue
         for a in AROUND:
             ahead = np.array([np.cos(a), np.sin(a)])
-            start, end = spot - ahead * (0.0075 + TIP + 0.004), spot + ahead * PUSH
+            start, end = spot - ahead * (0.0075 + TIP + BEHIND), spot + ahead * PUSH
             if not (area[0] < end[0] < area[1] and area[2] < end[1] < area[3]):
                 continue
             if np.linalg.norm(others - start, axis=1).min() < TIP + 0.0095:

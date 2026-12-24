@@ -27,4 +27,6 @@ results/*
 !results/voice.json
 !results/assistant_test.json
 !results/remembering.json
+!results/snack_labels.json
+!results/snacks.json
 MUJOCO_LOG.TXT

@@ -25,8 +25,8 @@ from find_clear_fetch.sim.arm import Arm
 class RealPick:
     """One attempt, starting with open fingers above a snack. `look` returns the newest hand picture."""
 
-    def __init__(self, arm: Arm, camera: HandCamera, look: Callable[[], np.ndarray]):
-        self.arm, self.camera, self.look = arm, camera, look
+    def __init__(self, arm: Arm, camera: HandCamera, look: Callable[[], np.ndarray], mask=snack_mask):
+        self.arm, self.camera, self.look, self.mask = arm, camera, look, mask
         rot, tip = self._hand()
         self.goal, self.yaw = tip.copy(), float(np.arctan2(rot[1, 0], rot[0, 0]))
         self.jaw, self.squeeze, self.before = arm.robot.commanded_gripper, 0.0, 0.0
@@ -48,7 +48,7 @@ class RealPick:
         rot, tip = self._hand()
         jaws = self.arm.robot.gripper(), self.jaw, self.squeeze, self.before
         state = hand_state(tip, rot, self.goal[2], self.goal - tip, jaws, self.time, self.last)
-        seen = np.concatenate([read_patch(picture, self.camera, self.body, rot, tip), state])
+        seen = np.concatenate([read_patch(self.mask(picture), self.camera, self.body, rot, tip), state])
         self.trace.append({"seen": seen, "tip": tip, "goal": self.goal.copy(), "yaw": self.yaw})
         return seen
 
@@ -75,10 +75,10 @@ class RealPick:
         return self.observe(), self.time >= LIMIT
 
 
-def read_patch(picture, camera: HandCamera, hand, rot, tip) -> np.ndarray:
-    """The part of the picture's snack mask around the fingertips, laid out on the table."""
+def read_patch(mask, camera: HandCamera, hand, rot, tip) -> np.ndarray:
+    """The part of the snack mask around the fingertips, laid out on the table."""
     pixels = camera.project(patch_on_table(tip, rot), hand, rot)
     seen, patch = in_picture(pixels), np.zeros(len(pixels), np.float32)
     column, row = np.nan_to_num(pixels[seen]).astype(int).T
-    patch[seen] = snack_mask(picture)[row, column]
+    patch[seen] = mask[row, column]
     return patch

@@ -13,10 +13,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from find_clear_fetch.learning.grasp_score import SCORER, GraspScore
 from find_clear_fetch.learning.pattern import KINDS, PatternPlanner, by_formula, counts, error, smallest_gap
 from find_clear_fetch.learning.pick_env import Rule
 from find_clear_fetch.learning.pick_net import Learned
 from find_clear_fetch.perception.hand_camera import HandCamera
+from find_clear_fetch.perception.snack_net import WEIGHTS, SnackNet
 from find_clear_fetch.robot.arranger import Arranger, Report
 from find_clear_fetch.robot.snack_hand import SnackHand, snack_arm
 
@@ -61,6 +63,22 @@ def summary(report: Report) -> dict:
     return told
 
 
+def add_choices(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--eye", default=str(WEIGHTS), help='finds the snacks: a trained net, or "colour"')
+    p.add_argument("--choose", default=str(SCORER), help='chooses the grasps: a trained net, or "rule"')
+
+
+def trained(eye: str, choose: str, port: str | None) -> dict:
+    """The nets that a `SnackHand` finds snacks and chooses grasps with.
+
+    The detector never saw the plain discs that a simulated camera shows, so without a port it is not used.
+    """
+    return dict(
+        eye=None if eye == "colour" or not port else SnackNet(Path(eye)),
+        scorer=None if choose == "rule" else GraspScore.load(Path(choose)),
+    )
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--kind", choices=KINDS, default="heart")
@@ -71,6 +89,7 @@ def main() -> None:
     p.add_argument("--keep-off", nargs="*", default=[], help="tall things on the table: x,y,width,height")
     p.add_argument("--grasp", default="models/pick_net.pt", help='a trained net, or "rule"')
     p.add_argument("--pattern", default="models/pattern_net.pt", help='a trained net, or "formula"')
+    add_choices(p)
     p.add_argument("--clear", action="store_true", help="first carry away what lies where the pattern goes")
     p.add_argument("--only-clear", action="store_true")
     p.add_argument("--most-misses", type=int, default=3)
@@ -85,7 +104,8 @@ def main() -> None:
     planner = by_formula if args.pattern == "formula" else PatternPlanner.load(Path(args.pattern))
     keep_off = [tuple(map(float, thing.split(","))) for thing in args.keep_off]
     with (physical if args.port else simulated)(args, camera) as (robot, look):
-        hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look)
+        nets = trained(args.eye, args.choose, args.port)
+        hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, **nets)
         arranger = Arranger(hand, policy, planner)
         arranger.on_change = lambda report: keep(args.out, hand, report)
         if args.clear or args.only_clear:

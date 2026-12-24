@@ -66,9 +66,11 @@ def main() -> None:
 @contextmanager
 def snack_desk(port: str | None, seed: int, tall: list[str], tell):
     """A desk with snacks and the trained nets that pick them up and lay them out."""
-    from arrange_snacks import physical, simulated
+    from arrange_snacks import physical, simulated, trained
+    from find_clear_fetch.learning.grasp_score import SCORER
     from find_clear_fetch.learning.pick_net import Learned
     from find_clear_fetch.perception.hand_camera import HandCamera
+    from find_clear_fetch.perception.snack_net import WEIGHTS
     from find_clear_fetch.robot.arranger import Arranger
     from find_clear_fetch.robot.snack_desk import SnackDesk
     from find_clear_fetch.robot.snack_hand import SnackHand, snack_arm
@@ -79,7 +81,8 @@ def snack_desk(port: str | None, seed: int, tall: list[str], tell):
     )
     keep_off = [tuple(map(float, thing.split(","))) for thing in tall]
     with (physical if port else simulated)(options, camera) as (robot, look):
-        hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, tell)
+        nets = trained(str(WEIGHTS), str(SCORER), port)
+        hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, tell, **nets)
         policy, planner = Learned.load(Path("models/pick_net.pt")), PatternPlanner.load(PATTERN_NET)
         yield SnackDesk(Arranger(hand, policy, planner, tell))
 

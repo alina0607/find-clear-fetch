@@ -12,7 +12,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from arrange_snacks import physical, simulated
+from arrange_snacks import add_choices, physical, simulated, trained
 from find_clear_fetch.learning.pick_env import Rule
 from find_clear_fetch.learning.pick_net import Learned
 from find_clear_fetch.perception.hand_camera import HandCamera
@@ -28,8 +28,8 @@ def duel(hand: SnackHand, policies: dict, pairs: int, folder: Path, done) -> lis
     hand.get_ready()
     while len(used) < pairs:
         pile = hand.survey(PILE, "pile")
-        fresh = [s for s in pile.with_room() if all(np.linalg.norm(s.spot - u) > 0.012 for u in used)]
-        snack = next((s for s in fresh if hand.hover(s, pile)), None)
+        grasps = hand.grasps(pile, lambda s: all(np.linalg.norm(s.spot - u) > 0.012 for u in used))
+        snack = next((s for s, ways in grasps if hand.hover(ways)), None)
         if snack is not None:
             used.append(snack.spot)
             order = list(policies)[:: 1 if len(used) % 2 else -1]
@@ -68,7 +68,8 @@ def again(hand: SnackHand, snack: Snack) -> Survey | None:
     if not close:
         return None
     same = min(close, key=lambda s: np.linalg.norm(s.spot - snack.spot))
-    return pile if hand.hover(same, pile) else None
+    ways = next((ways for _, ways in hand.grasps(pile, lambda s: s is same)), None)
+    return pile if ways and hand.hover(ways) else None
 
 
 def main() -> None:
@@ -78,6 +79,7 @@ def main() -> None:
     p.add_argument("--hand-camera", type=int, default=0)
     p.add_argument("--pace", type=float, default=0.6)
     p.add_argument("--keep-off", nargs="*", default=[], help="tall things on the table: x,y,width,height")
+    add_choices(p)
     p.add_argument("--net", type=Path, default=Path("models/pick_net.pt"))
     p.add_argument("--seed", type=int, default=0, help="which simulated table")
     p.add_argument("--out", type=Path, default=Path("results/runs/compare"))
@@ -88,7 +90,8 @@ def main() -> None:
     keep_off = [tuple(map(float, thing.split(","))) for thing in args.keep_off]
     rows: list[dict] = []
     with (physical if args.port else simulated)(args, camera) as (robot, look):
-        hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look)
+        nets = trained(args.eye, args.choose, args.port)
+        hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, **nets)
 
         def done(so_far: list[dict]) -> None:
             rows[:] = so_far  # still there if the user stops the arm

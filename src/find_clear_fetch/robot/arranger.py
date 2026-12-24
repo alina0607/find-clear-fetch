@@ -180,9 +180,13 @@ class Arranger:
 
     def _take(self, report: Report, pile: Survey, avoided: list[np.ndarray], area: Area) -> float | None:
         """The jaw angle around the snack that was picked up. Snacks missed twice are left alone."""
-        for snack in pile.with_room():
+
+        def wanted(snack) -> bool:
             tried = sum(np.linalg.norm(snack.spot - spot) < 0.006 for spot in avoided)
-            if tried > 1 or not within(snack.spot, area) or not self.hand.hover(snack, pile):
+            return tried < 2 and within(snack.spot, area)
+
+        for snack, ways in self.hand.grasps(pile, wanted):
+            if not self.hand.hover(ways):
                 continue
             attempt, _ = self.hand.attempt(self.policy)
             report.attempts.append(attempt)

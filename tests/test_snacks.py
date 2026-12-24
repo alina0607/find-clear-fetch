@@ -7,9 +7,12 @@ import pytest
 from find_clear_fetch.assistant.brain import Brain, Mistake
 from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
+from find_clear_fetch.learning.grasp_score import NUMBERS, describe
 from find_clear_fetch.learning.pattern import KINDS, by_formula, counts, ideal, misfit
 from find_clear_fetch.learning.pick_env import Rule
-from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH
+from find_clear_fetch.learning.snack_pictures import cleared, compose, cut_out, outlines
+from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH, snack_mask
+from find_clear_fetch.perception.snack_net import without_doubles
 from find_clear_fetch.perception.snacks import MIDDLE, _middles, find_snacks
 from find_clear_fetch.robot.arranger import (
     CENTRE,
@@ -26,7 +29,7 @@ from find_clear_fetch.robot.arranger import (
 from find_clear_fetch.robot.pick_real import RealPick
 from find_clear_fetch.robot.snack_desk import SnackDesk
 from find_clear_fetch.robot.snack_hand import Attempt, SnackHand, pushes, snack_arm, under_fingers
-from find_clear_fetch.sim.arm import REST
+from find_clear_fetch.sim.arm import REST, SHOULDER_X
 from find_clear_fetch.sim.snack_table import SnackTable, scattered
 
 
@@ -37,6 +40,10 @@ def quiet(*_):
 def make_hand(spots) -> tuple[SnackTable, SnackHand]:
     table = SnackTable(np.array(spots), USUAL)
     return table, SnackHand(snack_arm(table.robot, USUAL), USUAL, table.look, quiet)
+
+
+def first_ways(hand, survey):
+    return next(hand.grasps(survey, lambda snack: True))[1]
 
 
 def test_camera_finds_the_way_back_from_pixel_to_table():
@@ -93,7 +100,7 @@ def test_closing_on_nothing_is_noticed():
     _, hand = make_hand([[0.16, -0.31]])
     hand.get_ready()
     survey = hand.survey(PILE)
-    assert hand.hover(survey.snacks[0], survey)
+    assert hand.hover(first_ways(hand, survey))
     assert not hand.close_gently()  # still high above it
 
 
@@ -277,7 +284,7 @@ def test_a_snack_that_sticks_to_the_fingers_is_shaken_off(monkeypatch):
     _, hand = make_hand([[0.16, -0.31]])
     hand.get_ready()
     survey = hand.survey(PILE)
-    assert hand.hover(survey.snacks[0], survey)
+    assert hand.hover(first_ways(hand, survey))
     attempt, _ = hand.attempt(Rule())
     assert attempt.held and hand.sticks()  # held or sticking, it looks the same
     looks, shaken = iter([True, True, False]), []
@@ -291,10 +298,67 @@ def test_shaking_leaves_a_loose_snack_in_place():
     table, hand = make_hand([[0.16, -0.31]])
     hand.get_ready()
     survey = hand.survey(PILE)
-    assert hand.hover(survey.snacks[0], survey)
+    assert hand.hover(first_ways(hand, survey))
     attempt, _ = hand.attempt(Rule())
     real, looks = hand.sticks, iter([True, False])
     hand.sticks = lambda: next(looks)
     assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
     assert np.linalg.norm(table.spots()[0, :2] - CENTRE) < 0.012
     assert not real()
+
+
+class LikesFar:
+    """Stands in for the scorer: prefers the snack farthest from the arm."""
+
+    def chances(self, grasps):
+        return np.array([0.6 + 0.1 * g[-NUMBERS] for g in grasps])
+
+
+def test_the_scorer_decides_which_snack_comes_first():
+    spots = [[0.14, -0.24], [0.13, -0.32]]
+    _, hand = make_hand(spots)
+    survey = hand.survey(PILE)
+    by_rule = [snack.y for snack, _ in hand.grasps(survey, lambda s: True)]
+    hand.scorer = LikesFar()
+    by_score = [snack.y for snack, _ in hand.grasps(survey, lambda s: True)]
+    assert by_rule == by_score[::-1] and len(by_rule) == 2
+
+
+def test_a_grasp_that_will_fail_is_not_offered():
+    _, hand = make_hand([[0.14, -0.24]])
+    hand.scorer = LikesFar()
+    hand.scorer.chances = lambda grasps: np.full(len(grasps), 0.1)
+    assert not list(hand.grasps(hand.survey(PILE), lambda s: True))
+
+
+def test_a_grasp_looks_the_same_wherever_the_arm_turns():
+    spots, radii = np.array([[0.20, 0.0], [0.22, 0.01]]), np.full(2, 0.008)
+    c, s = np.cos(0.7), np.sin(0.7)
+    turned = (spots - [SHOULDER_X, 0]) @ np.array([[c, s], [-s, c]]) + [SHOULDER_X, 0]
+    a, b = describe(spots, radii, 0, (0.3, 0.1, 0.5)), describe(turned, radii, 0, (1.0, 0.1, 0.5))
+    assert np.abs(a[-NUMBERS:] - b[-NUMBERS:]).max() < 1e-5
+    assert (a != b)[:-NUMBERS].mean() < 0.02
+
+
+def test_made_up_pictures_label_what_they_show():
+    table = np.full((HEIGHT, WIDTH, 3), (165, 175, 205), np.uint8)
+    real = table.copy()
+    cv2.circle(real, (300, 300), 14, (15, 20, 70), -1)
+    snacks = cut_out(real)
+    assert len(snacks) == 1 and not snack_mask(cleared(real)).any()
+    rng, shown = np.random.default_rng(0), 0
+    for _ in range(5):
+        picture, owner = compose(rng, [table], snacks)
+        found = outlines(owner)
+        assert picture.shape == real.shape and len(found) <= owner.max()
+        for label in found:
+            x, y, w, h = label["bbox"]
+            assert (owner[y : y + h, x : x + w] > 0).sum() >= label["area"]
+        shown += len(found)
+    assert shown > 5
+
+
+def test_one_snack_is_not_counted_twice():
+    masks = np.zeros((3, 40, 40), bool)
+    masks[0, 5:20, 5:20], masks[1, 6:20, 5:20], masks[2, 17:32, 5:20] = True, True, True
+    assert len(without_doubles(masks)) == 2
