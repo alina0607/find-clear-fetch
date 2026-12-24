@@ -14,7 +14,7 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from find_clear_fetch.learning.pick_env import OPEN, follow
-from find_clear_fetch.perception.hand_camera import HandCamera, in_picture
+from find_clear_fetch.perception.hand_camera import HandCamera, in_picture, snack_mask
 from find_clear_fetch.perception.snacks import MIDDLE, Snack, find_snacks
 from find_clear_fetch.sim.arm import FIXED_TIP_X, GRIPPER_CLOSED, REST, SHOULDER_X, Arm, Unreachable
 from find_clear_fetch.sim.scene import Placement, build_model
@@ -26,6 +26,9 @@ GAP = 0.028  # metres between the open fingers
 HIGH = 0.055  # fingertips above the table while the hand travels
 FINGER = 0.009  # half the breadth of a fingertip, and its thickness
 TIP = 0.008  # half the width of the closed fingertips
+SHAKES = 3  # tries to get a sticking snack off the fingers
+STUCK = 0.36  # share of that place that is snack; held ones fill 0.4 to 0.85, others in view at most 0.31
+BETWEEN = 285, 380, 70, 145  # columns and rows of the hand's picture where the fingers hold something
 LOW, LIFTED = 0.02, 0.042  # metres; an attempt goes down below one and ends above the other
 CRUMB = 0.0035  # metres, radius below which a piece is left alone; a snack on its edge has about 0.005
 DOUBLE = 0.0105  # metres, radius above which it is probably two
@@ -364,8 +367,31 @@ class SnackHand:
         self.arm.step(0.2)
         self.let_go(xy, yaw, taken[-1][1], grip)
         self.arm.follow(taken[:-1][::-1], 0.8)
+        for _ in range(SHAKES):
+            if not self.sticks():
+                break
+            self.note("The snack sticks to my fingers. I shake it off.")
+            self.arm.follow(taken[1:], 0.8)
+            self.shake()
+            self.arm.follow(taken[:-1][::-1], 0.8)
         self.arm.set_gripper(OPEN, 0.4)
         return True
+
+    def sticks(self) -> bool:
+        """Whether a snack hangs between the raised, open fingers. Soft chocolate does that."""
+        self.arm.step(0.3)
+        left, right, top, bottom = BETWEEN
+        return bool((snack_mask(self.look())[top:bottom, left:right] > 0).mean() > STUCK)
+
+    def shake(self) -> None:
+        """Twist the hand and move the jaw a little, with the snack on the table, so that it comes off."""
+        arm, wide = self.arm, self.arm.robot.commanded_gripper
+        here = arm.robot.commanded.copy()
+        for side in (1, -1, 1, -1):
+            arm.move_joints(here + [0, 0, 0, 0, side * 0.12], 2.0)
+            arm.set_gripper(wide + side * 0.03, 0.1)
+        arm.move_joints(here, 2.0)
+        arm.set_gripper(wide, 0.2)
 
     def push_apart(self, survey: Survey, area: tuple[float, float, float, float]) -> bool:
         """Push one outer snack out of a heap into free space inside `area` (x and y from, to)."""

@@ -271,3 +271,30 @@ def test_two_overlapping_snacks_are_not_placed_too_close_together():
     usual = np.pi * 17**2
     found = _middles(mask, usual * 0.85)
     assert len(found) == 2 and np.hypot(found[0][0] - found[1][0], found[0][1] - found[1][1]) > 22
+
+
+def test_a_snack_that_sticks_to_the_fingers_is_shaken_off(monkeypatch):
+    _, hand = make_hand([[0.16, -0.31]])
+    hand.get_ready()
+    survey = hand.survey(PILE)
+    assert hand.hover(survey.snacks[0], survey)
+    attempt, _ = hand.attempt(Rule())
+    assert attempt.held and hand.sticks()  # held or sticking, it looks the same
+    looks, shaken = iter([True, True, False]), []
+    monkeypatch.setattr(hand, "sticks", lambda: next(looks))
+    monkeypatch.setattr(hand, "shake", lambda: shaken.append(hand.arm.robot.commanded_gripper))
+    assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
+    assert len(shaken) == 2
+
+
+def test_shaking_leaves_a_loose_snack_in_place():
+    table, hand = make_hand([[0.16, -0.31]])
+    hand.get_ready()
+    survey = hand.survey(PILE)
+    assert hand.hover(survey.snacks[0], survey)
+    attempt, _ = hand.attempt(Rule())
+    real, looks = hand.sticks, iter([True, False])
+    hand.sticks = lambda: next(looks)
+    assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
+    assert np.linalg.norm(table.spots()[0, :2] - CENTRE) < 0.012
+    assert not real()
