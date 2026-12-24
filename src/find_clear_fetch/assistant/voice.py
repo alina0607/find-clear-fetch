@@ -18,7 +18,7 @@ CHUNK = 0.1  # seconds of sound that are judged at once
 class Sentence:
     """Collects sound from when somebody begins to speak until they have been quiet for a while."""
 
-    def __init__(self, louder: float = 3.0, least: float = 0.003, pause: float = 1.6, longest: float = 15.0):
+    def __init__(self, louder: float = 3.0, least: float = 0.0015, pause: float = 1.6, longest: float = 15.0):
         """`louder`: times the noise of the room, and `least`: the loudness, that count as speech."""
         self.louder, self.least = louder, least
         self.pause, self.longest = round(pause / CHUNK), round(longest / CHUNK)
@@ -34,7 +34,7 @@ class Sentence:
         self.chunks.append(chunk)
         if not self.speaking:
             self.loud = self.loud + 1 if speech else 0
-            self.speaking = self.loud >= 3
+            self.speaking = self.loud >= 2
             if not speech:
                 self.noise = [*self.noise[-50:], volume]
             self.chunks = self.chunks[-8:]  # so that the first word is not cut off

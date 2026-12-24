@@ -195,8 +195,9 @@ class Brain:
         clock: Callable[[], datetime] = datetime.now,
         patterns: dict[str, list[int]] | None = None,
         ask_number: bool = False,
+        usual: int = 0,
     ):
-        """`ask_number`: ask how many snacks a pattern gets when no number was heard.
+        """`ask_number`: ask how many snacks a pattern gets when no number was heard, unless `usual` says it.
 
         `patterns`: what the arm can lay snacks out as, with the possible numbers of snacks.
 
@@ -205,7 +206,7 @@ class Brain:
         self.model, self.things, self.memory, self.clock = model, things, memory, clock
         self.always_show, self.patterns = always_show, patterns or {}
         self.can_search = memory is not None and not always_show
-        self.ask_number = ask_number
+        self.ask_number, self.usual = ask_number, usual
         self.history: list[dict[str, str]] = []
         self.result = ""  # what really came of the last action; announcing it does not make it happen
 
@@ -334,6 +335,9 @@ class Brain:
         fits = self.patterns[pattern]
         if count and count not in fits:
             raise Mistake(f"a {pattern} needs one of these numbers of snacks: {fits}")
+        if not count and self.usual in fits:
+            count = self.usual
+            action["say"] = f"One {pattern} with {count} snacks, coming right up!"
         if not count and self.ask_number:
             some = [n for n in ASK_FOR if n in fits]
             action["action"] = "ask"

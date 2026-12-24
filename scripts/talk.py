@@ -26,6 +26,9 @@ HELLO_SNACKS = "Hi there! I'm ready to play with some snacks. What would you lik
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--voice", action="store_true")
+    parser.add_argument(
+        "--count", type=int, default=0, help="snacks per pattern when the user says no number"
+    )
     parser.add_argument("--hands-free", action="store_true", help="with --voice: listen without any key")
     parser.add_argument("--port", help="use the physical arm; needs scripts/calibrate_desk.py first")
     parser.add_argument("--seed", type=int, default=0, help="which desk")
@@ -60,7 +63,16 @@ def main() -> None:
 
     if args.snacks:
         with snack_desk(args, tell) as desk:
-            talk(desk, args.memory, voice, talker, [], {kind: counts(kind) for kind in KINDS}, args.out)
+            talk(
+                desk,
+                args.memory,
+                voice,
+                talker,
+                [],
+                {kind: counts(kind) for kind in KINDS},
+                args.out,
+                args.count,
+            )
         return
     if not args.port:
         desk = SimDesk(random_desk(args.seed).placements(), args.seed, tell=tell)
@@ -110,10 +122,12 @@ def snack_desk(args: argparse.Namespace, tell):
         yield SnackDesk(arranger)
 
 
-def talk(desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=None, keep=None) -> None:
+def talk(
+    desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=None, keep=None, usual=0
+) -> None:
     """`keep`: a folder for the sound of every spoken request."""
     memory = Memory(memory_file or ":memory:")
-    brain = Brain(Qwen(), list(things), memory, patterns=patterns, ask_number=voice is not None)
+    brain = Brain(Qwen(), list(things), memory, patterns=patterns, ask_number=voice is not None, usual=usual)
     say, tell = (talker.say, talker.tell) if talker else (lambda text: print("Robot:", text), None)
     helper = Helper(brain, memory, desk, say, tell=tell)
     seen = ", ".join(name for name, _, _ in helper.look()) or f"snacks for a {', '.join(patterns or {})}"

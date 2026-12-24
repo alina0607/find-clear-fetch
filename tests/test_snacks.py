@@ -575,3 +575,12 @@ def test_a_snack_has_a_size_everywhere_in_the_picture():
             beyond += np.isnan(rim).any()
             hand._leave_out(mask, spot[None], at, rot)
     assert beyond and np.isfinite(sizes).all() and min(sizes) > 0
+
+
+def test_it_can_have_a_usual_number():
+    says = '{"action": "arrange", "pattern": "heart", "count": 16, "say": "I use 16."}'
+    brain = Brain(lambda messages: says, [], patterns=PATTERNS, ask_number=True, usual=12)
+    decision = brain.decide("Could you lay out a heart for me, please?", [])
+    assert decision.action == "arrange" and decision.count == 12 and "12" in decision.say
+    asked = Brain(lambda messages: says.replace("16", "12"), [], patterns=PATTERNS, ask_number=True)
+    assert asked.decide("Twelfth.", []).count == 12  # what "Twelve" was taken for
