@@ -12,7 +12,28 @@ it runs Windows or Linux, and how much graphics memory it has, must be checked t
 - Not in git, and how to get it back: `third_party/` (`scripts/fetch_arm_model.py`), `data/coco_sample`
   (`scripts/fetch_coco_sample.py`), `data/search` (`scripts/make_training_data.py`, only needed to train again).
 
-## The decision to make first
+## Decided on 2026-12-23: the Mac controls the arm
+
+Option 1 below was chosen. It needs one computer only, no port of the language model or the voice, and keeps the model
+that the numbers in the README belong to. An adapter for the USB plug has been found. The split (option 3) is the fallback.
+
+Checked on the PC (Windows 11, RTX 3080 Laptop with 8 GB, 32 GB RAM), without code changes:
+
+- All 85 tests pass, with Python 3.12, torch 2.14.1+cu130, mujoco 4.2.0 and rfdetr 1.14.0.
+- RF-DETR medium runs on the graphics card: median 18 ms per picture on 40 COCO photos, 0.9 GB. This was a quick
+  look, not a benchmark.
+- `.venv-robot` installs with lerobot 0.7.1. Reading its source confirmed that `scripts/check_arm.py` writes nothing to
+  the motors.
+- Not tried there: the language model, the voice and the arm.
+
+Two CH343 serial devices were plugged into the PC, probably the two arms. **No motor has been read, and the motor labels
+have still not been checked.** Go on with step 1 under "The arm". With both arms plugged in, `check_arm.py` stops and asks
+for `--port`, so plug in the follower only.
+
+Still missing for the real arm: a camera source that feeds RF-DETR masks to `FetchAgent`, and a script that joins it with
+`So101Robot`. The detector and LeRobot also live in separate environments so far and have to share one.
+
+## The options that were compared
 
 The arm needs one computer that reads its motors and cameras and runs the models. The options:
 
@@ -25,8 +46,8 @@ Look at the PC before choosing: system, graphics memory, free disk space, USB po
 
 | Part | On a PC with an NVIDIA card |
 |---|---|
-| Simulation, search, tests | Expected to work, not tried |
-| `perception/detector.py` | Already chooses CUDA; needs a CUDA build of torch |
+| Simulation, search, tests | Tests pass on Windows; the demos and evaluations were not run |
+| `perception/detector.py` | Works; install with `uv pip install --torch-backend=auto` to get a CUDA build of torch |
 | `scripts/check_arm.py`, `robot/so101.py` | Use LeRobot; on Windows the port is called COM3 or similar |
 | `assistant/brain.py`, class `Qwen` | **Apple only (MLX).** Port `__call__(messages)` and `see(picture, question)` |
 | `assistant/voice.py`, class `Voice` | **Apple only (MLX).** Port `transcribe` and `synthesize` |
