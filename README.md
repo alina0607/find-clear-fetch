@@ -353,7 +353,8 @@ finished with stops in which the program was improved (8 mm off, at least 26 mm 
 before that ended in a good heart.
 
 All this was done with the network before. In the complete run and the last four recorded parts before it, it held the snack
-in 53 of 57 picks. All four misses were in the crowded pile. The rule was not run on these snacks, so this number says nothing about which way is better.
+in 53 of 57 picks. All four misses were in the crowded pile. The rule was not run on these snacks, so this number says
+nothing about which way is better.
 
 | Both ways in turn on the snacks left over, 31 to 42 cm away | Rule | Learned |
 |---|---|---|
