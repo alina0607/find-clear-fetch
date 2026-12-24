@@ -228,7 +228,7 @@ class Arranger:
         if wanted is not None:
             self._learn(report, spots, wanted)
         self.on_change(report)
-        if wanted is not None:
+        if wanted is not None and not report.ok:
             self.note(laid(len(report.lying), report.count))
         return spots, surveys
 

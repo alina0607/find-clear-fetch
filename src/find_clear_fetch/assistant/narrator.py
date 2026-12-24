@@ -20,6 +20,7 @@ helper would who chats while working. Nobody has asked you anything just now, so
 - Keep every number that says how many snacks there are.
 - Say "I" and use everyday words and contractions. No emojis, no quotation marks.
 - Never repeat yourself: neither an opening nor a remark that you used before. Rather leave the remark out.
+- Speak only of this moment, never of what happened earlier.
 - Plain and true is better than funny."""
 EXAMPLES = (  # they set the tone, which the model picks up better than a description
     (
@@ -54,7 +55,7 @@ Sentence: {sentence}
 Does the sentence give the same facts, only in other words? Cheering and small remarks are fine. A different
 meaning of a number, a different event, or a plan or result that the facts do not give is not.
 Answer with yes or no."""
-TRIES = 2  # then the plain fact is said
+TRIES = 4  # then the plain fact is said
 MOST_WORDS = 35
 REMEMBERED = 12  # own sentences that the model sees, so that it does not repeat itself
 
@@ -81,8 +82,8 @@ class Narrator:
         return sentence
 
     def _is_new(self, sentence: str) -> bool:
-        """Whether it does not end like something said before."""
-        return ending(sentence) not in map(ending, self.said[-REMEMBERED:])
+        """Whether it shares no three words in a row with something said before, numbers left out."""
+        return not any(phrases(sentence) & phrases(before) for before in self.said[-REMEMBERED:])
 
     def _agrees(self, sentence: str, fact: str) -> bool:
         """Ask the model itself, in a fresh question, whether it added something."""
@@ -90,8 +91,9 @@ class Narrator:
         return self.model([{"role": "user", "content": question}]).strip().lower().startswith("yes")
 
 
-def ending(sentence: str) -> list[str]:
-    return re.findall(r"[a-z']+", sentence.lower())[-3:]
+def phrases(sentence: str) -> set[tuple[str, ...]]:
+    words = [w for w in re.findall(r"[a-z']+", sentence.lower()) if w not in NUMBERS]
+    return set(zip(words, words[1:], words[2:], strict=False))
 
 
 def is_true(sentence: str, fact: str) -> bool:

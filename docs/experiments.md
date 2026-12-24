@@ -186,6 +186,19 @@ clear the table, the third laid 4 of 12 and then found no snack within reach any
 from was widened and a check for snacks that stick to a finger was added. The fourth cleared 4 snacks away and laid a heart of
 8 in 7 minutes: 8 of 8 held at the first try, 7.3 mm off (root mean square), at least 43 mm from one to the next.
 
+**Faster.** Seconds for a heart of 8 on the real arm, without clearing the table. Each row is a single run.
+
+| | Heart of 8 | Per snack |
+|---|---|---|
+| Before | about 270 s | 34 s |
+| Quicker travel in the air, one view of the pattern instead of two when all lies as expected | 171 s | 21 s |
+| One look at the pile for up to three snacks, on a spoken request | 180 s, with one miss and one snack laid again | 23 s |
+| Higher speed, pictures only when the hand is still, corners of the picture left out | **128 s**, 8 of 8 at the first try | **16 s** |
+
+Between these runs others were stopped, by the arm's own checks or by hand, and each showed a mistake: normal delay of a quick
+joint taken for a blocked one, a snack in the corner of a picture placed in the middle of the pattern, neighbours in the pile
+taken for a snack stuck to the fingers, and a camera that went silent when the laptop's screen was locked.
+
 **Memory.** Nine invented facts were told by a synthetic voice ("Please remember that Emma likes hearts made of ten snacks"),
 one of them corrected later, then ten wishes. With the memory 10 of 10 led to the right pattern, with an empty one 3 of 10. The
 test was written before it was run and ran once; the sentences are few and simple, and no arm was moved.

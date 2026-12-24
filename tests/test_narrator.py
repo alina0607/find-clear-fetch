@@ -42,14 +42,14 @@ def test_it_does_not_cheer_before_it_has_begun():
 
 
 def test_a_wrong_sentence_is_replaced_by_the_fact():
-    asked = []
-    replies = iter(
-        ["Seven of eight already!", "Three of eight. I fly.", "No.", "Three of eight, nice.", "Yes"]
+    asked, judged = [], iter(["No.", "Yes"])
+    replies = iter([*["Seven of eight already!"] * 3, "Three of eight. I fly.", "Three of eight, nice."])
+    narrator = Narrator(
+        lambda messages: next(judged) if len(messages) == 1 else asked.append(messages) or next(replies)
     )
-    narrator = Narrator(lambda messages: asked.append(messages) or next(replies))
-    assert narrator.tell(LAID) == LAID  # first a wrong number, then the model itself finds something added
+    assert narrator.tell(LAID) == LAID  # wrong numbers, then the model itself finds something added
     assert narrator.tell(LAID) == "Three of eight, nice."
-    assert LAID in asked[3][1]["content"].split("Facts now")[0]
+    assert LAID in asked[-1][1]["content"].split("Facts now")[0]
 
 
 def test_old_progress_is_left_out_but_answers_never_are():
@@ -67,3 +67,12 @@ def test_the_queue_is_emptied_even_if_speaking_fails():
     waiting.put(("say", "x"))
     serve(waiting, narrator, lambda text: 1 / 0, once=True)
     waiting.join()
+
+
+def test_a_remark_is_not_used_twice():
+    narrator = Narrator(
+        lambda messages: next(replies, "Three of eight. Neat!") if len(messages) > 1 else "Yes"
+    )
+    replies = iter(["Two of eight, we are making progress!", "Three of eight, we are making progress!"])
+    narrator.tell("I have laid 2 of 8 snacks.")
+    assert narrator.tell(LAID) == "Three of eight. Neat!"

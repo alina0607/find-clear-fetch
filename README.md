@@ -73,9 +73,10 @@ networks move the arm.
 
 **On the real arm**
 
-- **A whole heart of 8 snacks in 7 minutes, by itself**: 8 of 8 picked up at the first try, none visibly crushed, about 7 mm
-  from their ideal places. That includes clearing the table first.
-- An earlier version laid a heart of 12 from a typed sentence, in 33 minutes with breaks for warm motors.
+- **A spoken sentence becomes a heart of 8 snacks in 128 seconds**: 8 of 8 picked up at the first try, on average 6 mm from
+  their ideal places. The arm talks about its work meanwhile.
+- **More than twice as fast as before, 34 → 16 seconds per snack**, by finding out where the time went: fewer looks at the
+  table, quicker travel through the air, and still slow where a snack can break.
 - Learning which snack to take: **13 of 13** picks held, against 7 of 11 with the rule, in less than half the time.
 
 **Did learning help?** The same tests for the simple way and the learned one:
