@@ -29,6 +29,7 @@ def main() -> None:
         "--memory", type=Path, help="file to keep the memory in; forgotten at the end without"
     )
     parser.add_argument("--snacks", action="store_true", help="snacks lie on the desk, to be laid out")
+    parser.add_argument("--keep-off", nargs="*", default=[], help="tall things there: x,y,width,height")
     args = parser.parse_args()
 
     voice = None
@@ -46,7 +47,7 @@ def main() -> None:
         print("   ...", text)
 
     if args.snacks:
-        with snack_desk(args.port, args.seed, tell) as desk:
+        with snack_desk(args.port, args.seed, args.keep_off, tell) as desk:
             talk(desk, args.memory, voice, say, [], {kind: counts(kind) for kind in KINDS})
         return
     if not args.port:
@@ -63,7 +64,7 @@ def main() -> None:
 
 
 @contextmanager
-def snack_desk(port: str | None, seed: int, tell):
+def snack_desk(port: str | None, seed: int, tall: list[str], tell):
     """A desk with snacks and the trained nets that pick them up and lay them out."""
     from arrange_snacks import physical, simulated
     from find_clear_fetch.learning.pick_net import Learned
@@ -76,8 +77,9 @@ def snack_desk(port: str | None, seed: int, tell):
     options = argparse.Namespace(
         port=port, seed=seed, count=16, hand_camera=0, pace=0.6, out=Path("results/runs/talk")
     )
+    keep_off = [tuple(map(float, thing.split(","))) for thing in tall]
     with (physical if port else simulated)(options, camera) as (robot, look):
-        hand = SnackHand(snack_arm(robot, camera), camera, look, tell)
+        hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, tell)
         policy, planner = Learned.load(Path("models/pick_net.pt")), PatternPlanner.load(PATTERN_NET)
         yield SnackDesk(Arranger(hand, policy, planner, tell))
 

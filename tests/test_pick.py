@@ -11,16 +11,19 @@ from find_clear_fetch.learning.pick_env import (
     CELL,
     CELLS,
     OPEN,
+    SNACKS,
     STATE,
     TOOL,
     Difficulty,
     PickEnv,
     Rule,
     follow,
+    next_height,
 )
 from find_clear_fetch.learning.pick_net import Learned, PickNet, advantages, improve
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH, HandCamera, snack_mask
 from find_clear_fetch.robot.pick_real import RealPick
+from find_clear_fetch.sim.snack_looks import Looks
 
 
 @pytest.fixture(scope="module")
@@ -214,3 +217,23 @@ def test_fingertips_stay_behind_like_the_real_ones(inexact):
         resting.append(np.linalg.norm(env.tip() - env.goal))
     assert 0.003 < np.mean(moving) < 0.02
     assert 0.001 < np.mean(resting) < 0.008
+
+
+def test_simulated_pictures_are_as_messy_as_real_ones():
+    env, extra = PickEnv(0, Difficulty(0, 0, 0, crowd=0)), []
+    for seed in range(30):
+        env.rng = np.random.default_rng(seed)
+        env.reset()
+        env.looks = None
+        clean = env.observe()[: CELLS * CELLS].sum()
+        env.looks = Looks.random(np.random.default_rng(seed), SNACKS)
+        extra.append(env.observe()[: CELLS * CELLS].sum() - clean)
+    assert min(extra) < 5  # sometimes there is nothing but the snack
+    assert max(extra) > 30  # sometimes a shadow is larger than the snack
+
+
+def test_nobody_presses_on_what_the_fingers_stand_on():
+    assert next_height(0.020, -0.006, tip=0.021) == pytest.approx(0.014)
+    assert next_height(0.004, -0.006, tip=0.016) == 0.004
+    assert next_height(0.010, -0.006, tip=0.019) == 0.010  # something is in the way
+    assert next_height(0.010, 0.006, tip=0.019) == pytest.approx(0.016)  # up is always possible

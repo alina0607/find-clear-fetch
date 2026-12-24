@@ -19,6 +19,9 @@ class SnackDesk:
     def arrange(self, pattern: str, count: int) -> tuple[bool, str]:
         if not self.allow(f"The arm will move now to lay out a {pattern} of {count} snacks."):
             return False, "I was not allowed to move."
+        cleared = self.arranger.clear()
+        if cleared.reason != "done":
+            return False, f"I could not clear the table first: {cleared.reason}."
         report = self.arranger.arrange(pattern, count)
         if report.ok:
             return True, f"Your {pattern} of {count} snacks is ready."

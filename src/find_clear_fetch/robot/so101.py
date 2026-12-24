@@ -217,5 +217,13 @@ class So101Robot:
     def gripper(self) -> float:
         return self._measured_gripper
 
+    def temperature(self) -> int:
+        """Degrees Celsius of the warmest motor."""
+        bus = self.follower.bus
+        try:
+            return max(bus.read("Present_Temperature", name, normalize=False) for name in bus.motors)
+        except (ConnectionError, OSError) as e:
+            raise RobotFault(f"lost the arm: {e}") from e
+
     def now(self) -> float:
         return time.monotonic() - self._start

@@ -6,7 +6,7 @@ import pytest
 from find_clear_fetch.assistant.brain import Brain, Mistake
 from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
-from find_clear_fetch.learning.pattern import KINDS, counts
+from find_clear_fetch.learning.pattern import KINDS, counts, ideal
 from find_clear_fetch.learning.pick_env import Rule
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH
 from find_clear_fetch.perception.snacks import MIDDLE, find_snacks
@@ -14,6 +14,7 @@ from find_clear_fetch.robot.arranger import (
     CENTRE,
     PILE,
     PILE_AREA,
+    VIEWS,
     Arranger,
     Report,
     from_table,
@@ -22,6 +23,7 @@ from find_clear_fetch.robot.arranger import (
 )
 from find_clear_fetch.robot.snack_desk import SnackDesk
 from find_clear_fetch.robot.snack_hand import SnackHand, pushes, snack_arm, under_fingers
+from find_clear_fetch.sim.arm import REST
 from find_clear_fetch.sim.snack_table import SnackTable, scattered
 
 
@@ -116,7 +118,7 @@ class Says:
         self.reply = json.dumps({"say": "Sure."} | reply)
 
     def __call__(self, messages):
-        self.system = messages[0]["content"]
+        self.system, self.asked = messages[0]["content"], messages[-1]["content"]
         return self.reply
 
 
@@ -125,6 +127,9 @@ PATTERNS = {kind: counts(kind) for kind in KINDS}
 
 def test_a_spoken_wish_becomes_a_pattern():
     class FakeArranger:
+        def clear(self):
+            return Report("empty table", 0, np.zeros((0, 2)))
+
         def arrange(self, kind, count):
             self.asked = kind, count
             return Report(kind, count, np.zeros((count, 2)))
@@ -134,6 +139,21 @@ def test_a_spoken_wish_becomes_a_pattern():
     Helper(brain, memory, SnackDesk(arranger), heard.append).hear("Something for my husband, please.")
     assert arranger.asked == ("heart", 12)
     assert heard == ["Sure.", "Your heart of 12 snacks is ready."]
+
+
+def test_a_failure_is_not_forgotten():
+    class Unlucky:
+        def arrange(self, kind, count):
+            return False, "I laid 3 of 8 snacks and stopped: I missed too often."
+
+        def look(self):
+            return []
+
+    says, memory = Says(action="arrange", pattern="circle", count=8), Memory(":memory:")
+    helper = Helper(Brain(says, [], memory, patterns=PATTERNS), memory, Unlucky(), quiet)
+    helper.hear("A circle of eight, please.")
+    helper.hear("What did you just do?")
+    assert "I failed to lay out the circle: I laid 3 of 8" in says.asked
 
 
 def test_impossible_patterns_are_refused():
@@ -168,3 +188,29 @@ def test_touching_snacks_are_counted_by_size():
     picture[320:350, 200:232] = (5, 12, 58)
     snacks, _ = find_snacks(picture, USUAL, hand, rot)
     assert len(snacks) == 3
+
+
+def test_two_views_leave_no_blind_spot_behind_the_fingers():
+    """In real pictures the open fingers cover these columns down to row 118."""
+    _, hand = make_hand([[0.16, -0.31]])
+    hand.get_ready()
+    surveys = [hand.survey(view) for view in VIEWS]
+    spots = [to_table(ideal(kind, 12)) for kind in KINDS]
+    for spot in np.concatenate(spots):
+        open_views = 0
+        for view in surveys:
+            u, v = view.camera.project(np.array([[*spot, MIDDLE]]), view.hand, view.rot)[0]
+            behind = v < 118 and (180 < u < 285 or 360 < u < 440)
+            open_views += view.sees(spot) and not behind
+        assert open_views
+
+
+def test_warm_motors_get_a_break(monkeypatch):
+    _, hand = make_hand([[0.16, -0.31]])
+    readings, waited = iter([54, 54, 50, 45]), []
+    hand.arm.robot.temperature = lambda: next(readings)
+    hand.arm.robot.accept = lambda: waited.append("rests")
+    monkeypatch.setattr("find_clear_fetch.robot.snack_hand.time.sleep", waited.append)
+    hand.cool_down()
+    assert waited == ["rests", 5, 5]
+    assert np.allclose(hand.arm.robot.commanded, REST, atol=0.02)

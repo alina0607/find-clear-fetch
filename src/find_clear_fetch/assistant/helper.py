@@ -55,12 +55,15 @@ class Helper:
             f"I brought the {thing} to the user." if arrived else f"I failed to bring the {thing}: {message}."
         )
         self.memory.did(self.clock(), outcome, thing)
+        self.brain.result = outcome
         self.say(message)
         self.look()
         return arrived
 
     def arrange(self, pattern: str, count: int) -> bool:
         done, message = self.desk.arrange(pattern, count)
-        self.memory.did(self.clock(), f"I laid out a {pattern}: {message}", pattern)
+        outcome = message if done else f"I failed to lay out the {pattern}: {message}"
+        self.memory.did(self.clock(), outcome, pattern)
+        self.brain.result = outcome
         self.say(message)
         return done

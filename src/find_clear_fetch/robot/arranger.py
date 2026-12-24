@@ -12,12 +12,15 @@ from .snack_hand import CRUMB, Attempt, SnackHand, Survey
 
 CENTRE = 0.235, 0.105  # of the pattern, metres from the arm's base
 Area = tuple[float, float, float, float]
+# The fingers hide a part of each picture, and these two views hide different parts of the pattern.
+VIEWS = (CENTRE[0], CENTRE[1] - 0.06), (CENTRE[0] - 0.03, CENTRE[1])
 PILE = 0.16, -0.31  # middle of the snacks to take from
 PILE_AREA = 0.07, 0.27, -0.43, -0.12  # x from, to, y from, to
 PATTERN_AREA = CENTRE[0] - 0.12, CENTRE[0] + 0.12, CENTRE[1] - 0.12, CENTRE[1] + 0.12
 APART = 0.028  # metres between snacks that are put back, so that the fingers fit in between next time
 EDGE = 1.15  # units of the pattern; what lies farther out does not belong to it
 TAKEN = 0.018  # metres around a place in which nothing else may lie
+TWICE = 0.014  # metres within which two views show the same snack
 SAME = 0.012  # metres within which a snack is the one that was just laid
 
 
@@ -68,8 +71,11 @@ class Arranger:
         avoided = []
         while True:
             pile = self.hand.survey(PILE, "pile")
-            table = self.hand.survey(CENTRE, "pattern")
-            inside = [s for s in table.snacks if s.radius > CRUMB and within(s.spot, PATTERN_AREA)]
+            for view in VIEWS:
+                table = self.hand.survey(view, "pattern")
+                inside = [s for s in table.snacks if s.radius > CRUMB and within(s.spot, PATTERN_AREA)]
+                if inside:
+                    break
             report.lying = from_table(np.array([s.spot for s in inside]).reshape(-1, 2))
             self.on_change(report)
             self.note(f"{len(inside)} snacks to clear away")
@@ -113,8 +119,11 @@ class Arranger:
 
     def _look(self, report: Report, wanted: np.ndarray | None) -> np.ndarray:
         """Where snacks lie around the pattern."""
-        table = self.hand.survey(CENTRE, "pattern")
-        spots = np.array([s.spot for s in table.snacks if s.radius > CRUMB]).reshape(-1, 2)
+        spots = np.zeros((0, 2))
+        for view in VIEWS:
+            seen = [s.spot for s in self.hand.survey(view, "pattern").snacks if s.radius > CRUMB]
+            fresh = [s for s in seen if (np.linalg.norm(spots - s, axis=1) > TWICE).all()]
+            spots = np.vstack([spots, *fresh])
         places = from_table(spots)
         report.lying = places[np.abs(places).max(axis=1) < EDGE]
         if wanted is not None:

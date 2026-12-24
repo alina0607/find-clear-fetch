@@ -5,6 +5,7 @@ is planned. Everything runs the same in simulation and on the physical arm.
 """
 
 import contextlib
+import time
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 
@@ -26,6 +27,9 @@ GAP = 0.028  # metres between the open fingers
 HIGH = 0.055  # fingertips above the table while the hand travels
 FINGER = 0.009  # half the breadth of a fingertip, and its thickness
 TIP = 0.008  # half the width of the closed fingertips
+WARM, COOL = 52, 46  # degrees Celsius; above 55 the arm refuses to start
+LONGEST_BREAK = 900  # seconds
+LOW, LIFTED = 0.02, 0.042  # metres; an attempt goes down below one and ends above the other
 CRUMB = 0.0035  # metres, radius below which a piece is left alone; a snack on its edge has about 0.005
 DOUBLE = 0.0105  # metres, radius above which it is probably two
 ROOM = 0.022  # metres to the next snack that a grasp needs
@@ -127,6 +131,18 @@ class SnackHand:
         self.empty = self.arm.robot.gripper()
         self.arm.set_gripper(0.0, 0.3)
 
+    def cool_down(self) -> None:
+        """Rest for a while if a motor has become warm. A simulated arm never does."""
+        robot = self.arm.robot
+        if not hasattr(robot, "temperature") or robot.temperature() < WARM:
+            return
+        self.note("My motors are warm. I take a break.")
+        self.arm.rest()
+        robot.accept()  # nothing left to push against
+        until = time.monotonic() + LONGEST_BREAK
+        while robot.temperature() > COOL and time.monotonic() < until:
+            time.sleep(5)
+
     # --- looking ---------------------------------------------------------------------------------
 
     def pose(self, joints: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
@@ -146,12 +162,14 @@ class SnackHand:
         return steady
 
     def survey(self, middle: tuple[float, float], name: str = "table") -> Survey:
-        """Look straight down on the table around `middle`."""
+        """Look straight down on the table around `middle`, with open fingers, which hide less."""
+        self.cool_down()
         if middle in self.views:
             self.go(self.views[middle])
         else:
             self.views[middle] = self._first_view(middle)
-        self.arm.step(0.7)
+        self.arm.set_gripper(OPEN, 0.3)
+        self.arm.step(0.5)
         picture, (hand, rot) = self.picture(name), self.pose()
         snacks, mask = find_snacks(picture, self.camera, hand, rot)
         return Survey(snacks, cv2.dilate(mask, np.ones((3, 3))), self.camera, hand, rot)
@@ -287,13 +305,16 @@ class SnackHand:
         policy.reset()
         arm, began = self.arm, self.arm.robot.now()
         pick = RealPick(arm, self.camera, self.look)
-        seen, over, closed, squeeze = pick.observe(), False, False, 0.0
-        while not over and not (closed and pick.goal[2] > 0.042):
+        seen, over, held, been_low, squeeze = pick.observe(), False, False, False, 0.0
+        while not (over or held):
             seen, over = pick.step(policy(seen))
-            closed, squeeze = closed or pick.jaw < 0.10, max(squeeze, pick.squeeze)
-        seconds = arm.robot.now() - began
-        arm.step(0.4)
-        held = self.close_gently()
+            been_low, squeeze = been_low or pick.goal[2] < LOW, max(squeeze, pick.squeeze)
+            if over or (been_low and pick.jaw < 0.10 and pick.goal[2] > LIFTED):
+                seconds = arm.robot.now() - began
+                arm.step(0.4)
+                held, been_low = self.close_gently(), False
+                if not (held or over):  # it may try again, as in training
+                    arm.set_gripper(pick.jaw, 0.3)
         return Attempt(held, seconds, pick.time, float(squeeze), arm.robot.gripper()), pick
 
     def close_gently(self) -> bool:

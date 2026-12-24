@@ -42,7 +42,7 @@ Rules:
 
 ARRANGE_ACTION = (
     '{{"action": "arrange", "pattern": "<one of: {patterns}>", "count": <number of snacks, 0 if not said>, '
-    '"say": "<short sentence>"}}\n'
+    '"say": "<short sentence: what you are going to do>"}}\n'
 )
 ARRANGE_RULES = """- Small snacks lie on the desk. You can lay them out, but only as one of these patterns:
   {patterns}.
@@ -193,11 +193,14 @@ class Brain:
         self.always_show, self.patterns = always_show, patterns or {}
         self.can_search = memory is not None and not always_show
         self.history: list[dict[str, str]] = []
+        self.result = ""  # what really came of the last action; announcing it does not make it happen
 
     def decide(self, request: str, visible: list[tuple[str, str]]) -> Decision:
         """`visible` lists what the camera shows right now: (object, place)."""
         system, now = self._instructions(), self.clock()
-        turn = [{"role": "user", "content": self._situation(request, visible, now)}]
+        came_of_it = f"Your last action ended like this: {self.result}\n" if self.result else ""
+        self.result = ""
+        turn = [{"role": "user", "content": came_of_it + self._situation(request, visible, now)}]
         searches, mistakes = [], 0
         for step in range(MAX_STEPS):
             reply = self.model([{"role": "system", "content": system}, *self.history[-6:], *turn])
@@ -211,7 +214,7 @@ class Brain:
                 continue
             if action["action"] != "search_memory":
                 self.history += [
-                    {"role": "user", "content": f'The user says: "{request}"'},
+                    {"role": "user", "content": f'{came_of_it}The user says: "{request}"'},
                     _said(json.dumps(action)),
                 ]
                 return Decision(
