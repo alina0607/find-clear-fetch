@@ -16,6 +16,7 @@ from find_clear_fetch.robot.arranger import (
     PILE_AREA,
     VIEWS,
     Arranger,
+    Limits,
     Report,
     from_table,
     to_table,
@@ -23,7 +24,7 @@ from find_clear_fetch.robot.arranger import (
 )
 from find_clear_fetch.robot.pick_real import RealPick
 from find_clear_fetch.robot.snack_desk import SnackDesk
-from find_clear_fetch.robot.snack_hand import SnackHand, pushes, snack_arm, under_fingers
+from find_clear_fetch.robot.snack_hand import Attempt, SnackHand, pushes, snack_arm, under_fingers
 from find_clear_fetch.sim.arm import REST
 from find_clear_fetch.sim.snack_table import SnackTable, scattered
 
@@ -248,3 +249,14 @@ def test_no_joint_whips_round_during_an_attempt(monkeypatch):
     monkeypatch.setattr("find_clear_fetch.robot.pick_real.follow", lambda arm, joints, *_: joints + 0.6)
     pick.step(np.zeros(5))
     assert np.abs(hand.arm.robot.commanded - before).max() < np.radians(4.0) * 5
+
+
+def test_only_misses_in_a_row_make_it_give_up():
+    _, hand = make_hand([[0.16, -0.31]])
+    arranger = Arranger(hand, Rule(), None, quiet)
+    hit, miss = Attempt(True, 1.0, 10, 0.04, 0.0), Attempt(False, 1.0, 10, 0.02, 0.0)
+    report = Report("heart", 12, np.zeros((0, 2)), attempts=[miss, miss, hit, miss, miss])
+    assert arranger._go_on(report, 4, None, PILE_AREA, Limits(2, 0))
+    report.attempts.append(miss)
+    assert not arranger._go_on(report, 5, None, PILE_AREA, Limits(2, 0))
+    assert report.reason == "I missed too often"

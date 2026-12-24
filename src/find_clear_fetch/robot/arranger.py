@@ -44,7 +44,7 @@ class Report:
 
 @dataclass(frozen=True)
 class Limits:
-    misses: int
+    misses: int  # in a row
     pushes: int
 
 
@@ -164,7 +164,8 @@ class Arranger:
 
     def _go_on(self, report: Report, before: int, seen: Survey, area: Area, limits: Limits) -> bool:
         """After no snack was picked up: whether there is a point in trying again."""
-        if sum(not a.held for a in report.attempts) > limits.misses:
+        lately = report.attempts[-limits.misses - 1 :]
+        if len(lately) > limits.misses and not any(a.held for a in lately):
             report.reason = "I missed too often"
             return False
         if len(report.attempts) > before:
