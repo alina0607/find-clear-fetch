@@ -29,6 +29,8 @@ def main() -> None:
         "--memory", type=Path, help="file to keep the memory in; forgotten at the end without"
     )
     parser.add_argument("--snacks", action="store_true", help="snacks lie on the desk, to be laid out")
+    parser.add_argument("--pace", type=float, default=0.6, help="speed of the arm; 1 is the simulated one")
+    parser.add_argument("--travel", type=float, help="radians per second in the air")
     parser.add_argument("--keep-off", nargs="*", default=[], help="tall things there: x,y,width,height")
     args = parser.parse_args()
 
@@ -47,7 +49,7 @@ def main() -> None:
         print("   ...", text)
 
     if args.snacks:
-        with snack_desk(args.port, args.seed, args.keep_off, tell) as desk:
+        with snack_desk(args, tell) as desk:
             talk(desk, args.memory, voice, say, [], {kind: counts(kind) for kind in KINDS})
         return
     if not args.port:
@@ -64,7 +66,7 @@ def main() -> None:
 
 
 @contextmanager
-def snack_desk(port: str | None, seed: int, tall: list[str], tell):
+def snack_desk(args: argparse.Namespace, tell):
     """A desk with snacks and the trained nets that pick them up and lay them out."""
     from arrange_snacks import physical, simulated, trained
     from find_clear_fetch.learning.grasp_score import SCORER
@@ -77,12 +79,19 @@ def snack_desk(port: str | None, seed: int, tall: list[str], tell):
 
     camera = HandCamera.load()
     options = argparse.Namespace(
-        port=port, seed=seed, count=16, hand_camera=0, pace=0.6, out=Path("results/runs/talk")
+        port=args.port,
+        seed=args.seed,
+        count=16,
+        hand_camera=0,
+        pace=args.pace,
+        film_room=False,
+        out=Path("results/runs/talk"),
     )
-    keep_off = [tuple(map(float, thing.split(","))) for thing in tall]
-    with (physical if port else simulated)(options, camera) as (robot, look):
-        nets = trained(str(WEIGHTS), str(SCORER), port)
+    keep_off = [tuple(map(float, thing.split(","))) for thing in args.keep_off]
+    with (physical if args.port else simulated)(options, camera) as (robot, look):
+        nets = trained(str(WEIGHTS), str(SCORER), args.port)
         hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, tell, **nets)
+        hand.speed = args.travel or hand.speed
         policy, planner = Learned.load(Path("models/pick_net.pt")), PatternPlanner.load(PATTERN_NET)
         yield SnackDesk(Arranger(hand, policy, planner, tell))
 

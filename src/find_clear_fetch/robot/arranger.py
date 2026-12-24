@@ -38,6 +38,7 @@ class Report:
     fruitless: int = 0  # pushes since the last snack was picked up
     spoiler: int | None = None  # which of `lying` spoils the pattern
     repairs: int = 0
+    seconds: float = 0.0  # that the arm took
     reason: str = "done"
 
     @property
@@ -59,12 +60,14 @@ class Arranger:
         self.on_change: Callable[[Report], None] = lambda report: None
 
     def arrange(self, kind: str, count: int, most_misses: int = 3, most_pushes: int = 4) -> Report:
-        report = Report(kind, count, np.zeros((0, 2)))
+        report, robot = Report(kind, count, np.zeros((0, 2))), self.hand.arm.robot
+        began = robot.now()
         self.hand.get_ready()
         try:
             self._run(report, Limits(most_misses, most_pushes))
         except Unreachable as e:
             report.reason = str(e)
+        report.seconds = robot.now() - began
         self.hand.arm.rest()
         return report
 
@@ -149,16 +152,19 @@ class Arranger:
         return self.hand.survey(VIEWS[min(range(len(VIEWS)), key=distance)], "pattern")
 
     def _look(self, report: Report, wanted: np.ndarray | None) -> tuple[np.ndarray, list[Survey]]:
-        """Where snacks lie around the pattern."""
-        spots, surveys = np.zeros((0, 2)), []
+        """Where snacks lie around the pattern. One view is enough while everything lies as expected."""
+        spots, surveys, before = np.zeros((0, 2)), [], to_table(report.lying)
         for view in VIEWS:
             surveys.append(self.hand.survey(view, "pattern"))
             seen = [s.spot for s in surveys[-1].snacks if s.radius > CRUMB]
             fresh = [s for s in seen if (np.linalg.norm(spots - s, axis=1) > TWICE).all()]
             spots = np.vstack([spots, *fresh])
-        places = from_table(spots)
-        report.lying = places[np.abs(places).max(axis=1) < EDGE]
-        report.spoiler = misfit(report.kind, report.count, report.lying)
+            places = from_table(spots)
+            report.lying = places[np.abs(places).max(axis=1) < EDGE]
+            report.spoiler = misfit(report.kind, report.count, report.lying)
+            if wanted is not None and report.spoiler is None and len(before) + 1 < report.count:
+                if all_there(np.vstack([before, wanted]), spots):
+                    break
         if wanted is not None:
             self._learn(report, spots, wanted)
         self.on_change(report)
@@ -218,6 +224,11 @@ class Arranger:
         report.landed.append(float(np.linalg.norm(off)))
         if np.linalg.norm(off) < SAME:
             self.correction = np.clip(self.correction - 0.3 * off, -0.005, 0.005)
+
+
+def all_there(expected: np.ndarray, spots: np.ndarray) -> bool:
+    """Whether a snack lies close to each expected place."""
+    return len(spots) > 0 and all(np.linalg.norm(spots - e, axis=1).min() < SAME for e in expected)
 
 
 def around(spot: np.ndarray, reach: float = 0.006) -> Area:

@@ -20,7 +20,7 @@ from find_clear_fetch.learning.pick_net import Learned
 from find_clear_fetch.perception.hand_camera import HandCamera
 from find_clear_fetch.perception.snack_net import WEIGHTS, SnackNet
 from find_clear_fetch.robot.arranger import Arranger, Report
-from find_clear_fetch.robot.snack_hand import SnackHand, snack_arm
+from find_clear_fetch.robot.snack_hand import TRAVEL, SnackHand, snack_arm
 
 
 @contextmanager
@@ -39,8 +39,14 @@ def physical(args, camera: HandCamera) -> Iterator:
     from find_clear_fetch.robot.real_desk import Setup, held_arm
 
     setup = Setup.load()
-    with closing(Webcam(setup.camera)) as room, HandView(args.hand_camera) as view:
-        with held_arm(args.port, setup.offset, args.pace, alone=True) as robot, Film(room, robot, args.out):
+    with (
+        HandView(args.hand_camera) as view,
+        held_arm(args.port, setup.offset, args.pace, alone=True) as robot,
+    ):
+        if not args.film_room:
+            yield robot, view.next
+            return
+        with closing(Webcam(setup.camera)) as room, Film(room, robot, args.out):
             yield robot, view.next
 
 
@@ -54,7 +60,7 @@ def keep(folder: Path, hand: SnackHand, report: Report) -> None:
 
 def summary(report: Report) -> dict:
     told = {"kind": report.kind, "count": report.count, "laid": len(report.lying), "pushes": report.pushes}
-    told |= {"repairs": report.repairs, "ok": report.ok}
+    told |= {"repairs": report.repairs, "ok": report.ok, "seconds": round(report.seconds, 1)}
     told |= {"attempts": [vars(a) for a in report.attempts], "reason": report.reason}
     told |= {"landed_mm": [round(1000 * x, 1) for x in report.landed], "lying": report.lying.tolist()}
     if report.count and len(report.lying) == report.count:
@@ -86,6 +92,8 @@ def main() -> None:
     p.add_argument("--port", help="use the physical arm")
     p.add_argument("--hand-camera", type=int, default=0)
     p.add_argument("--pace", type=float, default=0.6)
+    p.add_argument("--travel", type=float, default=TRAVEL, help="radians per second in the air")
+    p.add_argument("--film-room", action="store_true", help="keep what the table camera sees: the whole room")
     p.add_argument("--keep-off", nargs="*", default=[], help="tall things on the table: x,y,width,height")
     p.add_argument("--grasp", default="models/pick_net.pt", help='a trained net, or "rule"')
     p.add_argument("--pattern", default="models/pattern_net.pt", help='a trained net, or "formula"')
@@ -106,6 +114,7 @@ def main() -> None:
     with (physical if args.port else simulated)(args, camera) as (robot, look):
         nets = trained(args.eye, args.choose, args.port)
         hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, **nets)
+        hand.speed = args.travel
         arranger = Arranger(hand, policy, planner)
         arranger.on_change = lambda report: keep(args.out, hand, report)
         if args.clear or args.only_clear:
@@ -118,6 +127,7 @@ def main() -> None:
     told = summary(report)
     held = np.array([a["held"] for a in told["attempts"]])
     print(f"{told['laid']} of {report.count} lie there: {report.reason}")
+    print(f"{told['seconds']:.0f} seconds, {told['seconds'] / max(told['laid'], 1):.1f} per snack")
     print(f"Picked up {held.sum()} of {len(held)}.", {k: v for k, v in told.items() if k.endswith("_mm")})
 
 

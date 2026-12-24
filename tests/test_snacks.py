@@ -14,7 +14,7 @@ from find_clear_fetch.learning.snack_pictures import cleared, compose, cut_out, 
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH, snack_mask
 from find_clear_fetch.perception.snack_net import SeenColours, single_snacks, without_doubles
 from find_clear_fetch.perception.snacks import MIDDLE, find_snacks, middles
-from find_clear_fetch.robot.arranger import (
+from find_clear_fetch.robot.arranger import all_there, (
     CENTRE,
     PILE,
     PILE_AREA,
@@ -396,3 +396,10 @@ def test_a_snack_that_hangs_on_one_finger_is_noticed():
     mask[:] = 0
     mask[42:128, 262:304] = 1  # as in the picture in which it was missed
     assert in_fingers(mask, 900)
+
+
+def test_a_second_look_is_only_needed_when_something_is_missing():
+    lying = np.array([[0.20, 0.10], [0.25, 0.10]])
+    assert all_there(lying, lying + 0.004)
+    assert not all_there(np.vstack([lying, [0.30, 0.10]]), lying)
+    assert not all_there(lying, np.zeros((0, 2)))

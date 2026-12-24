@@ -42,6 +42,8 @@ MIN_CHANCE = 0.5  # of success, below which making room first is better than gra
 PUSH = 0.030  # metres that a snack is pushed aside
 BEHIND = 0.004  # metres between the snack and the fingertips that come down to push it
 GRIP = 0.032  # radians the jaw trails its goal when it holds something; closing freely it is 0.010 to 0.024
+TRAVEL = 1.6  # radians per second in the air, before the pace slows it down
+SAME_PLACE = 0.002  # metres; the lookups for the choice of the grasp are kept for places this close
 SOMETHING = 0.035  # radians the jaw stays more open than when it closed on nothing
 AROUND = np.radians(range(0, 360, 15))
 Way = list[tuple[np.ndarray, float]]  # joint angles and lean
@@ -155,7 +157,9 @@ class SnackHand:
         self.find, self.mask = eye or find_snacks, eye.mask if eye else snack_mask
         self.scorer = scorer
         self.empty = GRIPPER_CLOSED
+        self.speed = TRAVEL
         self.views: dict[tuple[float, float], np.ndarray] = {}
+        self._hovers: dict[tuple, tuple[float, float] | None] = {}  # places the hand can get above
         self.pictures: list[tuple[str, np.ndarray]] = []  # the latest ones, for the record
 
     def get_ready(self) -> None:
@@ -237,7 +241,7 @@ class SnackHand:
 
     # --- moving ----------------------------------------------------------------------------------
 
-    def go(self, q: np.ndarray, speed: float = 1.6) -> None:
+    def go(self, q: np.ndarray) -> None:
         """Straight to `q` if nothing is in the way, otherwise pull back, fold, turn and unfold."""
         now = self.arm.robot.commanded.copy()
         ways = [[now, q]]
@@ -250,7 +254,7 @@ class SnackHand:
         if way is None:
             raise Unreachable("the way there is not free")
         for b in way[1:]:
-            self.arm.move_joints(b, speed)
+            self.arm.move_joints(b, self.speed)
 
     def _is_free(self, way: list[np.ndarray]) -> bool:
         return all(self._is_clear(a, b) for a, b in zip(way, way[1:], strict=False))
@@ -344,13 +348,20 @@ class SnackHand:
 
     def _above(self, spot: np.ndarray, headings) -> Iterator[tuple[float, float, float]]:
         """(heading, lean, wrist) of the open hand above a place, for the headings it can take there."""
+        near = tuple(np.round(np.asarray(spot) / SAME_PLACE).astype(int).tolist())
         for yaw in headings:
-            for lean in np.radians([0, 15, 30, 45]):
-                with contextlib.suppress(Unreachable):
-                    q = self.arm.solve([*spot, 0.045], yaw, FIXED_TIP_X + GAP / 2, lean)
-                    if abs(q[4]) < 2.4:
-                        yield yaw, lean, q[4]
-                    break
+            if (*near, yaw) not in self._hovers:
+                self._hovers[*near, yaw] = self._hover_at(np.array(near) * SAME_PLACE, yaw)
+            if found := self._hovers[*near, yaw]:
+                yield yaw, *found
+
+    def _hover_at(self, spot: np.ndarray, yaw: float) -> tuple[float, float] | None:
+        """(lean, wrist) of the open hand above a place."""
+        for lean in np.radians([0, 15, 30, 45]):
+            with contextlib.suppress(Unreachable):
+                q = self.arm.solve([*spot, 0.045], yaw, FIXED_TIP_X + GAP / 2, lean)
+                return (float(lean), float(q[4])) if abs(q[4]) < 2.4 else None
+        return None
 
     def hover(self, ways: list[Way]) -> bool:
         """Hold the open fingers above a snack, at the beginning of the first way that can be reached."""
