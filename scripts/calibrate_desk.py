@@ -303,7 +303,7 @@ def main() -> None:
             f"That is not good enough, so nothing was saved. Pose {worst + 1} fits worst. Record it"
             f" again with --redo {worst + 1}. If it stays bad, a joint may turn the wrong way."
         )
-    Setup(found.lens, found.offset, raw["camera"]).save()
+    Setup(found.lens, found.offset, raw["camera"], cv2.imread(str(pictures[-1]))).save()
     print("Saved.")
 
 

@@ -25,13 +25,14 @@ PICTURE = Path("results/desk.jpg")
 def look(size: str) -> None:
     from PIL import Image, ImageDraw
 
+    from find_clear_fetch.perception.pose import FALLEN_BELOW, locate
     from find_clear_fetch.perception.table_camera import SHARPER, Detector, TableCamera, Webcam
-    from find_clear_fetch.robot.real_desk import find
+    from find_clear_fetch.robot.real_desk import SIZES
 
     setup = Setup.load()
     webcam = Webcam(setup.camera)
-    camera = TableCamera(webcam, Detector(size), setup.lens)
-    seen = find(camera)
+    camera = TableCamera(webcam, Detector(size), setup.lens_now(webcam()[1]))
+    seen = locate(camera.believed, camera.look().masks, SIZES)
     webcam.close()
     picture = Image.fromarray(camera.sharp)
     draw = ImageDraw.Draw(picture)
@@ -43,7 +44,12 @@ def look(size: str) -> None:
         row = (believed.height / 2 + believed.focal * up / back) * SHARPER
         draw.ellipse([column - 6, row - 6, column + 6, row + 6], fill="red")
         draw.text((column + 10, row - 6), s.label, fill="red", font_size=28)
-        print(f"{s.label:12s} {s.x * 100:5.0f} cm forward {s.y * 100:5.0f} cm left   fit {s.fit:.2f}")
+        is_box = len(SIZES.get(s.label, ())) == 3
+        note = "" if is_box or s.fit >= FALLEN_BELOW else "   lying, or not straight"
+        print(
+            f"{s.label:12s} {s.x * 100:5.0f} cm forward {s.y * 100:5.0f} cm left  "
+            f" {s.size[0] * 1000:3.0f} mm wide {s.size[2] * 1000:3.0f} mm high   fit {s.fit:.2f}{note}"
+        )
     PICTURE.parent.mkdir(exist_ok=True)
     picture.save(PICTURE)
     print("Nothing found." if not seen else "", "Picture:", PICTURE)
@@ -67,7 +73,7 @@ def fetch(robot: So101Robot, thing: str, setup: Setup, size: str) -> None:
 
     webcam = Webcam(setup.camera)
     try:
-        camera = TableCamera(webcam, Detector(size), setup.lens)
+        camera = TableCamera(webcam, Detector(size), setup.lens_now(webcam()[1]))
         ok, message = RealDesk(robot, camera, allowed, tell=print).fetch(thing)
         print("Done:" if ok else "Not done:", message)
     finally:

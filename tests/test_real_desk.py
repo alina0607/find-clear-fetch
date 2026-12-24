@@ -1,9 +1,12 @@
 """The programs for the real arm, run from end to end with a simulated arm and camera."""
 
+import cv2
 import mujoco
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
 
+from find_clear_fetch.perception.align import knocked
 from find_clear_fetch.perception.table_camera import SMALL, Lens, TableCamera
 from find_clear_fetch.robot import JOINTS, RobotFault, so101
 from find_clear_fetch.robot.real_desk import RealDesk, Setup, is_folded
@@ -36,7 +39,8 @@ class SimFollower:
 
 
 class SimWebcam:
-    def __init__(self, model, data):
+    def __init__(self, model, data, things):
+        self.things = things
         self.model, self.data, self.renderer = model, data, mujoco.Renderer(model, *SIZE)
         self.count = 0
 
@@ -51,7 +55,7 @@ class SimWebcam:
         seg = self.renderer.render().copy()
         self.renderer.disable_segmentation_rendering()
         found = []
-        for name, thing in THINGS.items():
+        for name, thing in self.things.items():
             mask = (seg[..., 1] == mujoco.mjtObj.mjOBJ_GEOM) & (seg[..., 0] == self.model.geom(name).id)
             if mask.any():
                 found.append((thing.kind, self.lens.straighten(mask.astype(np.uint8) * 255) > 127))
@@ -59,13 +63,14 @@ class SimWebcam:
 
 
 @pytest.fixture
-def desk(monkeypatch):
+def desk(monkeypatch, request):
     monkeypatch.setattr(so101.time, "sleep", lambda s: None)
-    model = build_model(THINGS)
+    things = getattr(request, "param", THINGS)
+    model = build_model(things)
     data = mujoco.MjData(model)
     wrong = np.array([0, 0.04, -0.03, 0.02, 0])
     robot = So101Robot(SimFollower(model, data, wrong), Mapping(wrong), pace=0.4)
-    webcam, cam, axes = SimWebcam(model, data), model.camera(CAMERA), np.zeros(9)
+    webcam, cam, axes = SimWebcam(model, data, things), model.camera(CAMERA), np.zeros(9)
     mujoco.mju_quat2Mat(axes, cam.quat)
     lens = Lens(cam.pos.copy(), axes.reshape(3, 3), 0.5 / np.tan(np.radians(float(cam.fovy[0])) / 2))
     webcam.lens = lens
@@ -81,6 +86,15 @@ def test_it_sees_and_fetches_through_the_real_programs(desk):
     ok, message = real.fetch("mouse")
     assert ok, message
     assert data.body("mouse").xpos[:2] == pytest.approx([0.13, -0.28], abs=0.04)
+
+
+@pytest.mark.parametrize("desk", [{"bottle": Placement("bottle", 0.25, 0.0)}], indirect=True)
+def test_a_bottle_comes_standing(desk):
+    real, data = desk
+    ok, message = real.fetch("bottle")
+    assert ok, message
+    assert data.body("bottle").xpos[:2] == pytest.approx([0.13, -0.28], abs=0.04)
+    assert data.body("bottle").xmat[8] > 0.95
 
 
 def test_nothing_moves_without_permission(desk):
@@ -105,3 +119,19 @@ def test_the_setup_survives_saving(tmp_path):
     setup.save(tmp_path / "desk.json")
     back = Setup.load(tmp_path / "desk.json")
     assert back.camera == 1 and back.lens.bend == -0.1 and back.offset == pytest.approx(setup.offset)
+
+
+def test_a_knocked_camera_is_corrected_from_the_table():
+    x, y = np.meshgrid(np.linspace(0.1, 0.45, 5), np.linspace(-0.2, 0.2, 5))
+    spots, size = np.column_stack([x.ravel(), y.ravel(), np.zeros(x.size)]), (720, 1280)
+    up = np.array([-0.26, 0, 0.966]) / np.hypot(0.26, 0.966)
+    axes = np.column_stack([[0, 1, 0], up, np.cross([0, 1, 0], up)])
+    before = Lens(np.array([0.90, 0.0, 0.28]), axes, 0.8, -0.14)
+    turn = Rotation.from_euler("xyz", [0.6, -0.8, 1.5], degrees=True).as_matrix()
+    after = Lens(before.position + [0.01, -0.008, 0.006], turn @ axes, 0.8, -0.14)
+    seen_before, seen_after = before.project(spots, *size), after.project(spots, *size)
+    shift, _ = cv2.findHomography(seen_before, seen_after)
+    found = knocked(before, shift, size)
+    assert np.abs(seen_before - seen_after).max() > 10
+    assert np.abs(found.project(spots, *size) - seen_after).max() < 1.5
+    assert found.position == pytest.approx(after.position, abs=0.01)

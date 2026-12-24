@@ -178,6 +178,12 @@ def on_the_table(mask: np.ndarray, camera: Camera) -> bool:
     return TABLE_X[0] < x < TABLE_X[1] and TABLE_Y[0] < y < TABLE_Y[1]
 
 
+def neutral(picture: np.ndarray) -> np.ndarray:
+    """Take the colour of the lamps out, so that amber bottles do not drown in orange light."""
+    usual = picture.reshape(-1, picture.shape[-1]).mean(axis=0)
+    return np.clip(picture * (usual.mean() / np.maximum(usual, 1)), 0, 255).astype(np.uint8)
+
+
 class TableCamera:
     def __init__(
         self,
@@ -195,7 +201,7 @@ class TableCamera:
 
     def look(self) -> Frame:
         taken, picture = self.grab()
-        self.sharp = cv2.cvtColor(self.lens.straighten(picture), cv2.COLOR_BGR2RGB)
+        self.sharp = neutral(cv2.cvtColor(self.lens.straighten(picture), cv2.COLOR_BGR2RGB))
         small = cv2.resize(self.sharp, SMALL[::-1], interpolation=cv2.INTER_AREA)
         masks = []
         for label, mask in self.detect(self.sharp):

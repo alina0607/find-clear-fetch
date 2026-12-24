@@ -6,18 +6,24 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from find_clear_fetch.agent import BOX_SIZES, FetchAgent, planning_model
 from find_clear_fetch.learning.policy import Learned
+from find_clear_fetch.perception.align import knocked, moved, table_shift
 from find_clear_fetch.perception.pose import FALLEN_BELOW, locate
 from find_clear_fetch.perception.table_camera import Lens, TableCamera
 from find_clear_fetch.sim.arm import REST, Arm
+from find_clear_fetch.sim.scene import OBJECTS
 
 from . import Robot, RobotFault
 from .so101 import SLOW, So101Robot
 
 SETUP = Path("data/arm/desk.json")
+MOST_KNOCKED = 60.0  # pixels at 720 lines; after a bigger knock the camera has to be calibrated again
+_bottle = OBJECTS["bottle"].size
+SIZES = BOX_SIZES | {"bottle": (_bottle[0] / 2, _bottle[2])}  # what `locate` should expect on this desk
 FOLDED = np.array([np.pi, 0.7, 0.7, 0.9, np.pi])  # radians each joint may differ from the resting pose
 
 
@@ -28,18 +34,35 @@ class Setup:
     lens: Lens
     offset: np.ndarray
     camera: int  # number of the camera
+    reference: np.ndarray | None = None  # what the camera saw during the calibration
 
     def save(self, path: Path = SETUP) -> None:
         raw = {"lens": self.lens.as_dict(), "offset": self.offset.tolist(), "camera": self.camera}
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(raw, indent=1) + "\n")
+        if self.reference is not None:
+            cv2.imwrite(str(path.with_suffix(".png")), self.reference)
 
     @classmethod
     def load(cls, path: Path = SETUP) -> "Setup":
         if not path.exists():
             raise SystemExit(f"{path} is missing; run scripts/calibrate_desk.py first")
         raw = json.loads(path.read_text())
-        return cls(Lens.from_dict(raw["lens"]), np.array(raw["offset"]), raw["camera"])
+        reference = cv2.imread(str(path.with_suffix(".png")))
+        return cls(Lens.from_dict(raw["lens"]), np.array(raw["offset"]), raw["camera"], reference)
+
+    def lens_now(self, picture: np.ndarray, tell: Callable[[str], None] = print) -> Lens:
+        """The lens, corrected if somebody has knocked the camera since the calibration."""
+        if self.reference is None:
+            raise SystemExit("The picture of the calibration is missing; run scripts/calibrate_desk.py first")
+        height, width = picture.shape[:2]
+        middle = np.array([width / 2, 0.65 * height])
+        shift = table_shift(self.reference, picture)
+        distance = np.inf if shift is None else np.linalg.norm(moved(shift, middle) - middle) * 720 / height
+        if distance > MOST_KNOCKED:
+            raise SystemExit("The camera has moved too far; run scripts/calibrate_desk.py again")
+        tell(f"The camera moved by {distance:.0f} pixels since the calibration; this is corrected.")
+        return knocked(self.lens, shift, (height, width))
 
 
 def is_folded(joints: np.ndarray) -> bool:
@@ -95,17 +118,17 @@ class RealDesk:
         return [(s.label, s.x, s.y) for s in find(self.camera)]
 
     def fetch(self, thing: str, remembered: tuple[float, float] | None = None) -> tuple[bool, str]:
-        if thing not in BOX_SIZES:
+        if thing not in SIZES:
             return False, f"I have not learned how to hold a {thing}"
         if not self.allow(f"The arm will move now to fetch the {thing}."):
             return False, "I was not allowed to move"
         agent = FetchAgent(
-            self.arm, self.camera, Learned, target=thing, tell=self.tell, remembered=remembered
+            self.arm, self.camera, Learned, target=thing, tell=self.tell, remembered=remembered, sizes=SIZES
         )
         report = agent.run()
         return report.ok, report.reason
 
 
 def find(camera: TableCamera):
-    seen = locate(camera.believed, camera.look().masks, BOX_SIZES)
+    seen = locate(camera.believed, camera.look().masks, SIZES)
     return [s for s in seen if s.label != "cup" or s.fit >= FALLEN_BELOW]
