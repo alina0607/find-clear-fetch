@@ -64,7 +64,8 @@ def test_rule_picks_up_single_snacks(env):
     assert wins >= 6
 
 
-def test_squeezing_hard_breaks_the_snack(env):
+def test_squeezing_hard_breaks_the_snack(env, monkeypatch):
+    monkeypatch.setattr("find_clear_fetch.learning.pick_env.GENTLE", 1.0)  # without the limit
     broken = 0
     for seed in range(5):
         env.rng = np.random.default_rng(seed)
@@ -242,6 +243,6 @@ def test_nobody_presses_on_what_the_fingers_stand_on():
 
 
 def test_the_jaw_never_squeezes_hard():
-    assert next_jaw(0.20, -0.03, jaw=0.21) == pytest.approx(0.17)  # closing freely
-    assert next_jaw(0.17, -0.03, jaw=0.20) == pytest.approx(0.20 - GENTLE)  # something is between the fingers
-    assert next_jaw(0.16, 0.03, jaw=0.20) == pytest.approx(0.19)  # opening is always possible
+    assert next_jaw(0.10, -0.03, jaw=0.11) == pytest.approx(0.07)  # closing freely
+    assert next_jaw(0.07, -0.03, jaw=0.10) == pytest.approx(0.10 - GENTLE)  # something is between the fingers
+    assert next_jaw(0.06, 0.03, jaw=0.10) == pytest.approx(0.09)  # opening is always possible
