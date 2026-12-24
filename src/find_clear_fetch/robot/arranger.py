@@ -16,7 +16,7 @@ Area = tuple[float, float, float, float]
 VIEWS = (CENTRE[0], CENTRE[1] - 0.06), (CENTRE[0] - 0.03, CENTRE[1])
 PILE = 0.16, -0.31  # middle of the snacks to take from
 PILE_AREA = 0.07, 0.27, -0.43, -0.12  # x from, to, y from, to
-# Snacks may be taken from farther around than they are put; whether the arm gets there is planned for each one.
+# Snacks may be taken from farther around than they are put. Whether the arm gets there is planned for each.
 TAKE_AREA = -0.05, 0.40, -0.50, -0.10
 PATTERN_AREA = CENTRE[0] - 0.12, CENTRE[0] + 0.12, CENTRE[1] - 0.12, CENTRE[1] + 0.12
 APART = 0.028  # metres between snacks that are put back, so that the fingers fit in between next time
