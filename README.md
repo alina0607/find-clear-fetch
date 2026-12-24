@@ -355,6 +355,7 @@ broken off after one pick each (rule held, network missed). A known remaining ga
 
 ```bash
 .venv/bin/python scripts/talk.py --snacks                      # typed wish, simulated table
+.venv/bin/python scripts/talk.py --snacks --voice              # spoken wish
 .venv/bin/python scripts/arrange_snacks.py --kind heart        # without the language model
 .venv/bin/python scripts/train_pick.py                         # reinforcement learning, on the processor
 .venv/bin/python scripts/train_pattern.py
@@ -372,6 +373,9 @@ environment, because LeRobot asks for an older torch:
 ```bash
 uv venv --python 3.12 .venv-robot
 uv pip install --python .venv-robot/bin/python -e ".[robot,perception,assistant,video,dev]"
+# only for --voice: the language data that the speaking voice needs
+uv pip install --python .venv-robot/bin/python \
+  https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 .venv-robot/bin/python scripts/check_arm.py        # reads all motors, never moves them
 .venv-robot/bin/python scripts/check_range.py      # compares joints turned by hand with the stored limits
 .venv-robot/bin/python scripts/calibrate_desk.py   # finds the camera; you move the arm by hand
