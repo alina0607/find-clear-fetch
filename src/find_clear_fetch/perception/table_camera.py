@@ -6,6 +6,7 @@ It offers the agent the same things as the simulated camera: `believed`, where t
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import cv2
 import numpy as np
@@ -60,12 +61,12 @@ class Lens:
         kept = min(1.0, width / height * SMALL[0] / SMALL[1])  # share of the height left after cutting
         return Camera(self.position, self.axes, self.focal * SMALL[0] / kept, *SMALL)
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> dict[str, Any]:
         place = {"position": self.position.tolist(), "axes": self.axes.tolist()}
         return place | {"focal": self.focal, "bend": self.bend}
 
     @classmethod
-    def from_dict(cls, raw: dict) -> "Lens":
+    def from_dict(cls, raw: dict[str, Any]) -> "Lens":
         return cls(np.array(raw["position"]), np.array(raw["axes"]), raw["focal"], raw["bend"])
 
 

@@ -9,6 +9,10 @@ Usage: .venv-robot/bin/python scripts/check_arm.py            # finds the port i
 
 import argparse
 import time
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from lerobot.motors.motors_bus import SerialMotorsBus
 
 MOTORS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")  # ids 1 to 6
 STEPS_PER_TURN = 4096
@@ -27,7 +31,7 @@ def find_port() -> str:
     return ports[0].replace("/dev/tty.", "/dev/cu.")
 
 
-def open_bus(port: str):
+def open_bus(port: str) -> "SerialMotorsBus":
     from lerobot.motors import Motor, MotorNormMode
     from lerobot.motors.motors_bus import SerialMotorsBus
 
@@ -37,14 +41,14 @@ def open_bus(port: str):
     return bus
 
 
-def read(bus, register: str, name: str) -> int | None:
+def read(bus: "SerialMotorsBus", register: str, name: str) -> int | None:
     try:
         return int(bus.read(register, name, normalize=False))
     except (ConnectionError, RuntimeError, OSError):
         return None
 
 
-def report(bus) -> list[str]:
+def report(bus: "SerialMotorsBus") -> list[str]:
     """Names of the motors that answer, after printing the state of all of them."""
     alive = []
     print(f"{'motor':14s} {'angle':>7s} {'volts':>6s} {'temp':>5s}")
@@ -63,7 +67,7 @@ def report(bus) -> list[str]:
     return alive
 
 
-def watch(bus, names: list[str], seconds: float) -> dict[str, int]:
+def watch(bus: "SerialMotorsBus", names: list[str], seconds: float) -> dict[str, int]:
     """How far each joint was turned by hand, in steps."""
     low, high = {}, {}
     end = time.monotonic() + seconds

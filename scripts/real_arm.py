@@ -61,7 +61,7 @@ def hold(robot: So101Robot) -> None:
     print("The first of these turns should have gone to the arm's right, seen from behind the arm.")
 
 
-def fetch(robot: So101Robot, thing: str, setup, size: str) -> None:
+def fetch(robot: So101Robot, thing: str, setup: Setup, size: str) -> None:
     from find_clear_fetch.perception.table_camera import Detector, TableCamera, Webcam
     from find_clear_fetch.robot.real_desk import RealDesk
 

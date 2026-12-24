@@ -10,11 +10,18 @@ before the motors are switched on.
 """
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from itertools import product
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from . import JOINTS, RobotFault
+
+if TYPE_CHECKING:
+    from lerobot.motors.motors_bus import SerialMotorsBus
+    from lerobot.robots.so_follower import SO101Follower
 
 GRIPPER_CLOSED_AT = -0.17  # model angle at LeRobot's 0, closed
 STEPS_PER_TURN = 4096
@@ -23,7 +30,11 @@ MAX_LAG = 0.35  # radians a joint may trail its goal before we assume it is bloc
 LAG_SECONDS = 0.5
 SLOW = 0.4  # share of the simulated speed
 JUMPED = 3.0  # degrees a joint may move when the motors are switched on
+JUMPED_STEPS = JUMPED / 360 * STEPS_PER_TURN
 HOT, VOLTS = 55, (11.0, 13.5)  # degrees Celsius; range for the 12 V supply
+# The settings LeRobot uses for this arm. The second set keeps the gripper from burning out while it holds.
+CONTROL = {"P_Coefficient": 16, "I_Coefficient": 0, "D_Coefficient": 32}
+GRIPPER_PROTECTION = {"Max_Torque_Limit": 500, "Protection_Current": 250, "Overload_Torque": 25}
 
 
 @dataclass(frozen=True)
@@ -44,7 +55,7 @@ class Mapping:
         return joints, GRIPPER_CLOSED_AT + observation["gripper.pos"] / 100 * self.gripper_span
 
 
-def open_follower(port: str):
+def open_follower(port: str) -> "SO101Follower":
     """A LeRobot follower that can be read. Its motors stay off."""
     from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig
 
@@ -58,14 +69,25 @@ def open_follower(port: str):
     return follower
 
 
-def gripper_span(bus) -> float:
+def gripper_span(bus: "SerialMotorsBus") -> float:
     c = bus.calibration["gripper"]
     return (c.range_max - c.range_min) / STEPS_PER_TURN * 2 * np.pi
 
 
-def switch_on(bus, wait=time.sleep) -> None:
+def switch_on(bus: "SerialMotorsBus", wait: Callable[[float], None] = time.sleep) -> None:
     """Make the motors hold the arm exactly where it is, or leave them off and say why."""
     bus.disable_torque()
+    _check_supply(bus)
+    _configure(bus)
+    before = _position_within_limits(bus)
+    try:
+        _hold(bus, before, wait)
+    except BaseException:  # also when the user stops the program
+        bus.disable_torque(num_retry=5)
+        raise
+
+
+def _check_supply(bus: "SerialMotorsBus") -> None:
     for name in bus.motors:
         warm = bus.read("Present_Temperature", name, normalize=False)
         volts = bus.read("Present_Voltage", name, normalize=False) / 10
@@ -73,36 +95,39 @@ def switch_on(bus, wait=time.sleep) -> None:
             raise RobotFault(f"{name} is too hot: {warm} degrees")
         if not VOLTS[0] <= volts <= VOLTS[1]:
             raise RobotFault(f"{name} gets {volts:.1f} volts instead of 12")
-    # The settings LeRobot uses for this arm.
+
+
+def _configure(bus: "SerialMotorsBus") -> None:
     bus.configure_motors()
     bus.set_operating_mode("position")
-    for name in bus.motors:
-        for register, value in (("P_Coefficient", 16), ("I_Coefficient", 0), ("D_Coefficient", 32)):
-            bus.write(register, name, value, normalize=False)
-    for register, value in (("Max_Torque_Limit", 500), ("Protection_Current", 250), ("Overload_Torque", 25)):
-        bus.write(register, "gripper", value, normalize=False)  # so that it cannot burn out while holding
+    for name, (register, value) in product(bus.motors, CONTROL.items()):
+        bus.write(register, name, value, normalize=False)
+    for register, value in GRIPPER_PROTECTION.items():
+        bus.write(register, "gripper", value, normalize=False)
 
-    slack = JUMPED / 360 * STEPS_PER_TURN
-    before = bus.sync_read("Present_Position", normalize=False)
-    for name, position in before.items():
+
+def _position_within_limits(bus: "SerialMotorsBus") -> dict[str, int]:
+    position = bus.sync_read("Present_Position", normalize=False)
+    for name, steps in position.items():
         c = bus.calibration[name]
-        if not c.range_min - slack <= position <= c.range_max + slack:
+        if not c.range_min - JUMPED_STEPS <= steps <= c.range_max + JUMPED_STEPS:
             raise RobotFault(f"{name} is beyond its limits, please move it by hand")
-    try:
-        bus.sync_write("Goal_Position", before, normalize=False)
-        goals = bus.sync_read("Goal_Position", normalize=False)
-        if any(abs(goals[n] - before[n]) > 2 for n in before):
-            raise RobotFault("the motors did not accept their present position as target")
-        bus.enable_torque()
-        for _ in range(5):
-            wait(0.1)
-            after = bus.sync_read("Present_Position", normalize=False)
-            moved = max(before, key=lambda n: abs(after[n] - before[n]))
-            if abs(after[moved] - before[moved]) > slack:
-                raise RobotFault(f"{moved} moved when the motors were switched on")
-    except (RobotFault, ConnectionError, OSError):
-        bus.disable_torque(num_retry=5)
-        raise
+    return position
+
+
+def _hold(bus: "SerialMotorsBus", before: dict[str, int], wait: Callable[[float], None]) -> None:
+    """Switch on with the present position as target, then watch for half a second that nothing moves."""
+    bus.sync_write("Goal_Position", before, normalize=False)
+    goals = bus.sync_read("Goal_Position", normalize=False)
+    if any(abs(goals[n] - before[n]) > 2 for n in before):
+        raise RobotFault("the motors did not accept their present position as target")
+    bus.enable_torque()
+    for _ in range(5):
+        wait(0.1)
+        after = bus.sync_read("Present_Position", normalize=False)
+        moved = max(before, key=lambda n: abs(after[n] - before[n]))
+        if abs(after[moved] - before[moved]) > JUMPED_STEPS:
+            raise RobotFault(f"{moved} moved when the motors were switched on")
 
 
 class So101Robot:
