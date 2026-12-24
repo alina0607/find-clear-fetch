@@ -86,16 +86,18 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     camera = HandCamera.load()
     keep_off = [tuple(map(float, thing.split(","))) for thing in args.keep_off]
+    rows: list[dict] = []
     with (physical if args.port else simulated)(args, camera) as (robot, look):
         hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look)
 
-        def done(rows: list[dict]) -> None:
+        def done(so_far: list[dict]) -> None:
+            rows[:] = so_far  # still there if the user stops the arm
             (args.out / "grasps.json").write_text(json.dumps(rows, indent=1) + "\n")
             for i, (name, picture) in enumerate(hand.pictures):
                 cv2.imwrite(str(args.out / f"{len(rows):03d}_{i}_{name}.png"), picture)
             hand.pictures = []
 
-        rows = duel(hand, {"rule": Rule(), "learned": Learned.load(args.net)}, args.pairs, args.out, done)
+        duel(hand, {"rule": Rule(), "learned": Learned.load(args.net)}, args.pairs, args.out, done)
     by_policy = defaultdict(list)
     for row in rows:
         by_policy[row["policy"]].append(row)

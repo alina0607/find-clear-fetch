@@ -21,6 +21,7 @@ from find_clear_fetch.robot.arranger import (
     to_table,
     within,
 )
+from find_clear_fetch.robot.pick_real import RealPick
 from find_clear_fetch.robot.snack_desk import SnackDesk
 from find_clear_fetch.robot.snack_hand import SnackHand, pushes, snack_arm, under_fingers
 from find_clear_fetch.sim.arm import REST
@@ -236,3 +237,14 @@ def test_a_snack_in_the_wrong_place_is_laid_again():
     report = Arranger(hand, Rule(), by_formula, quiet).arrange("circle", 8)
     assert report.ok and report.repairs == 1 and len(report.attempts) == 1
     assert np.linalg.norm(table.spots()[:, :2] - to_table(circle[[2]])[0], axis=1).min() < 0.01
+
+
+def test_no_joint_whips_round_during_an_attempt(monkeypatch):
+    """The real arm refuses jumps, which a small movement of a stretched arm can ask for."""
+    _, hand = make_hand([[0.16, -0.31]])
+    hand.get_ready()
+    pick = RealPick(hand.arm, hand.camera, hand.look)
+    before = hand.arm.robot.commanded.copy()
+    monkeypatch.setattr("find_clear_fetch.robot.pick_real.follow", lambda arm, joints, *_: joints + 0.6)
+    pick.step(np.zeros(5))
+    assert np.abs(hand.arm.robot.commanded - before).max() < np.radians(4.0) * 5

@@ -21,6 +21,8 @@ from find_clear_fetch.learning.pick_env import (
 from find_clear_fetch.perception.hand_camera import HandCamera, in_picture, snack_mask
 from find_clear_fetch.sim.arm import Arm
 
+TURN = 0.25  # radians a joint turns at most per decision; a stretched arm would have to whip round
+
 
 class RealPick:
     """One attempt, starting with open fingers above a snack. `look` returns the newest hand picture."""
@@ -65,7 +67,7 @@ class RealPick:
         self.jaw = float(np.clip(self.jaw + change[4], SHUT, OPEN + 0.02))
         robot = self.arm.robot
         begin, jaw = robot.commanded.copy(), robot.commanded_gripper
-        end = follow(self.arm, begin, self.goal, self.yaw)
+        end = begin + np.clip(follow(self.arm, begin, self.goal, self.yaw) - begin, -TURN, TURN)
         ticks = max(1, round(STEP / robot.period))
         self.before = self.squeeze
         for k in range(1, ticks + 1):

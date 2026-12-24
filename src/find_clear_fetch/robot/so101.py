@@ -34,7 +34,8 @@ SAG_SHARE, MOST_SAG = 0.05, np.radians(7)  # per command; radians
 SLOW = 0.4  # share of the simulated speed
 JUMPED = 3.0  # degrees a joint may move when the motors are switched on
 JUMPED_STEPS = JUMPED / 360 * STEPS_PER_TURN
-WARM, COOL, LONGEST_BREAK = 50, 44, 2400  # degrees Celsius at which a break starts and ends; seconds
+# Degrees Celsius at which a break starts and ends; seconds. The motors protect themselves at 70 degrees.
+WARM, COOL, LONGEST_BREAK = 58, 50, 2400
 HOT, VOLTS = 55, (11.0, 13.5)  # degrees Celsius; range for the 12 V supply
 # The settings LeRobot uses for this arm. The second set keeps the gripper from burning out while it holds.
 CONTROL = {"P_Coefficient": 16, "I_Coefficient": 0, "D_Coefficient": 32}
