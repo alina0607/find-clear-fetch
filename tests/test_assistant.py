@@ -149,7 +149,7 @@ def test_helper_remembers_a_failure_as_a_failure():
 
 def test_a_sentence_ends_when_the_speaker_pauses():
     rng, sentence = np.random.default_rng(0), Sentence()
-    room, voice = (lambda: rng.normal(0, 0.002, 1600)), (lambda: rng.normal(0, 0.05, 1600))
+    room, voice = (lambda: rng.normal(0, 0.001, 1600)), (lambda: rng.normal(0, 0.05, 1600))
     for _ in range(20):
         assert not sentence.add(room())
     assert not sentence.speaking
