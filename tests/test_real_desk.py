@@ -205,7 +205,7 @@ def test_alone_it_lies_down_where_it_lay_and_only_then_switches_off(desk, monkey
 
 
 def test_a_break_is_taken_lying_down_and_without_power(desk, monkeypatch):
-    robot, events, degrees = desk[0].robot, [], iter([51, 47, 44])
+    robot, events, degrees = desk[0].robot, [], iter([58, 53, so101.COOL])
     lying = robot.joints()
     robot.follower.bus = SimpleNamespace(disable_torque=lambda num_retry: events.append(robot.joints()))
     monkeypatch.setattr(robot, "temperature", lambda: next(degrees), raising=False)
