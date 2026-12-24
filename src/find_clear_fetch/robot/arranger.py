@@ -33,6 +33,7 @@ class Report:
     attempts: list[Attempt] = field(default_factory=list)
     landed: list[float] = field(default_factory=list)  # metres from the wanted place
     pushes: int = 0
+    fruitless: int = 0  # pushes since the last snack was picked up
     spoiler: int | None = None  # which of `lying` spoils the pattern
     repairs: int = 0
     reason: str = "done"
@@ -45,7 +46,7 @@ class Report:
 @dataclass(frozen=True)
 class Limits:
     misses: int  # in a row
-    pushes: int
+    pushes: int  # without picking anything up in between
 
 
 class Arranger:
@@ -55,7 +56,7 @@ class Arranger:
         self.correction = np.zeros(2)  # metres by which snacks land beside their place, learned on the way
         self.on_change: Callable[[Report], None] = lambda report: None
 
-    def arrange(self, kind: str, count: int, most_misses: int = 3, most_pushes: int = 6) -> Report:
+    def arrange(self, kind: str, count: int, most_misses: int = 3, most_pushes: int = 4) -> Report:
         report = Report(kind, count, np.zeros((0, 2)))
         self.hand.get_ready()
         try:
@@ -65,7 +66,7 @@ class Arranger:
         self.hand.arm.rest()
         return report
 
-    def clear(self, most_misses: int = 6, most_pushes: int = 6) -> Report:
+    def clear(self, most_misses: int = 6, most_pushes: int = 4) -> Report:
         """Carry the snacks that lie where the pattern goes back to the pile."""
         report = Report("empty table", 0, np.zeros((0, 2)))
         self.hand.get_ready()
@@ -170,10 +171,11 @@ class Arranger:
             return False
         if len(report.attempts) > before:
             return True
-        if report.pushes >= limits.pushes or not self.hand.push_apart(seen, area):
+        if report.fruitless >= limits.pushes or not self.hand.push_apart(seen, area):
             report.reason = "I cannot get my fingers around any more snacks"
             return False
         report.pushes += 1
+        report.fruitless += 1
         return True
 
     def _take(self, report: Report, pile: Survey, avoided: list[np.ndarray], area: Area) -> float | None:
@@ -186,6 +188,7 @@ class Arranger:
             report.attempts.append(attempt)
             self.hand.picture("held" if attempt.held else "missed")
             if attempt.held:
+                report.fruitless = 0
                 return attempt.jaw
             self.note("I closed my fingers on nothing.")
             avoided.append(snack.spot)
