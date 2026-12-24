@@ -14,6 +14,7 @@ from find_clear_fetch.assistant.brain import Brain, Qwen
 from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.learning.pattern import KINDS, PatternPlanner, counts
+from find_clear_fetch.robot.arranger import sentences
 from find_clear_fetch.sim.desk import THINGS, random_desk
 from find_clear_fetch.sim.sim_desk import SimDesk
 
@@ -57,6 +58,8 @@ def main() -> None:
             voice.say_meanwhile(text)
 
     if args.snacks:
+        if voice:
+            voice.prepare(sentences(8) + sentences(12))
         with snack_desk(args, tell) as desk:
             talk(desk, args.memory, voice, say, [], {kind: counts(kind) for kind in KINDS})
         return

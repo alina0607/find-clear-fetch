@@ -5,6 +5,7 @@ import queue
 import shutil
 import tempfile
 import threading
+from collections.abc import Iterable
 from pathlib import Path
 
 import numpy as np
@@ -79,9 +80,14 @@ class Voice:
     def say_meanwhile(self, text: str) -> None:
         """Speak while the arm goes on working. What would come much too late is left out."""
         if self._waiting.unfinished_tasks < 2:
+            self.prepare([text])
+            self._waiting.put(self._known[text])
+
+    def prepare(self, texts: Iterable[str]) -> None:
+        """Make the sound of sentences that will be needed, so that nothing has to wait for it."""
+        for text in texts:
             if text not in self._known:
                 self._known[text] = self.synthesize(text)
-            self._waiting.put(self._known[text])
 
     def _play(self) -> None:
         import sounddevice

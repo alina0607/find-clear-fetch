@@ -24,6 +24,7 @@ EDGE = 1.15  # units of the pattern; what lies farther out does not belong to it
 TAKEN = 0.018  # metres around a place in which nothing else may lie
 TWICE = 0.016  # metres within which two views show the same snack
 REPAIRS = 5  # snacks that may be laid again because they spoil the pattern
+MISSED, OUT_OF_PLACE = "I missed it. I try again.", "One snack is out of place. I lay it again."
 AGAIN = 2  # snacks that may be taken without looking at the pile again
 SAME = 0.012  # metres within which a snack is the one that was just laid
 
@@ -133,7 +134,7 @@ class Arranger:
                     return
                 report.repairs += 1
                 spoiler = to_table(report.lying[[report.spoiler]])[0]
-                self.note("One snack is out of place. I lay it again.")
+                self.note(OUT_OF_PLACE)
                 seen, area, room = self._best_view(surveys, spoiler), around(spoiler), PATTERN_AREA
                 report.lying = np.delete(report.lying, report.spoiler, axis=0)
                 spots = spots[np.linalg.norm(spots - spoiler, axis=1) > 0.001]
@@ -152,7 +153,7 @@ class Arranger:
         if self.pile is None or self.looks_saved >= AGAIN:
             self.looks_saved = 0
             seen = self.hand.survey(PILE, "pile")
-            self.note(f"I see {snacks(len(seen.whole()[0]))} in the pile.")
+            self.note(in_pile(len(seen.whole()[0])))
             return seen
         self.looks_saved += 1
         return self.pile
@@ -185,7 +186,7 @@ class Arranger:
         if wanted is None and not len(report.lying):
             self.note(f"Now I lay out the {report.kind} with {snacks(report.count)}.")
         else:
-            self.note(f"I have laid {len(report.lying)} of {snacks(report.count)}.")
+            self.note(laid(len(report.lying), report.count))
         return spots, surveys
 
     def _go_on(self, report: Report, before: int, seen: Survey, area: Area, limits: Limits) -> bool:
@@ -221,7 +222,7 @@ class Arranger:
                 report.fruitless = 0
                 self.pile = pile.without(snack) if area == TAKE_AREA else None
                 return attempt.jaw
-            self.note("I missed it. I try again.")
+            self.note(MISSED)
             avoided.append(snack.spot)
             return None
         return None
@@ -247,6 +248,20 @@ class Arranger:
 
 def snacks(number: int) -> str:
     return "one snack" if number == 1 else f"{number} snacks"
+
+
+def laid(number: int, count: int) -> str:
+    return f"I have laid {number} of {snacks(count)}."
+
+
+def in_pile(number: int) -> str:
+    return f"I see {snacks(number)} in the pile."
+
+
+def sentences(count: int) -> list[str]:
+    """What the robot will probably say while it lays out `count` snacks."""
+    told = [MISSED, OUT_OF_PLACE, clearing(0, first=True), *(laid(k, count) for k in range(count + 1))]
+    return told + [in_pile(k) for k in range(25)]
 
 
 def clearing(number: int, first: bool) -> str:
