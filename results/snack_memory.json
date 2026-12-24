@@ -1,0 +1,279 @@
+{
+ "told": [
+  [
+   "Please remember that Nora loves circles.",
+   "Please remember that Nora loves circles."
+  ],
+  [
+   "Please remember that I drink tea in the morning.",
+   "Please remember that I drink tea in the morning."
+  ],
+  [
+   "Remember that Leo's favorite shape is a triangle.",
+   "Remember that Leo's favorite shape is a triangle."
+  ],
+  [
+   "Please remember that Emma likes hearts made of ten snacks.",
+   "Please remember that Emma likes hearts made of ten snacks."
+  ],
+  [
+   "Remember that the blue cup belongs to Leo.",
+   "Remember that the blue cup belongs to Leo."
+  ],
+  [
+   "Please remember that Grandma always wants a smile.",
+   "Please remember that Grandma always wants a smile."
+  ],
+  [
+   "Remember that the kids like squares.",
+   "Remember that the kids like squares."
+  ],
+  [
+   "Please remember that Emma is allergic to nuts.",
+   "Please remember that Emma is allergic to nuts."
+  ],
+  [
+   "Remember that Nora does not like circles anymore, she prefers smiles now.",
+   "Remember that Nora does not like circles anymore. She prefers smiles now."
+  ]
+ ],
+ "wishes": [
+  {
+   "memory": true,
+   "wish": "Nora is coming over. Please lay out the pattern she likes.",
+   "heard": "Nora is coming over. Please lay out the pattern she likes.",
+   "facts": [
+    "The user said: Nora loves circles",
+    "The user said: Emma likes hearts made of ten snacks.",
+    "The user said: The kids like squares.",
+    "The user said: Nora does not like circles anymore. She prefers smiles now."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "smile",
+   "count": 12
+  },
+  {
+   "memory": true,
+   "wish": "Leo is here. Could you make his favorite shape with the snacks?",
+   "heard": "Leo is here. Could you make his favorite shape with the snacks?",
+   "facts": [
+    "The user said: Leo's favorite shape is a triangle.",
+    "The user said: Emma likes hearts made of ten snacks.",
+    "The user said: The blue cup belongs to Leo."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "triangle",
+   "count": 12
+  },
+  {
+   "memory": true,
+   "wish": "Arrange the snacks the way Emma likes them.",
+   "heard": "Arrange the snacks the way Emma likes them.",
+   "facts": [
+    "The user said: Emma likes hearts made of ten snacks.",
+    "The user said: The kids like squares.",
+    "The user said: Emma is allergic to nuts.",
+    "The user said: Nora does not like circles anymore. She prefers smiles now."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "heart",
+   "count": 10
+  },
+  {
+   "memory": true,
+   "wish": "Grandma is visiting. Lay out what she always wants.",
+   "heard": "Grandma is visiting. Lay out what she always wants.",
+   "facts": [
+    "The user said: Grandma always wants a smile."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "smile",
+   "count": 12
+  },
+  {
+   "memory": true,
+   "wish": "Please make the shape that the kids like.",
+   "heard": "Please make the shape that the kids like.",
+   "facts": [
+    "The user said: Leo's favorite shape is a triangle.",
+    "The user said: Emma likes hearts made of ten snacks.",
+    "The user said: The kids like squares.",
+    "The user said: Nora does not like circles anymore. She prefers smiles now."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "square",
+   "count": 12
+  },
+  {
+   "memory": true,
+   "wish": "Make Leo's favorite shape, but with nine snacks.",
+   "heard": "Make Leo's favorite shape, but with nine snacks.",
+   "facts": [
+    "The user said: Leo's favorite shape is a triangle.",
+    "The user said: Emma likes hearts made of ten snacks.",
+    "The user said: The blue cup belongs to Leo."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "triangle",
+   "count": 9
+  },
+  {
+   "memory": true,
+   "wish": "Surprise Emma with the snacks.",
+   "heard": "Surprise Emma with the snacks.",
+   "facts": [
+    "The user said: Emma likes hearts made of ten snacks.",
+    "The user said: Emma is allergic to nuts."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "heart",
+   "count": 10
+  },
+  {
+   "memory": true,
+   "wish": "Something for Nora, please.",
+   "heard": "Something for Nora, please.",
+   "facts": [
+    "The user said: Nora loves circles",
+    "The user said: Nora does not like circles anymore. She prefers smiles now."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "smile",
+   "count": 12
+  },
+  {
+   "memory": true,
+   "wish": "Lay out the pattern that Ben likes.",
+   "heard": "Lay out the pattern that Ben likes.",
+   "facts": [
+    "The user said: Emma likes hearts made of ten snacks.",
+    "The user said: The kids like squares.",
+    "The user said: Nora does not like circles anymore. She prefers smiles now."
+   ],
+   "right": true,
+   "action": "answer",
+   "pattern": "",
+   "count": 0
+  },
+  {
+   "memory": true,
+   "wish": "Make a square, please.",
+   "heard": "Make a square, please.",
+   "facts": [
+    "The user said: The kids like squares."
+   ],
+   "right": true,
+   "action": "arrange",
+   "pattern": "square",
+   "count": 12
+  },
+  {
+   "memory": false,
+   "wish": "Nora is coming over. Please lay out the pattern she likes.",
+   "heard": "Nora is coming over. Please lay out the pattern she likes.",
+   "facts": [],
+   "right": false,
+   "action": "ask",
+   "pattern": "",
+   "count": 0
+  },
+  {
+   "memory": false,
+   "wish": "Leo is here. Could you make his favorite shape with the snacks?",
+   "heard": "Leo is here. Could you make his favorite shape with the snacks?",
+   "facts": [],
+   "right": false,
+   "action": "ask",
+   "pattern": "",
+   "count": 0
+  },
+  {
+   "memory": false,
+   "wish": "Arrange the snacks the way Emma likes them.",
+   "heard": "Arrange the snacks the way Emma likes them.",
+   "facts": [],
+   "right": false,
+   "action": "answer",
+   "pattern": "",
+   "count": 0
+  },
+  {
+   "memory": false,
+   "wish": "Grandma is visiting. Lay out what she always wants.",
+   "heard": "Grandma is visiting. Lay out what she always wants.",
+   "facts": [],
+   "right": false,
+   "action": "ask",
+   "pattern": "",
+   "count": 0
+  },
+  {
+   "memory": false,
+   "wish": "Please make the shape that the kids like.",
+   "heard": "Please make the shape that the kids like.",
+   "facts": [],
+   "right": false,
+   "action": "ask",
+   "pattern": "",
+   "count": 0
+  },
+  {
+   "memory": false,
+   "wish": "Make Leo's favorite shape, but with nine snacks.",
+   "heard": "Make Leo's favorite shape, but with nine snacks.",
+   "facts": [],
+   "right": false,
+   "action": "arrange",
+   "pattern": "heart",
+   "count": 9
+  },
+  {
+   "memory": false,
+   "wish": "Surprise Emma with the snacks.",
+   "heard": "Surprise Emma with the snacks.",
+   "facts": [],
+   "right": true,
+   "action": "arrange",
+   "pattern": "heart",
+   "count": 12
+  },
+  {
+   "memory": false,
+   "wish": "Something for Nora, please.",
+   "heard": "Something for Nora, please.",
+   "facts": [],
+   "right": false,
+   "action": "ask",
+   "pattern": "",
+   "count": 0
+  },
+  {
+   "memory": false,
+   "wish": "Lay out the pattern that Ben likes.",
+   "heard": "Lay out the pattern that Ben likes.",
+   "facts": [],
+   "right": true,
+   "action": "answer",
+   "pattern": "",
+   "count": 0
+  },
+  {
+   "memory": false,
+   "wish": "Make a square, please.",
+   "heard": "Make a square, please.",
+   "facts": [],
+   "right": true,
+   "action": "arrange",
+   "pattern": "square",
+   "count": 12
+  }
+ ]
+}

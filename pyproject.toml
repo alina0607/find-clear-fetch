@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "find-clear-fetch"
 version = "0.1.0"
-description = "Find a hidden object on a cluttered table, clear the way, and fetch it."
+description = "A robot arm that picks up fragile snacks and lays them out as a pattern, on a spoken wish."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["mujoco>=4.2", "numpy", "pillow"]
@@ -14,7 +14,7 @@ dependencies = ["mujoco>=4.2", "numpy", "pillow"]
 perception = ["rfdetr>=1.13", "supervision", "torch"]
 learning = ["torch"]
 robot = ["lerobot[feetech]>=0.7", "opencv-python-headless", "scipy"]
-# The mlx packages run the language model and the voice on Apple computers only; see docs/handoff.md.
+# The mlx packages run the language model and the voice on Apple computers only; see docs/notes.md.
 assistant = [
     "mlx-lm; sys_platform == 'darwin'",
     "mlx-vlm; sys_platform == 'darwin'",

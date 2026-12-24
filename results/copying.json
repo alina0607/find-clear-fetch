@@ -1,0 +1,62 @@
+{
+ "600 demonstrations of the rule": [
+  {
+   "case": "as measured on the real arm",
+   "policy": "rule",
+   "attempts": 400,
+   "success": 0.755,
+   "interval": [
+    0.711,
+    0.795
+   ],
+   "broken": 0.0,
+   "disturbed_neighbours": 0.1425,
+   "seconds": 2.913907284768212,
+   "simulation_failed": 0
+  },
+  {
+   "case": "as measured on the real arm",
+   "policy": "learned",
+   "attempts": 400,
+   "success": 0.7525,
+   "interval": [
+    0.708,
+    0.792
+   ],
+   "broken": 0.0,
+   "disturbed_neighbours": 0.105,
+   "seconds": 3.0737541528239203,
+   "simulation_failed": 0
+  }
+ ],
+ "4000 demonstrations of the rule": [
+  {
+   "case": "as measured on the real arm",
+   "policy": "rule",
+   "attempts": 400,
+   "success": 0.755,
+   "interval": [
+    0.711,
+    0.795
+   ],
+   "broken": 0.0,
+   "disturbed_neighbours": 0.1425,
+   "seconds": 2.913907284768212,
+   "simulation_failed": 0
+  },
+  {
+   "case": "as measured on the real arm",
+   "policy": "learned",
+   "attempts": 400,
+   "success": 0.7825,
+   "interval": [
+    0.739,
+    0.82
+   ],
+   "broken": 0.0,
+   "disturbed_neighbours": 0.15,
+   "seconds": 2.965175718849841,
+   "simulation_failed": 0
+  }
+ ]
+}

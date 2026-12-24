@@ -1,12 +1,13 @@
 """Speech, memory and language model together: does "Nora's favourite pattern" become the pattern she likes?
 
-Every sentence is spoken by a synthetic voice, transcribed, and understood. What the robot is told goes into its
-memory; for a wish it looks up the facts that fit. The same wishes are also tried with an empty memory. The arm is
-not moved: only the pattern and the number of snacks it would lay out are compared.
+Every sentence is spoken by a synthetic voice, transcribed, and understood. What the robot is told goes into
+its memory; for a wish it looks up the facts that fit. The same wishes are also tried with an empty memory.
+The arm is not moved: only the pattern and the number of snacks it would lay out are compared.
 
 Usage: python scripts/evaluate_snack_memory.py
 """
 
+import argparse
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -17,7 +18,8 @@ from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.assistant.voice import LISTEN_RATE, SPEAK_RATE, Voice, resample
 from find_clear_fetch.learning.pattern import KINDS, counts
 
-OUT = Path("results/snack_memory.json")
+PATTERNS = {kind: counts(kind) for kind in KINDS}
+START = datetime(2026, 12, 20, 9, 0)
 # The people are invented. Some facts have nothing to do with patterns, and one is corrected later.
 TOLD = [
     "Please remember that Nora loves circles.",
@@ -58,36 +60,44 @@ class Table:
         return True, "Done."
 
 
+def tell(model: Qwen, sentences: list[str]) -> Memory:
+    """A memory of what the robot was told, five hours apart."""
+    memory = Memory()
+    for k, sentence in enumerate(sentences):
+        brain = Brain(model, [], memory, clock=lambda k=k: START + timedelta(hours=5 * k), patterns=PATTERNS)
+        Helper(brain, memory, Table(), lambda text: None, brain.clock).hear(sentence)
+    return memory
+
+
+def ask(model: Qwen, memory: Memory, wish: tuple, sentence: str) -> dict:
+    """What the robot would do with a wish, and whether that is right."""
+    text, actions, pattern, count = wish
+    brain = Brain(model, [], memory, clock=lambda: START + timedelta(days=3), patterns=PATTERNS)
+    decision = brain.decide(sentence, [])
+    right = decision.action in actions and decision.pattern == pattern
+    right = right and (not count or decision.count == count)
+    row = dict(wish=text, heard=sentence, facts=[e.text for e in memory.facts(sentence)], right=right)
+    return row | dict(action=decision.action, pattern=decision.pattern, count=decision.count)
+
+
 def main() -> None:
-    voice, model, patterns = Voice(), Qwen(), {kind: counts(kind) for kind in KINDS}
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    p.add_argument("--out", type=Path, default=Path("results/snack_memory.json"))
+    args = p.parse_args()
+    voice, model, rows = Voice(), Qwen(), []
 
     def heard(text: str) -> str:
         return voice.transcribe(resample(voice.synthesize(text), SPEAK_RATE, LISTEN_RATE))
 
     told, wishes = [heard(t) for t in TOLD], [heard(w[0]) for w in WISHES]
-    rows = []
-    for remembers in (True, False):
-        memory, now = Memory(), datetime(2026, 12, 20, 9, 0)
-        if remembers:
-            for k, sentence in enumerate(told):
-                clock = lambda at=now + timedelta(hours=5 * k): at  # noqa: E731
-                brain = Brain(model, [], memory, clock=clock, patterns=patterns)
-                Helper(brain, memory, Table(), lambda text: None, clock).hear(sentence)
-            print("Remembered:", *(e.text for e in memory.recent(20)), sep="\n  ")
-        for (wish, actions, pattern, count), sentence in zip(WISHES, wishes, strict=True):
-            brain = Brain(model, [], memory, clock=lambda: now + timedelta(days=3), patterns=patterns)
-            decision = brain.decide(sentence, [])
-            right = decision.action in actions and decision.pattern == pattern
-            right = right and (not count or decision.count == count)
-            facts = [e.text for e in memory.facts(sentence)]
-            row = dict(memory=remembers, wish=wish, heard=sentence, facts=facts, right=right)
-            rows.append(row | dict(action=decision.action, pattern=decision.pattern, count=decision.count))
-            got = f"{decision.action} {decision.pattern} {decision.count or ''}"
-            print("ok   " if right else "WRONG", "memory" if remembers else "empty ", sentence, "->", got)
-    for remembers in (True, False):
-        some = [r["right"] for r in rows if r["memory"] == remembers]
-        print("with memory" if remembers else "without memory", sum(some), "of", len(some))
-    OUT.write_text(json.dumps(dict(told=list(zip(TOLD, told, strict=True)), wishes=rows), indent=1) + "\n")
+    for name, memory in (("with memory", tell(model, told)), ("empty memory", Memory())):
+        some = [ask(model, memory, wish, text) for wish, text in zip(WISHES, wishes, strict=True)]
+        rows += [dict(memory=name == "with memory") | row for row in some]
+        for row in some:
+            print("ok   " if row["right"] else "WRONG", row["heard"], "->", row["action"], row["pattern"])
+        print(name, sum(r["right"] for r in some), "of", len(some))
+    report = dict(told=list(zip(TOLD, told, strict=True)), wishes=rows)
+    args.out.write_text(json.dumps(report, indent=1) + "\n")
 
 
 if __name__ == "__main__":

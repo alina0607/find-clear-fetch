@@ -1,0 +1,481 @@
+# All experiments in detail
+
+The [README](../README.md) tells the story in short. Here are the methods, all results as they were first measured, the
+commands to repeat them, and what they do not show. The first four sections are the groundwork, in simulation: an arm that
+searches for a hidden object. The snack project builds on it.
+
+## Laying snacks out as a pattern
+
+The arm picks small chocolate snacks (about 17 mm wide) from a pile one by one and lays them out as a heart, circle,
+square, triangle or smile. Four networks trained here do the work; the camera sits on the gripper.
+
+| Step | How |
+|---|---|
+| Understand "Lay out a heart for me, please" | Qwen3.5 9B chooses pattern and number, code checks both |
+| **Find the snacks** | **RF-DETR segmentation, fine-tuned on made-up pictures** |
+| **Choose which one to take, and how** | **grasp-quality network, trained on 20,000 simulated attempts** |
+| **Pick it up** | **policy network, trained by reinforcement learning in simulation and on records of the real arm** |
+| **Decide where the missing ones go** | **denoising network that sees what lies there already** |
+| Move there, lay it down, look again | planned motion; a snack that spoils the pattern is laid again |
+
+**Picking up.** Ten times per second the network gets a 64 mm patch of what the camera sees below the fingers, plus the
+height, the jaw and how far the motors trail behind. It answers with a small movement in x, y, height, turn and jaw. It
+first copies a hand-written rule and then improves by PPO in MuJoCo. The rule stays as the baseline.
+
+**From simulation to the real arm.** The first network picked up nearly everything in simulation and almost nothing on
+the table. Each real attempt was therefore recorded, compared with the simulated ones, and what differed was put into the
+simulation: play, delay and sag of the motors, more sag the further the arm reaches, a jaw that trails behind, ragged
+outlines and shadows, the longer reach, and a camera that sits slightly askew.
+
+An earlier network, up to 42 cm away. Simulated attempts it had never seen, the same 400 per table for every way:
+
+| Simulated table | Way | Picked up (95% interval) | Snack crushed | Time |
+|---|---|---|---|---|
+| Errors as measured on the real arm | rule | 77% (73-81) | 6.3% | 3.1 s |
+| | network before | 81% (77-84) | 4.0% | 2.0 s |
+| | **that network** | **83% (79-87)** | **4.3%** | **2.1 s** |
+| Twice these errors | rule | 54% (49-59) | 5.5% | 3.3 s |
+| | network before | 67% (62-71) | 2.8% | 2.3 s |
+| | **that network** | **71% (66-75)** | **3.0%** | **2.3 s** |
+
+It beats the rule clearly. Its lead over the network before is small and may be chance. The network in use now came later
+([below](#what-was-learned-next)).
+
+The network before was tested in an earlier, less exact simulation, so these numbers cannot be compared with those above.
+It was chosen on other attempts. After its first test the reach was widened to 42 cm, because the real pile lies that far
+out:
+
+| Simulated table | Way | Picked up (95% interval) | Snack crushed | Time |
+|---|---|---|---|---|
+| Up to 36 cm away, errors as measured on the real arm | rule | 82% (77-85) | 4.5% | 3.4 s |
+| | **learned** | **90% (87-93)** | **1.0%** | **2.2 s** |
+| Up to 42 cm away, the same errors | rule | 74% (69-78) | 5.5% | 3.2 s |
+| | **learned** | **79% (75-83)** | **1.3%** | **2.2 s** |
+| Up to 42 cm away, twice these errors | rule | 53% (48-57) | 4.0% | 3.5 s |
+| | **learned** | **67% (62-71)** | **2.3%** | **2.4 s** |
+| Up to 42 cm away, no errors | rule | 81% (77-85) | 6.0% | 3.1 s |
+| | learned | 88% (84-90) | 0.8% | 1.9 s |
+
+The network is worth most when things are inexact. How much force crushes a snack was estimated from the real arm's
+records, and simulated snacks weigh 50 g, more than real ones, to keep the physics stable.
+
+How much the realistic simulation matters: networks trained before these changes were tried in the simulation of the last
+table, 60 attempts each. One trained with exact motors picked up 1 of 60, one trained with only the jaw's play 41 of 60.
+
+**Arranging.** The network learned from 400 examples of each pattern to turn random places into fitting ones. It is told
+which snacks lie there already, so that a snack that landed a little off is made up for by the rest. The idea follows
+StructDiffusion and TarGF; the code is new. The examples were not laid by people: a formula drew them and random errors
+were added.
+
+Good means less than 8 mm off (root mean square) and enough room between the snacks. Lying snacks are 4 mm off:
+
+| Task | Learned | Copies the best example | Knows the formula |
+|---|---|---|---|
+| Half laid, a number of snacks it has seen (264) | 98.9% | 98.5% | 99.2% |
+| Half laid, a number it has never seen (204) | **97.5%** | 36.8% | 98.5% |
+| The same, and one was knocked 20 mm away (204) | **88.2%** | 21.1% | 97.1% |
+
+So the network does more than remember: it lays patterns with numbers of snacks that no example had. For shapes with a known
+formula, the formula is still better; the network only needs examples.
+
+**Wishes.** 24 of 30 typed wishes led to the right pattern or a fitting answer. It takes "Valentine's Day" for a heart, but
+refuses "an O" or "a wheel", mostly offering the circle instead. The wording of the prompt was changed while looking at 20 of
+these 30, so new sentences may do worse: of the 10 written afterwards, 6 were right.
+
+**On the real arm.** Typed: "Could you lay out a heart for me with twelve snacks, please?" The arm cleared an earlier
+pattern away, laid a heart of 12 and said so, without help, in 33 minutes with three breaks for warm motors. One snack
+stuck to the fingers and was shaken off, one was laid again. This complete run was done once. Before it, one heart had been
+finished with stops in which the program was improved (8 mm off, at least 26 mm between the snacks). None of the tries
+before that ended in a good heart.
+
+All this was done with the network before. In the complete run and the last four recorded parts before it, it held the snack
+in 53 of 57 picks. All four misses were in the crowded pile. The rule was not run on these snacks, so this number says
+nothing about which way is better.
+
+| Both ways in turn on the snacks left over, 31 to 42 cm away | Rule | Learned |
+|---|---|---|
+| First round | 6 of 6 | 4 of 8 |
+| Second round, sag of the stretched arm corrected | 4 of 5 | 5 of 8 |
+
+That did not show the advantage seen in simulation. Six earlier rounds with less trained networks were lost more clearly: 12
+of 26 against the rule's 18 of 25. A seventh was broken off after one pick each (rule held, network missed).
+
+The recordings then showed a fault that hurt both ways: after a quick movement the arm took the normal delay of its motors
+for sag, and the stretched arm shot 17 to 25 mm too low. With that corrected (`robot/correction.py`) it stayed within about
+7 mm in a test above the table and settled within a second or so. The network was trained further in a simulation with the
+same correction, and both ways took turns again, 20 times, 28 to 41 cm away. The one that goes first changes every time:
+
+| Both ways in turn, fault corrected, the earlier network | Rule | Learned |
+|---|---|---|
+| All picks | 13 of 18 | **15 of 18** |
+| Only the 16 times that both could try the snack | 11 of 16 | **15 of 16** |
+| Only the first try at each snack | 7 of 10 | 7 of 10 |
+| Time of a successful pick (median) | 5.8 s | **4.0 s** |
+
+**The network is faster and, in these few picks, no longer behind the rule on the real arm. That it picks up more is not
+proven.** The second row flatters it: two of its misses, and two of the rule's successes, do not count there because the
+snack was out of reach afterwards.
+Which helped more, the correction or the training, was not measured. The network squeezes harder than the rule (0.047 against
+0.034 radians); no snack was crushed, but there were more crumbs on the table afterwards.
+
+### What was learned next
+
+The hand-written parts that still decided most were replaced one by one: first a limit for the squeeze, then the choice of
+the grasp, the picking network once more, and the finding of the snacks. All numbers are in `results/snacks.json` and
+`results/choices.json`.
+
+**A limit for the squeeze.** The fingers are never told to close more than 0.04 radians beyond where the jaw stops. In 240
+simulated picks no snack was crushed any more (6 before), and 218 instead of 212 were held.
+
+**Choosing the grasp.** The rule took the nearest snack that the fingers can get around. A small network now predicts from a
+map of the surroundings, the reach and the angle of the hand how likely a grasp is to work, and the best one is taken. The
+idea is that of Dex-Net. It also decides which snack of a heap is pushed aside.
+
+| Choice of the grasp, picking network the same for both | Rule | Learned |
+|---|---|---|
+| 1,000 simulated tables it had never seen | 89.1% | **92.8%** |
+| Real arm, first round, picking network before | 5 of 6, 12.1 s | **7 of 7, 5.3 s** |
+| Real arm, second round, picking network now | 2 of 5, 19.9 s | **6 of 6, 7.2 s** |
+
+On the real arm that is 13 of 13 against 7 of 11, still few picks. The two did not get the same snacks: to leave out the
+doubtful ones is the point of the network.
+
+**Records of the real arm in the training.** With the squeeze limited, the real arm often held a snack and hesitated to lift
+it. More variation in the simulation did not cure that. Mixing recorded moments of successful real picks into the training
+did: in recordings kept aside, the network goes on to lift in 69% of such moments instead of 32%.
+
+| Picking network | Before | Now |
+|---|---|---|
+| 400 simulated attempts, a harder simulation than above (the rule: 75.5%) | 89.0% | 88.5% |
+| Real arm, in turn | 5 of 6, 14.2 s | 5 of 5, **6.4 s** |
+
+So it is faster on the real arm and as good as before in simulation. Whether it picks up more is not known.
+
+**Only copying the rule.** The first stage of the training alone, without any practice, on the same 400 simulated attempts:
+
+| Way | Picked up (95% interval) | Time |
+|---|---|---|
+| The rule itself | 75.5% (71-80) | 2.9 s |
+| Copy of 600 demonstrations (29,280 steps) | 75.3% (71-79) | 3.1 s |
+| Copy of 4,000 demonstrations (194,740 steps) | 78.3% (74-82) | 3.0 s |
+| Copied, then practised with PPO | 89.0% | |
+| Network in use: the same, trained further with real records | 88.5% (85-91) | 2.2 s |
+
+The demonstrations come from a program, with noise added so that they also show how to recover. This is behaviour cloning from
+a scripted expert. It says nothing about demonstrations by people, which were not collected. The copies were tested on
+scenes that had been used as a test for the other networks before; they were not tuned on them. `results/copying.json`
+
+**Finding the snacks.** RF-DETR was fine-tuned on 4,000 made-up pictures: single snacks cut out of real pictures and pasted
+at random onto pictures of the table, in many colours and lights ("Cut, Paste and Learn"). Outlines too large for one snack
+are divided by their shape. F1 score on real pictures, their snacks marked by eye:
+
+| Real pictures | Colour rule | RF-DETR |
+|---|---|---|
+| 8 new ones, 112 snacks | 63.5% | **100%** |
+| The same, made darker / brighter / warmer | 51% / 68% / 97% | **100% / 100% / 100%** |
+| The same with green snacks | 0% | **95%** |
+| 12 older ones, 186 snacks, used for improving | 95.0% | **98.9%** |
+
+The camera's colours had shifted since the older pictures, which the fixed rule did not survive. The new pictures were not
+used for training or tuning, but all show the same table within half an hour, so 100% says little about other tables. The
+detector takes about 0.13 s per picture, too long while the fingers move. From every overview it therefore teaches a simple
+colour model what these snacks look like in this light, and that takes 1 ms.
+
+**Hearts on 2026-12-24, with all of this.** Four tries in a row. The first stopped after 3 of 12 snacks, the second could not
+clear the table, the third laid 4 of 12 and then found no snack within reach any more. In between, the area it takes snacks
+from was widened and a check for snacks that stick to a finger was added. The fourth cleared 4 snacks away and laid a heart of
+8 in 7 minutes: 8 of 8 held at the first try, 7.3 mm off (root mean square), at least 43 mm from one to the next.
+
+**Memory.** Nine invented facts were told by a synthetic voice ("Please remember that Emma likes hearts made of ten snacks"),
+one of them corrected later, then ten wishes. With the memory 10 of 10 led to the right pattern, with an empty one 3 of 10. The
+test was written before it was run and ran once; the sentences are few and simple, and no arm was moved.
+`scripts/evaluate_snack_memory.py`, `results/snack_memory.json`
+
+**By voice.** `scripts/try_voice.py` shows wishes to read aloud, what was heard and what the arm would do. So far five wishes
+spoken by a synthetic voice were all understood.
+
+```bash
+.venv/bin/python scripts/talk.py --snacks                      # typed wish, simulated table
+.venv/bin/python scripts/talk.py --snacks --voice              # spoken wish
+.venv/bin/python scripts/try_voice.py                          # is my voice understood? moves nothing
+.venv/bin/python scripts/arrange_snacks.py --kind heart        # without the language model
+.venv/bin/python scripts/train_pick.py                         # reinforcement learning, on the processor
+.venv/bin/python scripts/train_pattern.py
+.venv/bin/python scripts/train_grasp_score.py collect          # then: train, compare
+.venv/bin/python scripts/cotrain_pick.py --net ... --out ...   # simulation and real records together
+.venv/bin/python scripts/train_snacks.py data                  # then: train (needs pytorch_lightning)
+.venv/bin/python scripts/evaluate_snacks.py                    # needs the real pictures, which are not in the repository
+.venv/bin/python scripts/evaluate_pick.py --attempts 400
+.venv/bin/python scripts/evaluate_pattern.py
+.venv-robot/bin/python scripts/compare_grasps.py --port /dev/...   # both ways in turn on the real arm
+.venv-robot/bin/python scripts/arrange_snacks.py --port /dev/... --clear
+```
+
+## Perception
+
+```bash
+.venv/bin/python scripts/detect.py photos/ --out results/
+```
+
+### Which objects can we rely on?
+
+173 COCO val2017 photos containing tabletop objects, RF-DETR-Seg pretrained on COCO, no fine-tuning,
+IoU >= 0.5, confidence >= 0.5, Apple M5:
+
+| Model | Recall | Precision | Median latency |
+|---|---|---|---|
+| nano | 65.7% | 84.7% | 75 ms |
+| small | 67.0% | 87.6% | 88 ms |
+| **medium** | **69.1%** | **86.2%** | 115 ms |
+
+Recall of `medium` when part of the object is hidden, out of 10 objects per class that were found uncovered:
+
+| Object | 25% hidden | 50% hidden | 75% hidden |
+|---|---|---|---|
+| mouse | 10 | 10 | 3 |
+| teddy bear | 8 | 8 | 2 |
+| remote | 8 | 7 | 3 |
+| cup | 9 | 6 | 2 |
+| bottle | 6 | 2 | 0 |
+
+Mouse, teddy bear and remote are therefore the search targets; cups and bottles act as clutter. Detection
+collapses once most of an object is covered, which is why the arm has to clear the view instead of only looking.
+
+Limits: the hidden part is a synthetic grey block on the left side, the sample is small, and the photos are not of
+the real workspace.
+
+Reproduce:
+
+```bash
+.venv/bin/python scripts/fetch_coco_sample.py      # 173 photos, 25 MB
+.venv/bin/python scripts/evaluate_detection.py
+.venv/bin/python scripts/evaluate_occlusion.py
+```
+
+## Simulation
+
+A target sits behind a cup, out of sight of the table camera. The arm moves the cup away, picks up the target and
+puts it down on the free side of the table.
+
+```bash
+.venv/bin/python scripts/sim_demo.py --seed 0        # writes results/sim_demo.mp4
+.venv/bin/python scripts/evaluate_skills.py          # 100 random scenes per row
+```
+
+| Task | Success | Criterion |
+|---|---|---|
+| Grasp mouse | 100/100 | held 1 s after lifting |
+| Grasp remote | 100/100 | held 1 s after lifting |
+| Move cup aside | 98/100 | upright, within 2 cm of the goal |
+| Full clear-and-fetch | 100/100 | target within 4 cm of the drop point |
+
+**These numbers describe the motion only.** Object poses come from the simulator, not from the camera, and the order
+of actions is fixed. Objects are simple boxes and cylinders, so real grasps will be harder.
+
+### Design notes
+
+- **Cups are lifted, not pushed.** The SO-101 fingers widen towards the palm, so a vertical finger meets the rim
+  first and tips the cup over (0/40 successful pushes). The cup tilts while it is carried, so it has to be empty.
+- **The fingers lean outwards when raised.** The wrist cannot stay vertical at travel height, so the planner
+  picks the smallest lean that reaches.
+- **The wrist camera limits close grasps.** Near the base its mount can hit the shoulder. Every planned pose is
+  checked for self-collision, which fixed all five failures of the first version (95/100).
+- **Collision checks use the simulator itself.** Every waypoint is tested against the known cups, enlarged by 3 mm.
+  A target that has not been seen yet is never part of the check.
+- **Look again after every move.** A cup that slipped is searched around again instead of being assumed parked.
+- **Fold, turn, extend.** The arm folds up before turning, so it does not sweep objects off the table.
+
+## Search
+
+Three to five cups of random size stand at random positions, and the target is hidden behind them. Which cup should
+move first? The target counts as found once half of it shows, the limit measured above.
+
+- **Rule:** the cup closest to the camera first, the best of four simple rules.
+- **Geometric planner:** samples target poses and cup measurements, casts rays to the camera, discards what
+  disagrees with each look, and picks the order with the fewest expected moves. It is told how large the
+  measurement error is.
+- **Neural network:** a U-Net with 1.6 M weights that sees one 160x96 camera picture and roughly where the cups are,
+  not their size. It was trained on 84,000 rendered pictures with random colours, light and camera shake.
+
+Cups moved until found, on 500 fully hidden scenes that were not used for training or development (95% intervals in
+`results/search.json`):
+
+| Error in the measured cup positions | Rule | Planner | Network | Knows the answer |
+|---|---|---|---|---|
+| 0 mm | 1.85 | 1.12 | 1.10 | 1.01 |
+| 10 mm | 1.83 | 1.27 | **1.10** | 1.01 |
+| 20 mm | 1.85 | 1.49 | **1.10** | 1.01 |
+| 30 mm | 1.89 | 1.67 | **1.11** | 1.01 |
+
+With exact measurements the network only ties with the planner. Its advantage is that it hardly needs them: it reads
+the geometry from the picture. When up to 5% of the target may peek out, the network is ahead at every error level
+(1.13 against 1.30 at 0 mm).
+
+With the simulated arm, on 100 further fully hidden scenes and exact cup positions:
+
+| Policy | Delivered | Mean time | Scenes with a toppled cup |
+|---|---|---|---|
+| Rule | 100/100 | 46 s | 12 |
+| Planner | 100/100 | 33 s | 5 |
+| Network | 100/100 | 33 s | 4 |
+
+```bash
+.venv/bin/python scripts/make_training_data.py        # 4 GB in data/search
+.venv/bin/python scripts/train_search.py
+.venv/bin/python scripts/evaluate_search.py --first-seed 3000 --learned
+.venv/bin/python scripts/evaluate_search_arm.py --strict
+.venv/bin/python scripts/search_demo.py --seed 4000 --strict
+```
+
+### What these numbers do not show
+
+- Everything is simulated, and the test pictures come from the same renderer as the training pictures.
+- The position error reaches the search policies only; the arm still grasps with exact positions.
+- Whether the target is found is decided by the simulator, not yet by the detector.
+- Shadows help a little: without them the network's first try is right in 86% of scenes instead of 90%.
+- Training was stopped after 10 of 14 epochs. The weights are from epoch 7, the best on validation scenes.
+
+## Sensing and recovery
+
+In the sections above the arm is told where objects are. The agent in `agent.py` is not. It gets pictures with object
+masks and the angle of its own gripper, and it checks after every step whether that step worked.
+
+| What goes wrong | How it notices | What it does |
+|---|---|---|
+| Old or empty picture | time stamp stands still, or known objects vanish | looks again |
+| Jaws close on nothing | they close further than any object allows | looks again, grasps slightly beside it |
+| Object slips on the way | the same signal while carrying | looks where it went, picks it up there |
+| Something was moved | every step starts from a fresh picture | plans again |
+| Cup fell over | its outline does not fit a standing cup | avoids it |
+| Joint blocked, connection lost | it trails its goal, or the driver raises an error | holds still and reports |
+
+**Positions from one colour camera.** The table is flat and the camera's place is known, so an outline fixes the
+position. Distance to the truth on 200 tables, with ragged masks and a slightly misplaced camera:
+
+| Object | Median | 90% within |
+|---|---|---|
+| Mouse | 5 mm | 11 mm |
+| Cup in view | 5 mm | 10 mm |
+| Cup partly covered | 6 mm | 17 mm |
+
+**Same tables, same faults, with and without the checks.** 50 fully hidden scenes per row. "False claim" means the
+agent says it delivered the target but did not.
+
+| Injected fault | With checks | False claims | Without checks | False claims |
+|---|---|---|---|---|
+| None | 49/50 | 0 | 48/50 | 2 |
+| Grip fails once | 49/50 | 0 | 46/50 | 3 |
+| Object nudged by 5 cm | 50/50 | 0 | 48/50 | 2 |
+| Three bad pictures in a row | 49/50 | 0 | 31/50 | 1 |
+| All of them | 49/50 | 0 | 13/50 | 14 |
+
+The version without checks still looks at the table after every move; it only never verifies a grasp, a picture or the
+delivery. These are final numbers on seeds that were not used before. Two earlier rounds on other seeds exposed an
+acceptance limit that was too loose and a grasp that left too little room for camera error, and both were fixed.
+
+```bash
+.venv/bin/python scripts/evaluate_localisation.py
+.venv/bin/python scripts/evaluate_recovery.py
+.venv/bin/python scripts/recovery_demo.py --seed 8001
+```
+
+**Limits.** In simulation the masks come from the renderer, not from RF-DETR, which does not recognise a plain box as
+a mouse. Dropped cups often topple; the agent works around them but does not stand them up. A blocked joint and a lost
+connection are tested with a stand-in for the driver. The numbers above are all from simulation. Searching among cups has not been tried on
+the real arm.
+
+## Talking to it
+
+`assistant/` turns a spoken or typed English sentence into something the arm can do. All models run on the Mac.
+
+| Part | Model |
+|---|---|
+| Listening | Qwen3-ASR 0.6B |
+| Understanding | Qwen3.5 9B, 4 bit |
+| Speaking | Kokoro 82M |
+
+The language model can only choose one of five actions: fetch, search the memory, remember, answer, or ask back. Code
+checks every choice, so an unknown object is refused before the arm moves. The model never controls a motor.
+
+**Memory.** While it looks at the desk, the robot stores what changed: which object lay where, from when until when,
+what it did, and what it was told. That goes into SQLite with full-text search. Before each request it gets the last
+sighting of every object and the facts that share words with the sentence. For anything older the model searches
+itself. Code works out the dates, because the model often got them wrong.
+
+**Does the memory help?** 105 questions about 15 invented two-week histories. The wording differs from the questions
+used during development, and the test ran once.
+
+| Question | No memory | Latest 20 entries in the prompt | Search |
+|---|---|---|---|
+| "Can I have Gizmo?" (a nickname it was told) | 0/15 | 0/15 | 15/15 |
+| The same, after the user corrected it | 0/15 | 1/15 | 14/15 |
+| Where was it last seen? | 0/30 | 7/30 | 23/30 |
+| When was it last seen? | 0/15 | 2/15 | 15/15 |
+| Where was it on Sunday at 11:33? | 0/15 | 5/15 | 12/15 |
+| Something it never saw (should say so) | 15/15 | 15/15 | 8/15 |
+| All | 15/105 | 30/105 | 87/105 |
+
+In the seven misses of the last question type it said "I do not have a passport in my memory" or similar. That is
+right, but the scoring did not know this wording. The table shows the score as it was fixed before the test. The other
+misses are real: asked "Any idea where the banana went?", it often says that it does not know instead of naming the
+last place.
+
+**Remembering on the arm.** The robot sees an object, cups are put in front of it, and then somebody asks for it. With
+memory, the arm first moves the cup that stands in front of the remembered place. 60 new simulated desks per row,
+cups moved on average:
+
+| | No memory | With memory |
+|---|---|---|
+| Object still where it was seen | 1.43 | 1.07 |
+| Object moved since, so the memory is wrong | 1.58 | 1.92 |
+
+A right memory saves a third of a cup, and a wrong one costs a third of a cup. The object arrived in 59 of 60 runs in
+every group, and the robot never claimed a delivery that had not happened. So remembering pays off if objects are
+mostly left in place, and the agent does not yet doubt an old memory more than a fresh one.
+
+**Understanding requests.** 30 of 34 sentences led to the right action. All 6 impossible requests were declined and
+all 4 unclear ones led to a question. The 4 misses were hints such as "I need to click on something and my touchpad is
+dead", for which it wanted to bring the remote.
+
+**Listening.** 33 of 34 sentences were transcribed exactly, and 32 of 34 with noise as loud as the voice.
+
+```bash
+.venv/bin/python scripts/talk.py            # typed, simulated desk
+.venv/bin/python scripts/talk.py --voice    # microphone and loudspeaker
+.venv/bin/python scripts/evaluate_assistant.py --split test
+.venv/bin/python scripts/evaluate_voice.py
+.venv/bin/python scripts/evaluate_remembering.py
+.venv/bin/python scripts/assistant_demo.py
+```
+
+**Limits.** The voice in the listening test is synthetic, which is easier than real people in a real room. The
+histories are invented, and four kinds of object are known. The microphone path has not been tested with a person.
+
+## The physical arm
+
+The arm lays out snacks (see above). Search among cups has run only with a simulated arm. The arm needs its own
+environment, because LeRobot asks for an older torch:
+
+```bash
+uv venv --python 3.12 .venv-robot
+uv pip install --python .venv-robot/bin/python -e ".[robot,perception,assistant,video,dev]"
+# only for --voice: the language data that the speaking voice needs
+uv pip install --python .venv-robot/bin/python \
+  https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+.venv-robot/bin/python scripts/check_arm.py        # reads all motors, never moves them
+.venv-robot/bin/python scripts/check_range.py      # compares joints turned by hand with the stored limits
+.venv-robot/bin/python scripts/calibrate_desk.py   # finds the camera; you move the arm by hand
+.venv-robot/bin/python scripts/real_arm.py look    # what the camera sees, and where
+.venv-robot/bin/python scripts/real_arm.py hold    # first movement: 5 degrees each way
+.venv-robot/bin/python scripts/real_arm.py fetch mouse
+```
+
+- **No jump when switched on.** Each motor's target is set to where the joint already is, and read back, before the
+  motors get power. If anything moves more than 3 degrees, they are switched off again.
+- **The arm is the ruler.** To find the camera, the arm is moved by hand and its fingertip clicked in 12 pictures. In 20
+  simulated set-ups with 2 pixels of clicking error, a small play in the joints and joint zeros a few degrees off,
+  places on the table came out 3 mm off on average and 7 mm at worst. With more play it was 5 mm and 13 mm.
+- **Movement needs a "yes"** typed by the person next to the arm, and the motors are never switched off before that
+  person supports the arm. The snack programs are the exception: they start at once and the arm lies down by itself.
+- **Warm motors get a break.** At 58 degrees the arm lies down, switches its motors off and goes on at 50. Just folding
+  up was not enough: after 15 minutes with the motors on they were as warm as before.
