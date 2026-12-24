@@ -6,7 +6,8 @@ import time
 import cv2
 import numpy as np
 
-PATIENCE = 1.0  # seconds without a new picture
+PATIENCE = 12.0  # seconds without a new picture, which is enough to open the camera again
+LOST = 1.0  # seconds without a picture after which it is opened again, as after the screen was locked
 WAKING = 8.0  # seconds that the first one may take
 
 
@@ -15,7 +16,7 @@ class HandView:
         self.capture = cv2.VideoCapture(index)
         if not self.capture.isOpened():
             raise RuntimeError(f"camera {index} does not open; is this program allowed to use the camera?")
-        self.count, self.latest = 0, None
+        self.index, self.count, self.latest = index, 0, None
         self._over = threading.Event()
         self._thread = threading.Thread(target=self._read, daemon=True)
 
@@ -40,8 +41,15 @@ class HandView:
         return self.latest
 
     def _read(self) -> None:
+        last = time.monotonic()
         while not self._over.is_set():
             good, picture = self.capture.read()
-            if good:
-                self.latest = picture
+            # Another camera may have taken its number meanwhile. That one has pictures of another size.
+            if good and (self.latest is None or picture.shape == self.latest.shape):
+                self.latest, last = picture, time.monotonic()
                 self.count += 1
+            elif time.monotonic() - last > LOST and self.latest is not None:
+                self.capture.release()
+                self.capture, last = cv2.VideoCapture(self.index), time.monotonic()
+            else:
+                time.sleep(0.01)
