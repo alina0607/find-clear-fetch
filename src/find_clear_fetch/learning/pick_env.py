@@ -40,6 +40,7 @@ class Difficulty:
     near: float = 0.0015  # metres, error of the camera at the table
     askew: float = 0.07  # radians, error that grows with height
     table: float = 0.0015  # metres, error of the table's height
+    slack: tuple[float, float] = (0.010, 0.024)  # radians the jaw may be off before its motor moves
     crowd: int = SNACKS - 1  # most neighbours
 
 
@@ -108,7 +109,8 @@ class PickEnv:
             return False
         if abs(q[4]) > 2.4:
             return False
-        self.robot.reset(q, OPEN)
+        self.slack = rng.uniform(*self.hard.slack)
+        self.robot.reset(q, OPEN - self.slack)
         self.jaw, self.squeeze, self.before = OPEN, 0.0, 0.0
         self.near = rng.normal(0, self.hard.near, 2)
         self.askew = rng.normal(0, self.hard.askew, 2)
@@ -158,16 +160,19 @@ class PickEnv:
         self.goal[1] += along * change[0] + across * change[1]
         self.goal[2] = np.clip(self.goal[2] + change[2], 0.004, 0.065)
         self.yaw += change[3]
-        self.jaw = np.clip(self.jaw + change[4], SHUT, OPEN + 0.02)
-        begin, jaw = self.robot.commanded.copy(), self.robot.commanded_gripper
+        begin, jaw = self.robot.commanded.copy(), self.jaw
+        self.jaw = np.clip(jaw + change[4], SHUT, OPEN + 0.02)
         end = follow(self.arm, begin, self.goal + [0, 0, self.table], self.yaw)
         ticks = round(STEP / self.robot.period)
         self.before = self.squeeze
         for k in range(1, ticks + 1):
-            self.robot.command(begin + (end - begin) * k / ticks, jaw + (self.jaw - jaw) * k / ticks)
-            if self.touching() and self.robot.gripper() - self.robot.commanded_gripper > self.breaks_at:
+            wanted = jaw + (self.jaw - jaw) * k / ticks
+            # The real motor rests while only a little off, so closing on nothing looks like a faint grip.
+            motor = np.clip(self.robot.commanded_gripper, wanted - self.slack, wanted + self.slack)
+            self.robot.command(begin + (end - begin) * k / ticks, motor)
+            if self.touching() and self.robot.gripper() - wanted > self.breaks_at:
                 self.broken = True
-        self.squeeze = self.robot.gripper() - self.robot.commanded_gripper
+        self.squeeze = self.robot.gripper() - self.jaw
 
     # --- what happens in the world ----------------------------------------------------------------
 

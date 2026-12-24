@@ -180,3 +180,14 @@ def test_following_a_path_works_everywhere_the_arm_practises(env):
             assert np.linalg.norm(tip - goal) < 0.002, seed
         low, high = env.arm.limits.T
         assert ((joints >= low - 1e-9) & (joints <= high + 1e-9)).all()
+
+
+def test_closing_on_nothing_lags_like_the_real_jaw(env):
+    for seed in range(5):
+        env.rng = np.random.default_rng(seed)
+        env.reset()
+        assert env.robot.gripper() == pytest.approx(OPEN - env.slack, abs=0.004)
+        for _ in range(4):  # still high above the snack
+            env.step(np.array([0, 0, 0, 0, -0.5]))
+        assert not env.touching()
+        assert env.squeeze == pytest.approx(env.slack, abs=0.005)  # measured: 0.015 to 0.022
