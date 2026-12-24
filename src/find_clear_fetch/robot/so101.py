@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from . import JOINTS, RobotFault
+from .correction import Correction
 
 if TYPE_CHECKING:
     from lerobot.motors.motors_bus import SerialMotorsBus
@@ -28,10 +29,6 @@ STEPS_PER_TURN = 4096
 MAX_STEP_DEG = 4.0  # per command; a larger jump means a planning mistake
 MAX_LAG = 0.35  # radians a joint may trail its goal before we assume it is blocked
 LAG_SECONDS = 0.5
-# The motors are springs: under its own weight the arm hangs up to 5 degrees below its goal, 2 cm at the
-# fingertips. What is missing is added to the goal bit by bit, up to a limit so that nothing is pressed hard.
-# With 7 degrees the shoulder stayed up to 2.4 degrees too low beyond 34 cm: 8 to 15 mm at the fingertips.
-SAG_SHARE, MOST_SAG = 0.05, np.radians(10)  # per command; radians
 SLOW = 0.4  # share of the simulated speed
 JUMPED = 3.0  # degrees a joint may move when the motors are switched on
 JUMPED_STEPS = JUMPED / 360 * STEPS_PER_TURN
@@ -147,11 +144,11 @@ class So101Robot:
         self.follower, self.mapping, self.pace = follower, mapping or Mapping(), pace
         self._start = self._next = time.monotonic()
         self._late_since: float | None = None
-        self._sag = np.zeros(5)
         self.lie_down: Callable[[], None] | None = None  # how it gets to where it can lie without power
         self.may_move: Callable[[], bool] = lambda: True  # it holds still for as long as this says no
         self._measured, self._measured_gripper = self._read()
         self.commanded, self.commanded_gripper = self._measured.copy(), self._measured_gripper
+        self._correction = Correction(self._measured, self.period / pace)
 
     @classmethod
     def connect(cls, port: str, offset: np.ndarray | None = None, pace: float = SLOW) -> "So101Robot":
@@ -185,13 +182,12 @@ class So101Robot:
             raise RobotFault(f"lost the arm: {e}") from e
         self._measured, self._measured_gripper = self._read()
         self._check_following()
-        missing = SAG_SHARE * (self.commanded - self._measured)
-        self._sag = np.clip(self._sag + missing, -MOST_SAG, MOST_SAG)
+        self._correction.update(self.commanded, self._measured)
         self._next = max(self._next + self.period / self.pace, time.monotonic())
         time.sleep(max(0.0, self._next - time.monotonic()))
 
     def _send(self, joints: np.ndarray, gripper: float) -> None:
-        self.follower.send_action(self.mapping.to_lerobot(joints + self._sag, gripper))
+        self.follower.send_action(self.mapping.to_lerobot(joints + self._correction.value, gripper))
 
     def _read(self) -> tuple[np.ndarray, float]:
         try:
@@ -214,6 +210,7 @@ class So101Robot:
         """Give up the last goal: the next movement starts from where the arm really is."""
         self._measured, self._measured_gripper = self._read()
         self.commanded, self._late_since = self._measured.copy(), None
+        self._correction.restart(self._measured)
 
     def joints(self) -> np.ndarray:
         return self._measured.copy()
@@ -242,8 +239,8 @@ class So101Robot:
         while self.temperature() > COOL and time.monotonic() < until:
             time.sleep(5)
         switch_on(self.follower.bus)
-        self._sag = np.zeros(5)
         self.accept()
+        self._correction = Correction(self._measured, self.period / self.pace)
 
     def now(self) -> float:
         return time.monotonic() - self._start

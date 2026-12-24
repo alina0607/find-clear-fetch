@@ -31,6 +31,7 @@ LIFTED = 0.030
 LOWEST, HIGHEST = 0.004, 0.065  # metres above the table that the fingertips are sent to
 PRESSED = 0.008  # metres they may lag behind on the way down before they count as standing on something
 STRAIGHTEN = 0.05  # radians per decision
+TURN = 0.25  # radians a joint turns at most per decision; a stretched arm would have to whip round
 MASS = 0.05
 STATE = 20
 ACTIONS = len(MOVE)
@@ -170,6 +171,7 @@ class PickEnv:
         begin, jaw = self.robot.commanded.copy(), self.robot.commanded_gripper
         self.jaw = np.clip(jaw + change[4], SHUT, OPEN + 0.02)
         end = follow(self.arm, begin, self.goal + [0, 0, self.table], self.yaw)
+        end = begin + np.clip(end - begin, -TURN, TURN)
         ticks = round(STEP / self.robot.period)
         self.before = self.squeeze
         for k in range(1, ticks + 1):

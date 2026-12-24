@@ -2,9 +2,11 @@
 
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from find_clear_fetch.robot import RobotFault
+from find_clear_fetch.robot.correction import Correction
 from find_clear_fetch.robot.so101 import switch_on
 
 NAMES = ("shoulder_pan", "gripper")
@@ -78,3 +80,17 @@ def test_the_motors_are_switched_off_again_if_the_arm_moves():
     with pytest.raises(RobotFault, match="moved when"):
         switch_on(bus, wait=lambda s: None)
     assert not bus.on
+
+
+def test_a_quick_movement_is_not_taken_for_sag():
+    """A joint that trails its goal as motors do needs no correction; one that hangs down does."""
+    step, joints = 0.033, np.zeros(5)
+    correction, goals = Correction(joints, step), [np.zeros(5)] * 3
+    for k in range(60):
+        goals.append(np.full(5, 0.02 * min(k, 30)))
+        joints = joints + (1 - np.exp(-step / 0.093)) * (goals[-3] - joints)
+        correction.update(goals[-1], joints)
+        assert np.abs(correction.value).max() < np.radians(0.5)
+    for _ in range(30):
+        correction.update(goals[-1], joints - np.radians(2))
+    assert correction.value.min() > np.radians(4)

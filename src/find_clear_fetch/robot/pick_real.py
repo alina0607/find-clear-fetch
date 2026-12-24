@@ -13,6 +13,7 @@ from find_clear_fetch.learning.pick_env import (
     SHUT,
     STEP,
     TOOL,
+    TURN,
     follow,
     hand_state,
     next_height,
@@ -20,8 +21,6 @@ from find_clear_fetch.learning.pick_env import (
 )
 from find_clear_fetch.perception.hand_camera import HandCamera, in_picture, snack_mask
 from find_clear_fetch.sim.arm import Arm
-
-TURN = 0.25  # radians a joint turns at most per decision; a stretched arm would have to whip round
 
 
 class RealPick:

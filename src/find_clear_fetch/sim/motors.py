@@ -1,9 +1,10 @@
 """Simulated motors that follow their goals as inexactly as the real ones.
 
 A small servo holds still until its goal is some way off, reacts late, and gives way under the arm's weight;
-the control program slowly makes up for that (`robot.so101`). The numbers were fitted to commanded and
-measured angles recorded on the real arm. On recordings not used for the fit they halve the error of
-assuming that the arm is where it was told to be.
+the control program makes up for that (`robot.correction`). The shoulder gives way the more, the further
+the arm reaches out: 5 degrees more when it is stretched than when it is folded. The numbers were fitted to
+commanded and measured angles recorded on the real arm. On recordings not used for the fit they nearly halve
+the error of assuming that the arm is where it was told to be.
 """
 
 from collections import deque
@@ -11,15 +12,16 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from find_clear_fetch.robot import JOINTS
+from find_clear_fetch.robot.correction import Correction
 from find_clear_fetch.robot.sim import SimRobot
-from find_clear_fetch.robot.so101 import MOST_SAG, SAG_SHARE
 
-COMMAND = 0.033  # seconds between two commands on the real arm at the pace used for snacks
 # base, shoulder, elbow, wrist bend, wrist turn
-SLACK = np.radians([1.45, 3.49, 2.26, 0.64, 0.35])
-DELAY = np.array([0.060, 0.065, 0.116, 0.147, 0.095])  # seconds
-RATE = np.array([11.0, 17.0, 32.0, 33.0, 11.0])  # per second
-WEIGHT = np.radians([0.11, -2.96, -3.90, 0.29, -0.34])
+SLACK = np.radians([0.70, 2.35, 1.80, 0.50, 0.41])
+DELAY = np.array([0.077, 0.091, 0.087, 0.123, 0.090])  # seconds
+RATE = np.array([9.7, 11.1, 13.6, 18.9, 10.8])  # per second
+WEIGHT = np.radians([-0.22, 3.29, -3.22, 1.45, -0.20])
+YIELD = np.radians([0, 7.7, 0, 0, 0])  # radians per newton metre that the arm's weight pulls at the joint
 JAW_SLACK = 0.010, 0.016  # radians; with the delay it closes 0.017 to 0.021 behind, as measured
 JAW_DELAY = 0.1
 
@@ -30,6 +32,7 @@ class Motors:
     delay: np.ndarray
     rate: np.ndarray
     weight: np.ndarray
+    yields: np.ndarray
     jaw_slack: float
     slowness: float  # real seconds that pass in one simulated second
 
@@ -40,9 +43,10 @@ class Motors:
             slack=SLACK * rng.uniform(0.4, 1.3, 5),
             delay=DELAY * rng.uniform(0.7, 1.4, 5),
             rate=RATE * rng.uniform(0.7, 1.3, 5),
-            weight=WEIGHT * rng.uniform(0.4, 1.3, 5) + np.radians(rng.normal(0, 0.3, 5)),
+            weight=WEIGHT * rng.uniform(0.6, 1.4, 5) + np.radians(rng.normal(0, 0.3, 5)),
+            yields=YIELD * rng.uniform(0.8, 1.6, 5),
             jaw_slack=float(rng.uniform(*JAW_SLACK)),
-            slowness=float(rng.uniform(1.7, 2.3)),
+            slowness=float(rng.uniform(2.0, 2.5)),
         )
 
 
@@ -57,12 +61,16 @@ class InexactRobot(SimRobot):
         if motors is None:
             return
         self._at, self._jaw_at = self.commanded.copy(), self.commanded_gripper - motors.jaw_slack
-        self._sag = np.clip(motors.weight, -MOST_SAG, MOST_SAG)
+        self._pull = np.array([self.model.joint(j).dofadr[0] for j in JOINTS])
         step = self.period * motors.slowness
         self._behind = np.round([*(motors.delay / step), JAW_DELAY / step]).astype(int)
         self._goals = deque(maxlen=int(self._behind.max()) + 1)
         self._move = np.minimum(1, motors.rate * step)
-        self._make_up = SAG_SHARE * step / COMMAND
+        self._correction = Correction(self._at, step, self._weight())
+
+    def _weight(self) -> np.ndarray:
+        """Radians by which each joint would hang off its goal in this pose."""
+        return self.motors.weight + self.motors.yields * self.data.qfrc_bias[self._pull]
 
     def before_step(self) -> None:
         if self.motors is None:
@@ -70,10 +78,9 @@ class InexactRobot(SimRobot):
         self._goals.append(np.append(self.commanded, self.commanded_gripper))
         newest = len(self._goals) - 1
         late = np.array([self._goals[max(0, newest - n)][j] for j, n in enumerate(self._behind)])
-        off = late[:5] + self._sag - self.motors.weight - self._at
+        off = late[:5] + self._correction.value - self._weight() - self._at
         self._at += np.sign(off) * np.maximum(0, np.abs(off) - self.motors.slack) * self._move
-        missing = self.commanded - self._at
-        self._sag = np.clip(self._sag + self._make_up * missing, -MOST_SAG, MOST_SAG)
+        self._correction.update(self.commanded, self._at)
         slack = self.motors.jaw_slack
         self._jaw_at = min(max(self._jaw_at, late[5] - slack), late[5] + slack)
         self.data.ctrl[self._ctrl], self.data.ctrl[self._grip_ctrl] = self._at, self._jaw_at
