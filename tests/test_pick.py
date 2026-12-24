@@ -199,7 +199,7 @@ def test_closing_on_nothing_lags_like_the_real_jaw(inexact):
         env.rng = np.random.default_rng(seed)
         env.reset()
         slack = env.robot.motors.jaw_slack
-        assert env.robot.gripper() == pytest.approx(OPEN - slack, abs=0.004)
+        assert env.reading() == pytest.approx(OPEN - slack, abs=0.004)
         for _ in range(6):  # still high above the snack
             env.step(np.array([0, 0, 0, 0, -0.4]))
         assert not env.touching()

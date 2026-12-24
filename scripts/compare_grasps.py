@@ -1,4 +1,5 @@
 """The rule and the learned policy pick up the same snack in turn, each going first every other time.
+With --choices, the learned policy picks up all snacks, and the rule and the scorer choose them in turn.
 
 Usage: python scripts/compare_grasps.py --pairs 5          # in simulation, a rehearsal
        .venv-robot/bin/python scripts/compare_grasps.py --pairs 10 --port /dev/cu.usbmodem...
@@ -19,6 +20,7 @@ from find_clear_fetch.perception.hand_camera import HandCamera
 from find_clear_fetch.perception.snacks import Snack
 from find_clear_fetch.robot.arranger import PILE, PILE_AREA
 from find_clear_fetch.robot.snack_hand import OPEN, SnackHand, Survey, snack_arm
+from find_clear_fetch.sim.arm import SHOULDER_X
 
 SAME = 0.03  # metres within which a snack is the one that was just laid back
 
@@ -50,6 +52,30 @@ def duel(hand: SnackHand, policies: dict, pairs: int, folder: Path, done) -> lis
     return rows
 
 
+def choose_in_turn(hand: SnackHand, policy, turns: int, folder: Path, done) -> list[dict]:
+    """Every snack is chosen once at most, so neither way can live on one easy snack."""
+    rows, used, scorer, idle = [], [], hand.scorer, 0
+    hand.get_ready()
+    while len(rows) < turns and idle < 2:
+        who = ("rule", "scorer")[(len(rows) + idle) % 2]
+        hand.scorer = scorer if who == "scorer" else None
+        pile = hand.survey(PILE, "pile")
+        grasps = hand.grasps(pile, lambda s: all(np.linalg.norm(s.spot - u) > 0.012 for u in used))
+        snack = next((s for s, ways in grasps if hand.hover(ways)), None)
+        if snack is None:
+            print(f"{who} finds nothing to pick up")
+            idle += 1
+            continue
+        idle = 0
+        used.append(snack.spot)
+        row = {"pair": len(rows), "policy": who, "reach": float(np.hypot(snack.x - SHOULDER_X, snack.y))}
+        rows.append(row | take_turn(hand, policy, folder / f"{len(used):02d}_{who}"))
+        print(rows[-1], flush=True)
+        done(rows)
+    hand.arm.rest()
+    return rows
+
+
 def take_turn(hand: SnackHand, policy, record: Path) -> dict:
     attempt, pick = hand.attempt(policy)
     hand.picture(record.name)
@@ -75,11 +101,13 @@ def again(hand: SnackHand, snack: Snack) -> Survey | None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--pairs", type=int, default=5)
+    p.add_argument("--choices", action="store_true", help="compare the choosing, not the picking up")
     p.add_argument("--port", help="use the physical arm")
     p.add_argument("--hand-camera", type=int, default=0)
     p.add_argument("--pace", type=float, default=0.6)
     p.add_argument("--keep-off", nargs="*", default=[], help="tall things on the table: x,y,width,height")
     add_choices(p)
+    p.add_argument("--against", default="rule", help="an earlier net instead of the rule")
     p.add_argument("--net", type=Path, default=Path("models/pick_net.pt"))
     p.add_argument("--seed", type=int, default=0, help="which simulated table")
     p.add_argument("--out", type=Path, default=Path("results/runs/compare"))
@@ -100,7 +128,13 @@ def main() -> None:
                 cv2.imwrite(str(args.out / f"{len(rows):03d}_{i}_{name}.png"), picture)
             hand.pictures = []
 
-        duel(hand, {"rule": Rule(), "learned": Learned.load(args.net)}, args.pairs, args.out, done)
+        if args.choices:
+            choose_in_turn(hand, Learned.load(args.net), 2 * args.pairs, args.out, done)
+        else:
+            other = (
+                {"rule": Rule()} if args.against == "rule" else {"before": Learned.load(Path(args.against))}
+            )
+            duel(hand, other | {"learned": Learned.load(args.net)}, args.pairs, args.out, done)
     by_policy = defaultdict(list)
     for row in rows:
         by_policy[row["policy"]].append(row)

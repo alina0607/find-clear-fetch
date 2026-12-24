@@ -34,6 +34,8 @@ GENTLE = 0.040  # radians the jaw may be sent ahead of where it is: limits the f
 STRAIGHTEN = 0.05  # radians per decision
 TURN = 0.25  # radians a joint turns at most per decision; a stretched arm would have to whip round
 MASS = 0.05
+WAITING = 0.04  # reward that every decision costs
+ZERO = -0.01, 0.045  # radians the jaw reads too much; around real snacks it read 0.03 to 0.05 more than here
 STATE = 20
 ACTIONS = len(MOVE)
 
@@ -93,7 +95,10 @@ class PickEnv:
             room = rng.choice([0.0165, 0.024])
             if min(np.linalg.norm(spot - s) for s in spots) > room:
                 spots.append(spot)
-        self.radius = rng.uniform(0.007, 0.0095, SNACKS)
+        self.radius = rng.uniform(0.007, 0.0105, SNACKS)
+        for i, spot in enumerate(spots if len(spots) > 1 else []):
+            gap = min(np.linalg.norm(spot - s) for k, s in enumerate(spots) if k != i)
+            self.radius[i] = np.clip(gap - 0.0085, 0.007, self.radius[i])  # so that they do not overlap
         self.looks = Looks.random(rng, SNACKS) if self.hard.looks else None
         half = rng.uniform(0.0045, 0.0065, SNACKS)
         for i in range(SNACKS):
@@ -127,7 +132,8 @@ class PickEnv:
         if abs(q[4]) > 2.4:
             return False
         self.lean, self.wrist = float(lean), float(q[4])
-        self.robot.reset(q, OPEN)
+        self.zero = rng.uniform(*ZERO) if self.hard.motors else 0.0
+        self.robot.reset(q, OPEN - self.zero)
         self.robot.equip(Motors.random(rng) if self.hard.motors else None)
         self.jaw, self.squeeze, self.before = OPEN, 0.0, 0.0
         self.near = rng.normal(0, self.hard.near, 2)
@@ -157,7 +163,7 @@ class PickEnv:
         others = [moved[i] for i in range(self.count) if i != held]
         pushed = float(np.sum(np.minimum(others, 0.03))) if others else 0.0
         potential = self._potential()
-        reward = potential - self.potential - 0.02 - 10 * (pushed - self.pushed)
+        reward = potential - self.potential - WAITING - 10 * (pushed - self.pushed)
         self.potential, self.pushed = potential, pushed
         done = self.time >= LIMIT
         success = False
@@ -178,17 +184,18 @@ class PickEnv:
         self.goal[1] += along * change[0] + across * change[1]
         self.goal[2] = next_height(self.goal[2], change[2], self.tip()[2] - self.table)
         self.yaw += change[3]
-        begin, jaw = self.robot.commanded.copy(), self.robot.commanded_gripper
-        self.jaw = next_jaw(jaw, change[4], self.robot.gripper())
+        begin, jaw = self.robot.commanded.copy(), self.jaw
+        self.jaw = next_jaw(jaw, change[4], self.reading())
         end = follow(self.arm, begin, self.goal + [0, 0, self.table], self.yaw)
         end = begin + np.clip(end - begin, -TURN, TURN)
         ticks = round(STEP / self.robot.period)
         self.before = self.squeeze
         for k in range(1, ticks + 1):
-            self.robot.command(begin + (end - begin) * k / ticks, jaw + (self.jaw - jaw) * k / ticks)
+            grip = jaw + (self.jaw - jaw) * k / ticks - self.zero
+            self.robot.command(begin + (end - begin) * k / ticks, grip)
             if self.touching() and self.robot.gripper() - self.robot.commanded_gripper > self.breaks_at:
                 self.broken = True
-        self.squeeze = self.robot.gripper() - self.jaw
+        self.squeeze = self.reading() - self.jaw
 
     # --- what happens in the world ----------------------------------------------------------------
 
@@ -197,6 +204,10 @@ class PickEnv:
 
     def _places(self) -> np.ndarray:
         return self.data.xpos[self.bodies].copy()
+
+    def reading(self) -> float:
+        """The jaw's angle as its motor tells it."""
+        return self.robot.gripper() + self.zero
 
     def tip(self) -> np.ndarray:
         rot = self.data.xmat[self.arm_body].reshape(3, 3)
@@ -251,7 +262,7 @@ class PickEnv:
             patch[wrong] = 1 - patch[wrong]
         patch[~in_picture(USUAL.project(ground, hand, rot))] = 0
         behind = self.goal + [0, 0, self.table] - tip
-        jaws = self.robot.gripper(), self.jaw, self.squeeze, self.before
+        jaws = self.reading(), self.jaw, self.squeeze, self.before
         return np.concatenate([patch, hand_state(tip, rot, self.goal[2], behind, jaws, self.time, self.last)])
 
 

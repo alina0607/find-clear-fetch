@@ -69,10 +69,11 @@ def make_data(sizes: dict[str, int]) -> None:
         print(f"{split}: {len(images)} pictures, {len(labels)} snacks, from {real} real ones")
 
 
-def train(epochs: int, resolution: int, batch: int, out: Path) -> None:
+def train(epochs: int, resolution: int, batch: int, out: Path, start: Path | None = None) -> None:
     from rfdetr import RFDETRSegNano  # slow to import
 
-    RFDETRSegNano(resolution=resolution).train(
+    weights = {"pretrain_weights": str(start), "num_classes": 1} if start else {}
+    RFDETRSegNano(resolution=resolution, **weights).train(
         dataset_dir=str(DATA),
         output_dir=str(out),
         epochs=epochs,
@@ -92,11 +93,12 @@ def main():
     parser.add_argument("--resolution", type=int, default=480)
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--out", type=Path, default=Path("results/runs/snacks-rfdetr"))
+    parser.add_argument("--start-from", type=Path, help="continue from these weights, not from COCO's")
     args = parser.parse_args()
     if args.step == "data":
         make_data({"train": args.pictures, "valid": args.pictures // 10})
     else:
-        train(args.epochs, args.resolution, args.batch, args.out)
+        train(args.epochs, args.resolution, args.batch, args.out, args.start_from)
 
 
 if __name__ == "__main__":

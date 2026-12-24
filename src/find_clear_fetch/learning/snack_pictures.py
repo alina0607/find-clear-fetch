@@ -69,11 +69,11 @@ def compose(rng: np.random.Generator, tables: list, snacks: list[CutOut]) -> tup
         table = np.ascontiguousarray(table[:, ::-1])
     picture, owner = table.astype(np.float32), np.zeros((HEIGHT, WIDTH), np.int32)
     near = rng.random() < 0.35  # the hand is low, so everything looks larger
-    size = rng.uniform(1.3, 2.6) if near else rng.uniform(0.75, 1.3)
+    size = rng.uniform(1.3, 2.6) if near else rng.uniform(0.9, 1.15)  # the overview is always from one height
     kind = Colours.random(rng)
     spots: list[np.ndarray] = []
     for number in range(1, rng.integers(1, 9 if near else 22) + 1):
-        if spots and rng.random() < 0.55:  # right beside another one, touching or partly on it
+        if spots and rng.random() < 0.7:  # right beside another one, touching or partly on it
             turn, reach = rng.uniform(0, 2 * np.pi), size * rng.uniform(17, 27)
             spot = spots[rng.integers(len(spots))] + reach * np.array([np.cos(turn), np.sin(turn)])
         else:
@@ -141,8 +141,10 @@ def _light(rng: np.random.Generator, picture: np.ndarray) -> np.ndarray:
     x, y = np.meshgrid(np.linspace(-1, 1, WIDTH), np.linspace(-1, 1, HEIGHT))
     slope = 1 + rng.uniform(-0.2, 0.2) * x + rng.uniform(-0.2, 0.2) * y
     picture = picture * slope[..., None] * rng.uniform(0.6, 1.35) * rng.uniform(0.88, 1.12, 3)
-    if rng.random() < 0.4:
-        picture = cv2.GaussianBlur(picture, (0, 0), rng.uniform(0.5, 1.8))
+    if rng.random() < 0.5:  # dark parts run together, so that no gap shows between touching snacks
+        picture = 255 * np.clip(picture / 255, 0, 1) ** rng.uniform(1.0, 1.7)
+    if rng.random() < 0.7:
+        picture = cv2.GaussianBlur(picture, (0, 0), rng.uniform(0.5, 2.2))
     return np.clip(picture + rng.normal(0, rng.uniform(0, 6), picture.shape), 0, 255).astype(np.uint8)
 
 
