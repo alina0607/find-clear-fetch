@@ -51,7 +51,7 @@ class Helper:
             self.arrange(decision.pattern, decision.count)
         if decision.action == "look":
             self.brain.result = seen_now = self.desk.count()
-            self.tell(seen_now)
+            self.say(seen_now)
         return decision
 
     def fetch(self, thing: str) -> bool:

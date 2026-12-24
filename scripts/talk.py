@@ -18,6 +18,7 @@ from find_clear_fetch.sim.desk import THINGS, random_desk
 from find_clear_fetch.sim.sim_desk import SimDesk
 
 PATTERN_NET = Path("models/pattern_net.pt")
+NOISES = ("the", "a", "oh", "uh", "um", "hmm", "mm", "you", "i", "so", "and")  # heard in the noise of a room
 HELLO = "Hello! I am listening. What shall I do for you?"
 HELLO_SNACKS = "Hi there! I'm ready to play with some snacks. What would you like me to make?"
 
@@ -129,6 +130,8 @@ def talk(desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=
             print("You:", request)
         if request.lower().strip(" .!") in ("goodbye", "bye"):
             break
+        if request.lower().strip(" .,!?") in NOISES:
+            continue
         if request:
             helper.hear(request)
 

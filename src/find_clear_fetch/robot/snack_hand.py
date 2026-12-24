@@ -28,7 +28,7 @@ GAP = 0.028  # metres between the open fingers
 HIGH = 0.055  # fingertips above the table while the hand travels
 FINGER = 0.009  # half the breadth of a fingertip, and its thickness
 TIP = 0.008  # half the width of the closed fingertips
-SHAKES = 3  # tries to get a sticking snack off the fingers
+SHAKES = 1  # what is still there afterwards shows in the next look at the table
 STUCK = 0.36  # share of that place that is snack; held ones fill 0.4 to 0.85, others in view at most 0.31
 BETWEEN = 285, 380, 70, 145  # columns and rows of the hand's picture where the fingers hold something
 AT_FINGERS = 250, 400, 30, 145  # the same with the inner sides of the fingers
@@ -487,7 +487,7 @@ class SnackHand:
         self.let_go(xy, yaw, taken[-1][1], grip)
         self.arm.follow(taken[:-1][::-1], 0.6)
         for _ in range(SHAKES):
-            if not self.sticks(xy):
+            if not self.sticks(xy, others):
                 break
             self.note("The snack sticks to my fingers. I shake it off.")
             self.arm.follow(taken[1:], 0.8)
@@ -496,19 +496,29 @@ class SnackHand:
         self.open_wide()
         return True
 
-    def sticks(self, spot: np.ndarray) -> bool:
+    def sticks(self, spot: np.ndarray, others: np.ndarray) -> bool:
         """Whether a snack hangs between the raised, open fingers instead of lying at `spot`.
 
-        Crumbs on the fingertips are so near to the camera that they look like a snack."""
+        Crumbs on the fingertips are so near to the camera that they look like a snack, and `others` that lie
+        on the table can be seen between the fingers."""
         self.arm.step(0.3)
         picture, (hand, rot) = self.look(), self.pose()
-        mask, there = self.mask(picture), self.camera.project(np.array([[*spot, MIDDLE]]), hand, rot)[0]
+        mask = self.mask(picture).astype(np.uint8)
+        there = self.camera.project(np.array([[*spot, MIDDLE]]), hand, rot)[0]
+        self._leave_out(mask, others, hand, rot)
         if in_picture(there[None])[0] and lies_at(mask, there, usual_size(self.camera, hand, rot, there)):
             return False
         hangs = in_fingers(mask, usual_size(self.camera, hand, rot))
         if hangs:
             self.pictures = [*self.pictures[-20:], ("sticks", picture)]
         return hangs
+
+    def _leave_out(self, mask: np.ndarray, others: np.ndarray, hand: np.ndarray, rot: np.ndarray) -> None:
+        for spot in others:
+            pixel = self.camera.project(np.array([[*spot, MIDDLE]]), hand, rot)
+            if in_picture(pixel)[0]:
+                size = 1.6 * np.sqrt(usual_size(self.camera, hand, rot, pixel[0]) / np.pi)
+                cv2.circle(mask, tuple(int(p) for p in pixel[0]), int(size), 0, -1)
 
     def shake(self) -> None:
         """Twist the hand and move the jaw a little, with the snack on the table, so that it comes off."""

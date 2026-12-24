@@ -7,6 +7,7 @@ from functools import partial
 import numpy as np
 
 from find_clear_fetch.learning.pattern import UNIT, misfit
+from find_clear_fetch.perception.overlay import together
 from find_clear_fetch.sim.arm import Unreachable
 
 from .snack_hand import CRUMB, Attempt, SnackHand, Survey
@@ -22,6 +23,7 @@ PILE_AREA = 0.07, 0.27, -0.43, -0.12  # x from, to, y from, to
 TAKE_AREA = -0.05, 0.40, -0.50, -0.10
 PATTERN_AREA = CENTRE[0] - 0.12, CENTRE[0] + 0.12, CENTRE[1] - 0.12, CENTRE[1] + 0.12
 APART = 0.028  # metres between snacks that are put back, so that the fingers fit in between next time
+ROOMY = 0.04  # metres; what lands a little beside its place still touches nothing
 EDGE = 1.15  # units of the pattern; what lies farther out does not belong to it
 TAKEN = 0.018  # metres around a place in which nothing else may lie
 TWICE = 0.016  # metres within which two views show the same snack
@@ -94,9 +96,16 @@ class Arranger:
         self.hand.get_ready()
         surveys = [self.hand.survey(view, "table") for view in (*PILE_VIEWS, *VIEWS)]
         self.hand.arm.rest()
-        spots = together(surveys)
-        laid = sum(within(s, PATTERN_AREA) for s in spots)
-        return len(spots) - laid, laid
+        pile, laid = (
+            [[s for s in view.whole()[0] if within(s, PATTERN_AREA) == there] for view in surveys]
+            for there in (False, True)
+        )
+        return len(together(list(map(places, pile)))), len(together(list(map(places, laid))))
+
+    @staticmethod
+    def _in_pile(surveys: list[Survey]) -> np.ndarray:
+        """All snacks that do not lie where the pattern goes."""
+        return together([places([s for s in v.whole()[0] if not within(s, PATTERN_AREA)]) for v in surveys])
 
     @staticmethod
     def _inside(table: Survey) -> list:
@@ -114,9 +123,8 @@ class Arranger:
         return report
 
     def _clear(self, report: Report, limits: Limits) -> None:
-        avoided = []
+        avoided, others = [], None
         while True:
-            pile = self.hand.survey(PILE, "pile")
             for view in VIEWS:
                 table = self.hand.survey(view, "pattern")
                 inside = self._inside(table)
@@ -131,20 +139,27 @@ class Arranger:
             before = len(report.attempts)
             jaw = self._take(report, table, avoided, PATTERN_AREA)
             if jaw is not None:
-                if not self._put_away(pile, jaw):
+                if others is None:  # with the snack in the fingers, since most tables are clear already
+                    others = self._in_pile([self.hand.survey(view, "pile") for view in PILE_VIEWS])
+                put = self._put_away(others, jaw)
+                if put is None:
                     report.reason = "there is no room left for the snack I am holding"
                     return
+                others = np.vstack([others, put])
             elif not self._go_on(report, before, table, PATTERN_AREA, limits):
                 return
 
-    def _put_away(self, pile: Survey, jaw: float) -> bool:
-        others = np.array([s.spot for s in pile.snacks]).reshape(-1, 2)
+    def _put_away(self, others: np.ndarray, jaw: float) -> np.ndarray | None:
+        """Lay the held snack where it has the most room, and return the place."""
         x0, x1, y0, y1 = PILE_AREA
         spots = np.stack(np.meshgrid(np.arange(x0, x1, 0.01), np.arange(y0, y1, 0.01)), -1).reshape(-1, 2)
         far = np.array([min((np.linalg.norm(o - s) for o in others), default=1.0) for s in spots])
-        order = np.argsort(np.linalg.norm(spots - PILE, axis=1))
-        free = [spots[i] for i in order if far[i] > APART and pile.sees(spots[i])]
-        return any(self.hand.lay(spot, others, jaw) for spot in free[:15])
+        roomy = np.minimum(far, ROOMY)  # more room than this does not help, so then the nearest is best
+        order = np.lexsort((np.linalg.norm(spots - PILE, axis=1), -roomy.round(3)))
+        for spot in [spots[i] for i in order if far[i] > APART][:15]:
+            if self.hand.lay(spot, others, jaw):
+                return spot
+        return None
 
     def _run(self, report: Report, limits: Limits) -> None:
         wanted, avoided = None, []
@@ -179,7 +194,7 @@ class Arranger:
         """The last look if it still holds. Close to a snack the policy sees for itself where it lies."""
         if not report.attempts:  # count them all once
             surveys = [self.hand.survey(view, "pile") for view in PILE_VIEWS]
-            number = sum(not within(s, PATTERN_AREA) for s in together(surveys))
+            number = len(self._in_pile(surveys))
             missing = report.count - len(report.lying)
             self.note(f"I see {snacks(number)} in the pile. I need {missing} for the {report.kind}.")
             return surveys[-1]
@@ -282,17 +297,13 @@ def laid(number: int, count: int) -> str:
     return f"I have laid {number} of {snacks(count)}."
 
 
+def places(spots: list[np.ndarray]) -> np.ndarray:
+    return np.array(spots).reshape(-1, 2)
+
+
 def fresh(seen: list[np.ndarray], known: np.ndarray) -> list[np.ndarray]:
     """Those places in one view that no other view has shown yet."""
     return [s for s in seen if (np.linalg.norm(known - s, axis=1) > TWICE).all()]
-
-
-def together(surveys: list[Survey]) -> np.ndarray:
-    """Every snack that some view shows, once."""
-    spots = np.zeros((0, 2))
-    for survey in surveys:
-        spots = np.vstack([spots, *fresh(list(survey.whole()[0]), spots)])
-    return spots
 
 
 def clearing(number: int, first: bool) -> str:

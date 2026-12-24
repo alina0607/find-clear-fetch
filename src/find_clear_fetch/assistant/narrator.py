@@ -19,7 +19,7 @@ helper would who chats while working. Nobody has asked you anything just now, so
 - Say only what the facts say. Never add numbers, results, promises, places or things that are not in them.
 - Keep every number that says how many snacks there are.
 - Say "I" and use everyday words and contractions. No emojis, no quotation marks.
-- Begin differently and use other words than in what you said before.
+- Never repeat yourself: neither an opening nor a remark that you used before. Rather leave the remark out.
 - Plain and true is better than funny."""
 EXAMPLES = (  # they set the tone, which the model picks up better than a description
     (
@@ -27,8 +27,10 @@ EXAMPLES = (  # they set the tone, which the model picks up better than a descri
         "There are nine snacks in the pile, and five go into the square.",
     ),
     ("One snack is out of place. I lay it again.", "Hmm, one snack is a bit off. Let me fix that."),
-    ("I have laid 2 of 5 snacks.", "Two of five down, and it's starting to look like something!"),
-    ("I have laid 3 of 5 snacks.", "That makes three of five."),
+    ("I have laid 1 of 5 snacks.", "And there goes the first one, 1 of 5!"),
+    ("I have laid 2 of 5 snacks.", "Two of five down. This one sits nicely."),
+    ("I have laid 3 of 5 snacks.", "That makes three of five. Slowly it gets a shape."),
+    ("I have laid 4 of 5 snacks.", "Four of five, only a little to go!"),
     ("I missed it. I try again.", "Oops, that one slipped away. Let me have another go."),
     (
         "First I clear the table. 6 snacks lie where I want to build.",
@@ -54,7 +56,7 @@ meaning of a number, a different event, or a plan or result that the facts do no
 Answer with yes or no."""
 TRIES = 2  # then the plain fact is said
 MOST_WORDS = 35
-REMEMBERED = 5  # own sentences that the model sees, so that it does not repeat itself
+REMEMBERED = 12  # own sentences that the model sees, so that it does not repeat itself
 
 
 class Narrator:
@@ -72,16 +74,24 @@ class Narrator:
         sentence = fact
         for _ in range(TRIES):
             words = " ".join(self.model(asked).replace('"', "").split())
-            if is_true(words, fact) and self._agrees(words, fact):
+            if is_true(words, fact) and self._is_new(words) and self._agrees(words, fact):
                 sentence = words
                 break
         self.said.append(sentence)
         return sentence
 
+    def _is_new(self, sentence: str) -> bool:
+        """Whether it does not end like something said before."""
+        return ending(sentence) not in map(ending, self.said[-REMEMBERED:])
+
     def _agrees(self, sentence: str, fact: str) -> bool:
         """Ask the model itself, in a fresh question, whether it added something."""
         question = JUDGE.format(fact=fact, sentence=sentence)
         return self.model([{"role": "user", "content": question}]).strip().lower().startswith("yes")
+
+
+def ending(sentence: str) -> list[str]:
+    return re.findall(r"[a-z']+", sentence.lower())[-3:]
 
 
 def is_true(sentence: str, fact: str) -> bool:

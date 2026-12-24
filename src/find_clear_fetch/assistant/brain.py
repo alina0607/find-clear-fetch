@@ -20,7 +20,7 @@ MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
 KEEP_INSTRUCTIONS = 12  # different sets of instructions kept in memory
 ACTIONS = ("fetch", "arrange", "look", "search_memory", "remember", "answer", "ask")
 MAX_STEPS = 4
-USUAL_COUNT = 12  # snacks in a pattern when the user names no number
+USUAL_COUNT = 8  # snacks in a pattern when the user names no number
 
 PROMPT = """You are the mind of a small robot arm on a desk. The user sits opposite the robot.
 You can fetch exactly these objects: {things}.

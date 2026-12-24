@@ -162,8 +162,8 @@ def test_a_spoken_wish_becomes_a_pattern():
     arranger, heard, memory = FakeArranger(), [], Memory(":memory:")
     brain = Brain(Says(action="arrange", pattern="Heart", count=0), [], memory, patterns=PATTERNS)
     Helper(brain, memory, SnackDesk(arranger), heard.append).hear("Something for my husband, please.")
-    assert arranger.asked == ("heart", 12)
-    assert heard == ["Sure.", "Your heart of 12 snacks is ready."]
+    assert arranger.asked == ("heart", 8)
+    assert heard == ["Sure.", "Your heart of 8 snacks is ready."]
 
 
 def test_a_failure_is_not_forgotten():
@@ -300,12 +300,14 @@ def test_a_snack_that_sticks_to_the_fingers_is_shaken_off(monkeypatch):
     survey = hand.survey(PILE)
     assert hand.hover(first_ways(hand, survey))
     attempt, _ = hand.attempt(Rule())
-    assert attempt.held and hand.sticks(np.array(CENTRE))  # held or sticking, it looks the same
-    looks, shaken = iter([True, True, False]), []
-    monkeypatch.setattr(hand, "sticks", lambda spot: next(looks))
+    assert attempt.held and hand.sticks(
+        np.array(CENTRE), np.zeros((0, 2))
+    )  # held or sticking, it looks the same
+    looks, shaken = iter([True, True, True]), []
+    monkeypatch.setattr(hand, "sticks", lambda *_: next(looks))
     monkeypatch.setattr(hand, "shake", lambda: shaken.append(hand.arm.robot.commanded_gripper))
     assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
-    assert len(shaken) == 2
+    assert len(shaken) == 1  # not again and again
 
 
 def test_shaking_leaves_a_loose_snack_in_place():
@@ -315,10 +317,10 @@ def test_shaking_leaves_a_loose_snack_in_place():
     assert hand.hover(first_ways(hand, survey))
     attempt, _ = hand.attempt(Rule())
     real, looks = hand.sticks, iter([True, False])
-    hand.sticks = lambda spot: next(looks)
+    hand.sticks = lambda *_: next(looks)
     assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
     assert np.linalg.norm(table.spots()[0, :2] - CENTRE) < 0.012
-    assert not real(np.array(CENTRE))
+    assert not real(np.array(CENTRE), np.zeros((0, 2)))
 
 
 class LikesFar:
@@ -501,3 +503,28 @@ def test_a_snack_seen_from_several_sides_counts_once():
     table = np.vstack([scattered(12, seed=3), [[0.33, -0.16], [0.02, -0.40]], CENTRE])
     _, hand = make_hand(table)
     assert Arranger(hand, None, None, quiet).count() == (14, 1)
+
+
+def test_snacks_on_the_table_behind_the_fingers_do_not_stick():
+    """Several times the arm shook its empty fingers because it saw the snacks lying behind them."""
+    _, hand = make_hand([[0.16, -0.31]])
+    hand.get_ready()
+    hand.survey(PILE)
+    pose = hand.pose()
+    behind = np.array([hand.camera.on_table(p, *pose, MIDDLE) for p in ((310, 85), (335, 115), (355, 145))])
+    mask = np.zeros((HEIGHT, WIDTH), np.uint8)
+    for spot in behind:
+        pixel = hand.camera.project(np.array([[*spot, MIDDLE]]), *pose)[0]
+        cv2.circle(mask, tuple(int(p) for p in pixel), 24, 1, -1)
+    hand.mask, hand.look = lambda picture: mask, lambda: None
+    away = np.array([0.3, 0.2])
+    assert hand.sticks(away, np.zeros((0, 2)))
+    assert not hand.sticks(away, behind)
+
+
+def test_what_is_put_away_gets_room():
+    _, hand = make_hand([[0.16, -0.31]])
+    others, laid = np.array(scattered(12, seed=5)), []
+    hand.lay = lambda spot, *_: laid.append(spot) or True
+    spot = Arranger(hand, None, None, quiet)._put_away(others, 0.3)
+    assert np.linalg.norm(others - spot, axis=1).min() > 0.035
