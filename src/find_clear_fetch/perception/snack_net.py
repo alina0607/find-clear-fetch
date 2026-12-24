@@ -92,8 +92,8 @@ class SnackNet:
         self.colours.learn(picture, every.any(axis=0))
         outlines = [o for o in every if o.sum() >= SMALLEST and not cut_off(o)]
         mask = np.any(outlines, axis=0) if outlines else np.zeros((HEIGHT, WIDTH), bool)
-        usual = usual_size(camera, hand, rot)
-        spots = [place for o in outlines for place in single_snacks(o, usual)]
+        sizes = [usual_size(camera, hand, rot, _middle(o)) for o in outlines]
+        spots = [place for o, size in zip(outlines, sizes, strict=True) for place in single_snacks(o, size)]
         return [as_snack(place, camera, hand, rot) for place in spots], mask.astype(np.uint8)
 
 
@@ -113,10 +113,15 @@ def cut_off(outline: np.ndarray) -> bool:
 
 def single_snacks(outline: np.ndarray, usual: float) -> list[tuple[float, float, float]]:
     """(column, row, radius) in pixels of what an outline shows: one snack, or several if it is too large."""
-    rows, columns = np.nonzero(outline)
-    if len(rows) > TOO_LARGE * usual and (several := middles(outline.astype(np.uint8), usual)):
+    pixels = outline.sum()
+    if pixels > TOO_LARGE * usual and (several := middles(outline.astype(np.uint8), usual)):
         return several
-    return [(float(columns.mean()), float(rows.mean()), float(np.sqrt(len(rows) / np.pi)))]
+    return [(*_middle(outline), float(np.sqrt(pixels / np.pi)))]
+
+
+def _middle(outline: np.ndarray) -> tuple[float, float]:
+    rows, columns = np.nonzero(outline)
+    return float(columns.mean()), float(rows.mean())
 
 
 def as_snack(

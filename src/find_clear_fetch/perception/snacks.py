@@ -43,9 +43,14 @@ def find_snacks(
     return found, mask
 
 
-def usual_size(camera: HandCamera, hand: np.ndarray, rot: np.ndarray) -> float:
-    """Pixels that one snack covers in the middle of the picture."""
-    middle = camera.on_table((WIDTH / 2, HEIGHT / 2), hand, rot, MIDDLE)
+def usual_size(
+    camera: HandCamera,
+    hand: np.ndarray,
+    rot: np.ndarray,
+    pixel: tuple[float, float] = (WIDTH / 2, HEIGHT / 2),
+) -> float:
+    """Pixels that one snack covers there in the picture."""
+    middle = camera.on_table(pixel, hand, rot, MIDDLE)
     around = np.array([middle + USUAL_RADIUS * np.array(d) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))])
     rim = camera.project(np.column_stack([around, np.full(4, MIDDLE)]), hand, rot)
     return float(np.pi * np.linalg.norm(rim[0] - rim[1]) * np.linalg.norm(rim[2] - rim[3]) / 4)
