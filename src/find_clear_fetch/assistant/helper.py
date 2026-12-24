@@ -6,6 +6,15 @@ from typing import Protocol
 
 from .brain import Brain, Decision
 from .memory import Memory, place
+from .narrator import numbers
+
+
+def announcement(decision: Decision) -> str:
+    """What the model said before it lays snacks out, unless it promises something else than it chose."""
+    pattern, count = decision.pattern, decision.count
+    if f"{pattern}s" in decision.say.lower() or numbers(decision.say) - {str(count)}:
+        return f"One {pattern} with {count} snacks, coming right up!"
+    return decision.say
 
 
 class Desk(Protocol):
@@ -42,7 +51,7 @@ class Helper:
         decision = self.brain.decide(
             request, [(n, place(x, y)) for n, x, y in seen if n in self.brain.things]
         )
-        self.say(decision.say)
+        self.say(announcement(decision) if decision.action == "arrange" else decision.say)
         if decision.action == "remember":
             self.memory.told(self.clock(), decision.fact)
         if decision.action == "fetch":

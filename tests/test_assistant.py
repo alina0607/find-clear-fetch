@@ -6,8 +6,8 @@ from datetime import datetime, timedelta
 import numpy as np
 import pytest
 
-from find_clear_fetch.assistant.brain import Brain, moment
-from find_clear_fetch.assistant.helper import Helper
+from find_clear_fetch.assistant.brain import Brain, Decision, moment
+from find_clear_fetch.assistant.helper import Helper, announcement
 from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.assistant.voice import LISTEN_RATE, Sentence, meant
 
@@ -172,3 +172,14 @@ def test_a_single_bang_is_no_sentence():
 def test_there_are_no_snakes_on_the_table():
     assert meant("A heart with a snake for me, please?") == "A heart with some snacks for me, please?"
     assert meant("Eight snacks, please.") == "Eight snacks, please."
+
+
+def test_it_announces_what_it_is_going_to_do():
+    for said, fine in (
+        ("Twelve hearts it is!", False),
+        ("Eight snacks, coming up!", False),
+        ("Sure, a heart of twelve!", True),
+        ("Right away!", True),
+    ):
+        told = announcement(Decision("arrange", said, pattern="heart", count=12))
+        assert told == (said if fine else "One heart with 12 snacks, coming right up!")
