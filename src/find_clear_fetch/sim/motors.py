@@ -20,7 +20,7 @@ SLACK = np.radians([1.45, 3.49, 2.26, 0.64, 0.35])
 DELAY = np.array([0.060, 0.065, 0.116, 0.147, 0.095])  # seconds
 RATE = np.array([11.0, 17.0, 32.0, 33.0, 11.0])  # per second
 WEIGHT = np.radians([0.11, -2.96, -3.90, 0.29, -0.34])
-JAW_SLACK = 0.010, 0.024  # radians, least and most seen
+JAW_SLACK = 0.010, 0.016  # radians; with the delay it closes 0.017 to 0.021 behind, as measured
 JAW_DELAY = 0.1
 
 

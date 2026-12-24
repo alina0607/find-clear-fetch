@@ -46,7 +46,9 @@ ARRANGE_ACTION = (
 )
 ARRANGE_RULES = """- Small snacks lie on the desk. You can lay them out, but only as one of these patterns:
   {patterns}.
-  For any other pattern say with "answer" that you have not learned it, and name the ones you know.
+  People use other words for them. If the shape they describe looks like one of these patterns, arrange
+  that one. Only for a shape that looks like none of them say with "answer" that you have not learned it,
+  and name the ones you know.
 - A wish such as "something romantic" or "cheer me up" can be served by a pattern that fits it.
 """
 MEMORY_ACTION = (
@@ -194,25 +196,8 @@ class Brain:
 
     def decide(self, request: str, visible: list[tuple[str, str]]) -> Decision:
         """`visible` lists what the camera shows right now: (object, place)."""
-        patterns, arrange_action, arrange_rules = ", ".join(self.patterns), "", ""
-        if patterns:
-            arrange_action = ARRANGE_ACTION.format(patterns=patterns)
-            arrange_rules = ARRANGE_RULES.format(patterns=patterns)
-        system = PROMPT.format(
-            things=", ".join(self.things).replace("mouse", "mouse (for a computer)") or "none",
-            more_actions=arrange_action + (MEMORY_ACTION if self.can_search else ""),
-            more_rules=arrange_rules + (MEMORY_RULES if self.can_search else ""),
-        )
-        seen = "; ".join(f"{thing} ({spot})" for thing, spot in visible) or "nothing"
-        now = self.clock()
-        lines = [f"Now: {when(now)}", f"In plain sight right now: {seen}"]
-        if self.memory and self.always_show:
-            lines += ["Your latest memories:", *map(str, self.memory.recent(self.always_show))]
-        elif self.can_search:
-            lines += ["Last sightings:", *(self._last_sighting(t, now) for t in self.things)]
-            if facts := self.memory.facts(request):
-                lines += ["You were told, oldest first:", *map(str, facts)]
-        turn = [{"role": "user", "content": "\n".join([*lines, f'The user says: "{request}"'])}]
+        system, now = self._instructions(), self.clock()
+        turn = [{"role": "user", "content": self._situation(request, visible, now)}]
         searches, mistakes = [], 0
         for step in range(MAX_STEPS):
             reply = self.model([{"role": "system", "content": system}, *self.history[-6:], *turn])
@@ -244,6 +229,27 @@ class Brain:
             turn += [_said(reply), {"role": "user", "content": f"Memory:\n{result}\n{hint}"}]
         return Decision("ask", "Sorry, I did not get that. Could you say it another way?", searches=searches)
 
+    def _instructions(self) -> str:
+        actions, rules = "", ""
+        if self.patterns:
+            patterns = ", ".join(self.patterns)
+            actions, rules = ARRANGE_ACTION.format(patterns=patterns), ARRANGE_RULES.format(patterns=patterns)
+        if self.can_search:
+            actions, rules = actions + MEMORY_ACTION, rules + MEMORY_RULES
+        things = ", ".join(self.things).replace("mouse", "mouse (for a computer)") or "none"
+        return PROMPT.format(things=things, more_actions=actions, more_rules=rules)
+
+    def _situation(self, request: str, visible: list[tuple[str, str]], now: datetime) -> str:
+        seen = "; ".join(f"{thing} ({spot})" for thing, spot in visible) or "nothing"
+        lines = [f"Now: {when(now)}", f"In plain sight right now: {seen}"]
+        if self.memory and self.always_show:
+            lines += ["Your latest memories:", *map(str, self.memory.recent(self.always_show))]
+        elif self.can_search:
+            lines += ["Last sightings:", *(self._last_sighting(t, now) for t in self.things)]
+            if facts := self.memory.facts(request):
+                lines += ["You were told, oldest first:", *map(str, facts)]
+        return "\n".join([*lines, f'The user says: "{request}"'])
+
     def _last_sighting(self, thing: str, now: datetime) -> str:
         entry = self.memory.last_seen(thing)
         if entry is None:
@@ -262,13 +268,7 @@ class Brain:
 
     def check(self, reply: str) -> dict:
         """The action in a reply, with every field present and valid."""
-        found = re.search(r"\{.*\}", reply, re.DOTALL)
-        if not found:
-            raise Mistake("there was no JSON object")
-        try:
-            action = json.loads(found.group())
-        except json.JSONDecodeError as e:
-            raise Mistake("the JSON was malformed") from e
+        action = _json_in(reply)
         kind = action.get("action")
         possible = {"search_memory": self.can_search, "arrange": bool(self.patterns)}
         if kind not in ACTIONS or not possible.get(kind, True):
@@ -305,6 +305,16 @@ class Brain:
         if count and count not in fits:
             raise Mistake(f"a {pattern} needs one of these numbers of snacks: {fits}")
         action["count"] = count or min(fits, key=lambda n: abs(n - USUAL_COUNT))
+
+
+def _json_in(reply: str) -> dict:
+    found = re.search(r"\{.*\}", reply, re.DOTALL)
+    if not found:
+        raise Mistake("there was no JSON object")
+    try:
+        return json.loads(found.group())
+    except json.JSONDecodeError as e:
+        raise Mistake("the JSON was malformed") from e
 
 
 def _said(text: str) -> dict[str, str]:

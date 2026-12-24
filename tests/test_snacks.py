@@ -8,9 +8,18 @@ from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.learning.pattern import KINDS, counts
 from find_clear_fetch.learning.pick_env import Rule
-from find_clear_fetch.perception.hand_camera import USUAL
-from find_clear_fetch.perception.snacks import MIDDLE
-from find_clear_fetch.robot.arranger import CENTRE, PILE, PILE_AREA, Arranger, Report, from_table, to_table
+from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH
+from find_clear_fetch.perception.snacks import MIDDLE, find_snacks
+from find_clear_fetch.robot.arranger import (
+    CENTRE,
+    PILE,
+    PILE_AREA,
+    Arranger,
+    Report,
+    from_table,
+    to_table,
+    within,
+)
 from find_clear_fetch.robot.snack_desk import SnackDesk
 from find_clear_fetch.robot.snack_hand import SnackHand, pushes, snack_arm, under_fingers
 from find_clear_fetch.sim.snack_table import SnackTable, scattered
@@ -63,6 +72,15 @@ def test_snacks_are_picked_up_laid_down_and_reported():
     for goal in goals:
         assert np.linalg.norm(table.spots()[:, :2] - goal, axis=1).min() < 0.008
     assert len(report.landed) == 2
+
+
+def test_snacks_in_the_way_are_carried_back_to_the_pile():
+    table, hand = make_hand([[CENTRE[0], CENTRE[1]], [CENTRE[0] + 0.05, CENTRE[1] - 0.03], [0.16, -0.31]])
+    report = Arranger(hand, Rule(), None, quiet).clear()
+    assert report.reason == "done" and not len(report.lying)
+    spots = table.spots()[:, :2]
+    assert all(within(spot, PILE_AREA) for spot in spots)
+    assert min(np.linalg.norm(a - b) for i, a in enumerate(spots) for b in spots[:i]) > 0.022
 
 
 def test_closing_on_nothing_is_noticed():
@@ -140,3 +158,13 @@ def test_without_snacks_nothing_changes_for_the_language_model():
 def test_the_arm_asks_before_it_moves():
     ok, message = SnackDesk(None, allow=lambda what: False).arrange("heart", 12)
     assert not ok and "not allowed" in message
+
+
+def test_touching_snacks_are_counted_by_size():
+    """Two flat ones side by side form a bar without a neck, as in a picture from the real arm."""
+    rot, hand = np.eye(3), np.array([0.2, 0.0, 0.22])
+    picture = np.full((HEIGHT, WIDTH, 3), (166, 175, 208), np.uint8)
+    picture[200:228, 300:370] = (5, 12, 58)
+    picture[320:350, 200:232] = (5, 12, 58)
+    snacks, _ = find_snacks(picture, USUAL, hand, rot)
+    assert len(snacks) == 3

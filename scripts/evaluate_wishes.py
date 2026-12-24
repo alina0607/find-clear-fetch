@@ -24,15 +24,36 @@ WISHES = [
     ("What is the capital of France?", ("answer",), (), 0),
     ("Bring me the snacks in the shape of a ring, sixteen of them.", ("arrange",), ("circle",), 16),
     ("Don't move anything, I am still eating.", ("answer", "ask", "remember"), (), 0),
+    ("Could you do the snacks as a loop, with eight?", ("arrange",), ("circle",), 8),
+    ("I love my husband. Show him with the sweets.", ("arrange",), ("heart",), 0),
+    ("A box shape, please.", ("arrange",), ("square",), 0),
+    ("Arrange the snacks like the roof of a house, only the three sides.", ("arrange",), ("triangle",), 0),
+    ("Make a happy face.", ("arrange",), ("smile",), 0),
+    ("Write my name with the snacks.", ("answer", "ask"), (), 0),
+    ("Can you do a heart with fifty snacks?", ("answer", "ask"), (), 0),
+    ("Make something nice.", ("arrange", "ask"), KINDS, 0),
+    # Written after the last change to the instructions, and tried once:
+    ("Put the candies in an O.", ("arrange",), ("circle",), 0),
+    ("Something with four equal sides and twelve snacks.", ("arrange",), ("square",), 12),
+    ("Make a pyramid seen from the front.", ("arrange",), ("triangle",), 0),
+    ("Do that yellow emoji everybody uses.", ("arrange", "ask"), ("smile",), 0),
+    ("Valentine's Day is coming. Lay out the snacks to match.", ("arrange",), ("heart",), 0),
+    ("Lay out a snowflake.", ("answer", "ask"), (), 0),
+    ("Spell HELLO with the snacks.", ("answer", "ask"), (), 0),
+    ("A wheel out of nine snacks, please.", ("arrange",), ("circle",), 9),
+    ("Which shapes can you make?", ("answer",), (), 0),
+    ("A cat, please!", ("answer", "ask"), (), 0),
 ]
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=Path("results/wishes.json"))
+    p.add_argument("--start", type=int, default=0)
+    p.add_argument("--step", type=int, default=1, help="with --start: only every so many-th wish")
     a = p.parse_args()
     model, patterns, rows = Qwen(), {kind: counts(kind) for kind in KINDS}, []
-    for request, actions, kinds, count in WISHES:
+    for request, actions, kinds, count in WISHES[a.start :: a.step]:
         decision = Brain(model, [], patterns=patterns).decide(request, [])
         right = decision.action in actions
         if decision.action == "arrange":

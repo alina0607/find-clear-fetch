@@ -26,7 +26,7 @@ GAP = 0.028  # metres between the open fingers
 HIGH = 0.055  # fingertips above the table while the hand travels
 FINGER = 0.009  # half the breadth of a fingertip, and its thickness
 TIP = 0.008  # half the width of the closed fingertips
-CRUMB = 0.0055  # metres, radius below which a piece is left alone
+CRUMB = 0.0035  # metres, radius below which a piece is left alone; a snack on its edge has about 0.005
 DOUBLE = 0.0105  # metres, radius above which it is probably two
 ROOM = 0.022  # metres to the next snack that a grasp needs
 PUSH = 0.030  # metres that a snack is pushed aside
@@ -66,6 +66,9 @@ class Survey:
         seen = in_picture(pixels)
         column, row = pixels[seen].astype(int).T
         return seen.mean() > 0.6 and not self.mask[row, column].any()
+
+    def sees(self, spot: np.ndarray) -> bool:
+        return bool(in_picture(self.camera.project(np.array([[*spot, MIDDLE]]), self.hand, self.rot))[0])
 
     def with_room(self) -> list[Snack]:
         """Whole single snacks that the fingers can get around, the closest to the arm first."""
@@ -185,17 +188,22 @@ class SnackHand:
     # --- moving ----------------------------------------------------------------------------------
 
     def go(self, q: np.ndarray, speed: float = 1.6) -> None:
-        """Straight to `q` if nothing is in the way, otherwise fold, turn and unfold."""
+        """Straight to `q` if nothing is in the way, otherwise pull back, fold, turn and unfold."""
         now = self.arm.robot.commanded.copy()
-        way = [now, q]
-        if not self._is_clear(now, q):
+        ways = [[now, q]]
+        for back in (0.0, 0.3, 0.6, 0.9):  # radians at the shoulder, which also lifts the hand
+            up = now - [0, back, 0, 0, 0]
             folded = [np.array([p[0], *REST[1:4], p[4]]) for p in (now, q)]
-            way = [now, *folded, q]
-        for a, b in zip(way, way[1:], strict=False):
-            if not self._is_clear(a, b):
-                raise Unreachable("the way there is not free")
+            ways.append([now, up, *folded, q])
+        # After an attempt the hand may still touch the table; it is enough that pulling back frees it.
+        way = next((w for w in ways if self._is_free(w[len(w) > 2 :])), None)
+        if way is None:
+            raise Unreachable("the way there is not free")
         for b in way[1:]:
             self.arm.move_joints(b, speed)
+
+    def _is_free(self, way: list[np.ndarray]) -> bool:
+        return all(self._is_clear(a, b) for a, b in zip(way, way[1:], strict=False))
 
     def _is_clear(self, a: np.ndarray, b: np.ndarray) -> bool:
         for s in np.linspace(0, 1, max(2, int(np.abs(b - a).max() / 0.05))):

@@ -11,8 +11,11 @@ from find_clear_fetch.sim.arm import Unreachable
 from .snack_hand import CRUMB, Attempt, SnackHand, Survey
 
 CENTRE = 0.235, 0.105  # of the pattern, metres from the arm's base
+Area = tuple[float, float, float, float]
 PILE = 0.16, -0.31  # middle of the snacks to take from
-PILE_AREA = 0.07, 0.27, -0.43, -0.12
+PILE_AREA = 0.07, 0.27, -0.43, -0.12  # x from, to, y from, to
+PATTERN_AREA = CENTRE[0] - 0.12, CENTRE[0] + 0.12, CENTRE[1] - 0.12, CENTRE[1] + 0.12
+APART = 0.028  # metres between snacks that are put back, so that the fingers fit in between next time
 EDGE = 1.15  # units of the pattern; what lies farther out does not belong to it
 TAKEN = 0.018  # metres around a place in which nothing else may lie
 SAME = 0.012  # metres within which a snack is the one that was just laid
@@ -50,6 +53,46 @@ class Arranger:
         self.hand.arm.rest()
         return report
 
+    def clear(self, most_misses: int = 6, most_pushes: int = 6) -> Report:
+        """Carry the snacks that lie where the pattern goes back to the pile."""
+        report = Report("empty table", 0, np.zeros((0, 2)))
+        self.hand.get_ready()
+        try:
+            self._clear(report, most_misses, most_pushes)
+        except Unreachable as e:
+            report.reason = str(e)
+        self.hand.arm.rest()
+        return report
+
+    def _clear(self, report: Report, most_misses: int, most_pushes: int) -> None:
+        avoided = []
+        while True:
+            pile = self.hand.survey(PILE, "pile")
+            table = self.hand.survey(CENTRE, "pattern")
+            inside = [s for s in table.snacks if s.radius > CRUMB and within(s.spot, PATTERN_AREA)]
+            report.lying = from_table(np.array([s.spot for s in inside]).reshape(-1, 2))
+            self.on_change(report)
+            self.note(f"{len(inside)} snacks to clear away")
+            if not inside:
+                return
+            before = len(report.attempts)
+            jaw = self._take(report, table, avoided, PATTERN_AREA)
+            if jaw is not None:
+                if not self._put_away(pile, jaw):
+                    report.reason = "there is no room left for the snack I am holding"
+                    return
+            elif not self._go_on(report, before, table, PATTERN_AREA, most_misses, most_pushes):
+                return
+
+    def _put_away(self, pile: Survey, jaw: float) -> bool:
+        others = np.array([s.spot for s in pile.snacks]).reshape(-1, 2)
+        x0, x1, y0, y1 = PILE_AREA
+        spots = np.stack(np.meshgrid(np.arange(x0, x1, 0.01), np.arange(y0, y1, 0.01)), -1).reshape(-1, 2)
+        far = np.array([min((np.linalg.norm(o - s) for o in others), default=1.0) for s in spots])
+        order = np.argsort(np.linalg.norm(spots - PILE, axis=1))
+        free = [spots[i] for i in order if far[i] > APART and pile.sees(spots[i])]
+        return any(self.hand.lay(spot, others, jaw) for spot in free[:15])
+
     def _run(self, report: Report, most_misses: int, most_pushes: int) -> None:
         wanted, avoided = None, []
         while True:
@@ -58,18 +101,14 @@ class Arranger:
                 return
             wanted, pile = None, self.hand.survey(PILE, "pile")
             before = len(report.attempts)
-            jaw = self._take(report, pile, avoided)
+            jaw = self._take(report, pile, avoided, PILE_AREA)
             if jaw is not None:
                 wanted = self._lay(report, spots, jaw)
                 if wanted is None:
                     self.hand.close_gently()
                     report.reason = "I found no free place for the snack I am holding"
                     return
-            elif sum(not a.held for a in report.attempts) > most_misses:
-                report.reason = "I missed too often"
-                return
-            elif len(report.attempts) == before and not self._make_room(report, pile, most_pushes):
-                report.reason = "I cannot get my fingers around any more snacks"
+            elif not self._go_on(report, before, pile, PILE_AREA, most_misses, most_pushes):
                 return
 
     def _look(self, report: Report, wanted: np.ndarray | None) -> np.ndarray:
@@ -84,17 +123,24 @@ class Arranger:
         self.note(f"{report.kind}: {len(report.lying)} of {report.count}")
         return spots
 
-    def _make_room(self, report: Report, pile: Survey, most: int) -> bool:
-        if report.pushes >= most or not self.hand.push_apart(pile, PILE_AREA):
+    def _go_on(self, report: Report, before: int, seen: Survey, area: Area, misses: int, pushes: int) -> bool:
+        """After no snack was picked up: whether there is a point in trying again."""
+        if sum(not a.held for a in report.attempts) > misses:
+            report.reason = "I missed too often"
+            return False
+        if len(report.attempts) > before:
+            return True
+        if report.pushes >= pushes or not self.hand.push_apart(seen, area):
+            report.reason = "I cannot get my fingers around any more snacks"
             return False
         report.pushes += 1
         return True
 
-    def _take(self, report: Report, pile: Survey, avoided: list[np.ndarray]) -> float | None:
+    def _take(self, report: Report, pile: Survey, avoided: list[np.ndarray], area: Area) -> float | None:
         """The jaw angle around the snack that was picked up. Snacks missed twice are left alone."""
         for snack in pile.with_room():
             tried = sum(np.linalg.norm(snack.spot - spot) < 0.006 for spot in avoided)
-            if tried > 1 or not self.hand.hover(snack, pile):
+            if tried > 1 or not within(snack.spot, area) or not self.hand.hover(snack, pile):
                 continue
             attempt, _ = self.hand.attempt(self.policy)
             report.attempts.append(attempt)
@@ -123,6 +169,10 @@ class Arranger:
         report.landed.append(float(np.linalg.norm(off)))
         if np.linalg.norm(off) < SAME:
             self.correction = np.clip(self.correction - 0.3 * off, -0.005, 0.005)
+
+
+def within(spot: np.ndarray, area: Area) -> bool:
+    return area[0] < spot[0] < area[1] and area[2] < spot[1] < area[3]
 
 
 def to_table(places: np.ndarray) -> np.ndarray:

@@ -67,6 +67,7 @@ def main() -> None:
     p.add_argument("--per-worker", type=int, default=8)
     p.add_argument("--horizon", type=int, default=96)
     p.add_argument("--demonstrations", type=int, default=600)
+    p.add_argument("--start-from", type=Path, help="continue from this net instead of copying the rule")
     p.add_argument("--rate", type=float, default=2e-4)
     p.add_argument("--out", type=Path, default=Path("models/pick_net.pt"))
     p.add_argument("--log", type=Path, default=Path("results/train_pick.jsonl"))
@@ -76,7 +77,9 @@ def main() -> None:
     a.log.parent.mkdir(parents=True, exist_ok=True)
     net, context = PickNet(), mp.get_context("spawn")
 
-    if a.demonstrations:
+    if a.start_from:
+        net.load_state_dict(torch.load(a.start_from))
+    elif a.demonstrations:
         jobs = [(TRAINING_SEED - 1 - i, a.demonstrations // a.workers) for i in range(a.workers)]
         with context.Pool(a.workers) as pool:
             parts = pool.map(demonstrate, jobs)
@@ -118,7 +121,9 @@ def main() -> None:
             gain = advantages(reward, value, done, last)
             flat = [x.reshape(-1, *x.shape[2:]) for x in (old, action, chance, gain, gain + value)]
             batch = [torch.from_numpy(x.astype(np.float32)) for x in flat]
-            stats = improve(net, optimiser, batch, only_critic=k < 5 and a.demonstrations > 0)
+            stats = improve(
+                net, optimiser, batch, only_critic=k < 5 and a.demonstrations > 0 and not a.start_from
+            )
             done_steps += reward.size
             recent = recent[-400:]
             line = {

@@ -54,7 +54,7 @@ def summary(report: Report) -> dict:
     told = {"kind": report.kind, "count": report.count, "laid": len(report.lying), "pushes": report.pushes}
     told |= {"attempts": [vars(a) for a in report.attempts], "reason": report.reason}
     told |= {"landed_mm": [round(1000 * x, 1) for x in report.landed], "lying": report.lying.tolist()}
-    if report.ok:
+    if report.count and report.ok:
         told |= {"error_mm": round(1000 * error(report.kind, report.lying[: report.count]), 1)}
         told |= {"smallest_gap_mm": round(1000 * smallest_gap(report.lying), 1)}
     return told
@@ -70,6 +70,8 @@ def main() -> None:
     p.add_argument("--keep-off", nargs="*", default=[], help="tall things on the table: x,y,width,height")
     p.add_argument("--grasp", default="models/pick_net.pt", help='a trained net, or "rule"')
     p.add_argument("--pattern", default="models/pattern_net.pt", help='a trained net, or "formula"')
+    p.add_argument("--clear", action="store_true", help="first carry away what lies where the pattern goes")
+    p.add_argument("--only-clear", action="store_true")
     p.add_argument("--most-misses", type=int, default=3)
     p.add_argument("--seed", type=int, default=0, help="which simulated table")
     p.add_argument("--out", type=Path, default=Path("results/runs/arrange"))
@@ -85,6 +87,11 @@ def main() -> None:
         hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look)
         arranger = Arranger(hand, policy, planner)
         arranger.on_change = lambda report: keep(args.out, hand, report)
+        if args.clear or args.only_clear:
+            report = arranger.clear()
+            if args.only_clear or report.reason != "done":
+                print(f"Cleared: {report.reason}. Picked up {sum(a.held for a in report.attempts)} snacks.")
+                return
         report = arranger.arrange(args.kind, args.count, args.most_misses)
     keep(args.out, hand, report)
     told = summary(report)

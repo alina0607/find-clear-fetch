@@ -25,7 +25,7 @@ from find_clear_fetch.robot.pick_real import RealPick
 
 @pytest.fixture(scope="module")
 def env():
-    return PickEnv(0, Difficulty(0, 0, 0, crowd=0, motors=False))
+    return PickEnv(0, Difficulty(0, 0, 0, crowd=0, motors=False, looks=False))
 
 
 def test_same_seed_gives_the_same_attempt(env):

@@ -10,6 +10,7 @@ from .hand_camera import HEIGHT, WIDTH, HandCamera, snack_mask
 MIDDLE = 0.005  # height of a snack's middle
 SMALLEST = 250  # pixels, less is a crumb
 APART = 18  # pixels between the middles of two snacks
+USUAL_RADIUS = 0.0088  # metres, of a snack seen from above
 
 
 @dataclass(frozen=True)
@@ -35,21 +36,43 @@ def find_snacks(
         if k and (area < SMALLEST or not (inside or cut_off)):
             mask[labels == k] = 0
     found = []
-    for u, v, r in _middles(mask):
+    middle = camera.on_table((WIDTH / 2, HEIGHT / 2), hand, rot, MIDDLE)
+    around = np.array([middle + USUAL_RADIUS * np.array(d) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))])
+    rim = camera.project(np.column_stack([around, np.full(4, MIDDLE)]), hand, rot)
+    usual = np.pi * np.linalg.norm(rim[0] - rim[1]) * np.linalg.norm(rim[2] - rim[3]) / 4
+    for u, v, r in _middles(mask, usual):
         spot = camera.on_table((u, v), hand, rot, MIDDLE)
         radius = np.linalg.norm(camera.on_table((u + r, v), hand, rot, MIDDLE) - spot)
         found.append(Snack(*map(float, spot), float(radius), (u, v)))
     return found, mask
 
 
-def _middles(mask: np.ndarray) -> list[tuple[float, float, float]]:
-    """(column, row, radius) of every snack in pixels; touching ones are separated at their necks."""
+def _middles(mask: np.ndarray, usual: float) -> list[tuple[float, float, float]]:
+    """(column, row, radius) of every snack in pixels. `usual`: pixels that one snack covers.
+
+    Touching snacks are separated at their necks, or by size where no neck shows."""
     depth = cv2.GaussianBlur(cv2.distanceTransform(mask, cv2.DIST_L2, 5), (0, 0), 2)
-    peaks = (depth == cv2.dilate(depth, np.ones((19, 19)))) & (depth > 8.5)
-    rows, columns = np.nonzero(peaks)
-    out: list[tuple[float, float, float]] = []
-    for i in np.argsort(-depth[rows, columns]):
-        u, v = float(columns[i]), float(rows[i])
-        if all(np.hypot(u - a, v - b) > APART for a, b, _ in out):
-            out.append((u, v, float(depth[rows[i], columns[i]])))
-    return out
+    peaks = (depth == cv2.dilate(depth, np.ones((19, 19)))) & (depth > 7.5)
+    number, labels = cv2.connectedComponents(mask)
+    found: list[tuple[float, float, float]] = []
+    for k in range(1, number):
+        rows, columns = np.nonzero(peaks & (labels == k))
+        single: list[tuple[float, float, float]] = []
+        for i in np.argsort(-depth[rows, columns]):
+            u, v = float(columns[i]), float(rows[i])
+            if all(np.hypot(u - a, v - b) > APART for a, b, _ in single):
+                single.append((u, v, float(depth[rows[i], columns[i]])))
+        pixels = np.column_stack(np.nonzero(labels == k)[::-1]).astype(np.float32)
+        # Two snacks on their edge cover little, but they are longer than a single one ever is.
+        length = max(cv2.minAreaRect(pixels)[1]) / (2 * np.sqrt(usual / np.pi))
+        likely = round(max(len(pixels) / usual, length)) if len(pixels) > usual / 2 else 0
+        found += _split(pixels, likely) if likely > len(single) else single
+    return found
+
+
+def _split(pixels: np.ndarray, parts: int) -> list[tuple[float, float, float]]:
+    cv2.setRNGSeed(0)
+    stop = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.1)
+    _, part, middles = cv2.kmeans(pixels, parts, None, stop, 5, cv2.KMEANS_PP_CENTERS)
+    radii = np.sqrt(np.bincount(part.ravel(), minlength=parts) / np.pi)
+    return [(float(u), float(v), float(r)) for (u, v), r in zip(middles, radii, strict=True)]

@@ -39,7 +39,10 @@ class HandCamera:
         local = (np.atleast_2d(points) - hand - rot @ self.place) @ (rot @ self.turn)
         depth = np.where(local[:, 2] < -1e-4, -local[:, 2], np.nan)
         flat = np.column_stack([local[:, 0], -local[:, 1]]) / depth[:, None]
-        return flat * (1 + self.bend * (flat**2).sum(axis=1))[:, None] * self.focal + self.middle
+        aside = (flat**2).sum(axis=1)
+        if self.bend < 0:  # beyond this angle the formula folds back into the picture
+            aside = np.where(aside < -1 / (3 * self.bend), aside, np.nan)
+        return flat * (1 + self.bend * aside)[:, None] * self.focal + self.middle
 
     def on_table(self, pixel, hand: np.ndarray, rot: np.ndarray, height: float = 0.0) -> np.ndarray:
         """Where (x, y) the thing at `pixel` is, if it is `height` above the table."""

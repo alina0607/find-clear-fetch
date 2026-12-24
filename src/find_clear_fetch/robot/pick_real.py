@@ -15,13 +15,11 @@ from find_clear_fetch.learning.pick_env import (
     TOOL,
     follow,
     hand_state,
+    next_height,
     patch_on_table,
 )
 from find_clear_fetch.perception.hand_camera import HandCamera, in_picture, snack_mask
 from find_clear_fetch.sim.arm import Arm
-
-LOWEST = 0.004  # metres, lowest height the fingertips are sent to
-PRESSED = 0.004  # metres the fingertips may lag behind before they count as pressing on the table
 
 
 class RealPick:
@@ -60,11 +58,9 @@ class RealPick:
         change = action * MOVE
         across, along = np.cos(self.yaw), np.sin(self.yaw)
         _, tip = self._hand()
-        if tip[2] - self.goal[2] > PRESSED:
-            change[2] = max(change[2], 0.0)  # it already stands on something
         self.goal[0] += across * change[0] - along * change[1]
         self.goal[1] += along * change[0] + across * change[1]
-        self.goal[2] = np.clip(self.goal[2] + change[2], LOWEST, 0.065)
+        self.goal[2] = next_height(self.goal[2], change[2], tip[2])
         self.yaw += change[3]
         self.jaw = float(np.clip(self.jaw + change[4], SHUT, OPEN + 0.02))
         robot = self.arm.robot

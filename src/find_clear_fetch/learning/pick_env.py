@@ -15,6 +15,7 @@ from find_clear_fetch.perception.hand_camera import USUAL, in_picture
 from find_clear_fetch.sim.arm import FIXED_TIP_X, REST, SHOULDER_X, TIP_Z, Arm, Unreachable, opening_angle
 from find_clear_fetch.sim.motors import InexactRobot, Motors
 from find_clear_fetch.sim.scene import Placement, build_model
+from find_clear_fetch.sim.snack_looks import SPECKS, Looks
 
 SNACKS = 6
 CELLS, CELL = 16, 0.004  # the patch is 64 mm wide
@@ -27,6 +28,8 @@ STEP = 0.1  # seconds between decisions
 LIMIT = 70  # decisions per attempt
 MOVE = np.array([0.006, 0.006, 0.012, 0.12, 0.03])  # largest change per decision: x, y, height, turn, jaw
 LIFTED = 0.030
+LOWEST, HIGHEST = 0.004, 0.065  # metres above the table that the fingertips are sent to
+PRESSED = 0.008  # metres they may lag behind on the way down before they count as standing on something
 STRAIGHTEN = 0.05  # radians per decision
 MASS = 0.05
 STATE = 20
@@ -38,9 +41,10 @@ class Difficulty:
     """Spread of the random disturbances; 1 is what the real arm showed."""
 
     near: float = 0.0015  # metres, error of the camera at the table
-    askew: float = 0.07  # radians, error that grows with height
+    askew: float = 0.12  # radians, error that grows with height; measured on the real arm
     table: float = 0.0015  # metres, error of the table's height
     motors: bool = True  # inexact, like the real ones
+    looks: bool = True  # ragged outlines and shadows, as in real pictures
     crowd: int = SNACKS - 1  # most neighbours
 
 
@@ -75,7 +79,7 @@ class PickEnv:
     def _try_scene(self) -> bool:
         rng, m, d = self.rng, self.model, self.data
         mujoco.mj_resetData(m, d)
-        radius, angle = rng.uniform(0.13, 0.29), rng.uniform(-1.3, 1.3)
+        radius, angle = rng.uniform(0.13, 0.36), rng.uniform(-1.4, 1.4)
         first = np.array([SHOULDER_X + radius * np.cos(angle), radius * np.sin(angle)])
         spots, crowd = [first], rng.integers(0, self.hard.crowd + 1)
         for _ in range(200):
@@ -87,7 +91,7 @@ class PickEnv:
             if min(np.linalg.norm(spot - s) for s in spots) > room:
                 spots.append(spot)
         self.radius = rng.uniform(0.007, 0.0095, SNACKS)
-        self.blur = rng.uniform(0, 0.0015)  # metres by which they look larger
+        self.looks = Looks.random(rng, SNACKS) if self.hard.looks else None
         half = rng.uniform(0.0045, 0.0065, SNACKS)
         for i in range(SNACKS):
             m.geom_size[self.geoms[i], :2] = self.radius[i], half[i]
@@ -96,11 +100,13 @@ class PickEnv:
         m.geom_friction[self.geoms, 0] = rng.uniform(0.5, 1.0)
         self.count = len(spots)
 
-        start = first + rng.normal(0, 0.006, 2)
+        # On the real arm the hand arrives up to 19 mm beside the snack.
+        start = first + rng.normal(0, rng.choice([0.004, 0.011]), 2)
         self.yaw = rng.uniform(-np.pi, np.pi)
-        self.goal = np.array([*start, rng.uniform(0.045, 0.06)])
+        self.goal = np.array([*start, rng.uniform(0.038, 0.06)])
         self.robot.reset(REST, OPEN)
-        for lean in np.radians([0, 15, 30, 45]):
+        leans = np.radians([0, 15, 30, 45])
+        for lean in leans if rng.random() < 0.5 else rng.permutation(leans):
             try:
                 q = self.arm.solve(self.goal, self.yaw, TOOL[0], lean)
             except Unreachable:
@@ -159,7 +165,7 @@ class PickEnv:
         across, along = np.cos(self.yaw), np.sin(self.yaw)
         self.goal[0] += across * change[0] - along * change[1]
         self.goal[1] += along * change[0] + across * change[1]
-        self.goal[2] = np.clip(self.goal[2] + change[2], 0.004, 0.065)
+        self.goal[2] = next_height(self.goal[2], change[2], self.tip()[2] - self.table)
         self.yaw += change[3]
         begin, jaw = self.robot.commanded.copy(), self.robot.commanded_gripper
         self.jaw = np.clip(jaw + change[4], SHUT, OPEN + 0.02)
@@ -218,16 +224,27 @@ class PickEnv:
         # The robot believes in a perfect camera; the real one is off by this much on the table.
         error = turned(self.near + self.askew * max(tip[2], 0), rot)
         patch = np.zeros(CELLS * CELLS, np.float32)
-        for (x, y, z), r in zip(self._places()[: self.count], self.radius[: self.count], strict=True):
+        for i, (x, y, z) in enumerate(self._places()[: self.count]):
             grow = (eye[2] - SEEN_AT) / max(eye[2] - z, 0.02)  # what is closer to the camera looks larger
-            at = eye[:2] + (np.array([x, y]) - eye[:2]) * grow + error
-            patch[np.linalg.norm(ground[:, :2] - at, axis=1) < (r + self.blur) * grow] = 1
-        flips = self.rng.random(len(patch)) < 0.01
-        patch[flips] = 1 - patch[flips]
+            offsets = ground[:, :2] - eye[:2] - (np.array([x, y]) - eye[:2]) * grow - error
+            if self.looks:
+                patch[self.looks.covers(i, offsets, self.radius[i], grow)] = 1
+            else:
+                patch[np.linalg.norm(offsets, axis=1) < self.radius[i] * grow] = 1
+        if self.looks:
+            if tip[2] < 0.02:
+                patch[self.rng.random(len(patch)) < self.looks.holes] = 0
+            patch[self.looks.hand_shadow(AROUND_TIP, tip[2])] = 1
+            wrong = self.rng.random(len(patch)) < SPECKS
+            patch[wrong] = 1 - patch[wrong]
         patch[~in_picture(USUAL.project(ground, hand, rot))] = 0
         behind = self.goal + [0, 0, self.table] - tip
         jaws = self.robot.gripper(), self.jaw, self.squeeze, self.before
         return np.concatenate([patch, hand_state(tip, rot, self.goal[2], behind, jaws, self.time, self.last)])
+
+
+SIDE = (np.arange(CELLS) - (CELLS - 1) / 2) * CELL
+AROUND_TIP = np.stack(np.meshgrid(SIDE, SIDE, indexing="ij"), axis=-1).reshape(-1, 2)
 
 
 def turned(vector: np.ndarray, rot: np.ndarray) -> np.ndarray:
@@ -246,9 +263,14 @@ def into_hand(vector: np.ndarray, rot: np.ndarray) -> np.ndarray:
 
 def patch_on_table(tip: np.ndarray, rot: np.ndarray) -> np.ndarray:
     """World points of the patch's cells: rows along the jaws, columns across, centred on the fingertips."""
-    side = (np.arange(CELLS) - (CELLS - 1) / 2) * CELL
-    cells = np.stack(np.meshgrid(side, side, indexing="ij"), axis=-1).reshape(-1, 2)
-    return np.column_stack([tip[:2] + turned(cells, rot), np.full(len(cells), SEEN_AT)])
+    return np.column_stack([tip[:2] + turned(AROUND_TIP, rot), np.full(len(AROUND_TIP), SEEN_AT)])
+
+
+def next_height(goal: float, change: float, tip: float) -> float:
+    """Where the fingertips are sent next, in metres above the table: never into what they stand on."""
+    if tip - goal > PRESSED:
+        change = max(change, 0.0)
+    return float(np.clip(goal + change, LOWEST, HIGHEST))
 
 
 def hand_state(tip, rot, height: float, behind, jaws, time: int, last: np.ndarray) -> np.ndarray:
@@ -355,6 +377,12 @@ class Rule:
                 self.phase = "lift"
         if self.phase == "lift":
             go[:] = [0, 0, 0.8, 0, 0]
+            if height > 0.02 and squeeze < self.press / 2:  # it slipped out: open and try again
+                self.phase, self.shut = "open", 0
+        if self.phase == "open":
+            go[:] = [0, 0, 0, 0, 1]
+            if state[8] / 5 >= OPEN - 0.001:
+                self.phase = "aim"
         return np.clip(go, -1, 1)
 
 
