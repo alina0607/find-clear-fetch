@@ -1,7 +1,10 @@
 import sys
 
+import cv2
 import numpy as np
 import pytest
+
+from find_clear_fetch.perception.align import moved, table_shift
 
 sys.path.insert(0, "scripts")
 import calibrate_desk as c  # noqa: E402
@@ -64,6 +67,28 @@ def test_a_whole_round_without_a_keyboard(monkeypatch):
     assert np.allclose(taken, wanted[2:])
     assert saved == list(range(c.ON_TABLE + c.IN_AIR))
     assert heard.count("hidden") == heard.count("high") == 1 and heard.count("saved") == len(taken)
+
+
+def test_only_the_missing_poses_are_recorded_again(monkeypatch):
+    known = {n: np.array([0.25, 0.1 * n, 0.0]) for n in range(c.ON_TABLE + c.IN_AIR) if n != 5}
+    clock, saved = iter(np.arange(0, 100, 0.1)), []
+    monkeypatch.setattr(c.hold_still, "__defaults__", (lambda: next(clock),))
+    taken = c.poses(lambda: np.array([0.3, -0.1, 0.0]), Tip(), lambda *a, **k: None, saved.append, known)
+    assert saved == [5] and np.allclose(taken[5], [0.3, -0.1, 0.0]) and np.allclose(taken[6], known[6])
+
+
+def test_a_knocked_camera_is_noticed_from_the_table():
+    rng = np.random.default_rng(3)
+    noise = [cv2.GaussianBlur(rng.normal(0, 1, (720, 1280)).astype(np.float32), (0, 0), s) for s in (2, 5)]
+    grain = sum(n / n.std() for n in noise)
+    before = np.repeat(np.clip(150 + 25 * grain, 0, 255).astype(np.uint8)[..., None], 3, axis=2)
+    knock = np.array([[1.01, 0.02, -45], [-0.01, 0.99, -8], [1e-5, 0, 1]])
+    after = cv2.warpPerspective(before, knock, (1280, 720))
+    cv2.rectangle(after, (560, 380), (680, 520), (255, 255, 255), -1)  # the arm stands somewhere else now
+    shift = table_shift(before, after)
+    for point in ([600, 430], [950, 450], [700, 600]):
+        assert np.allclose(moved(shift, point), moved(knock, point), atol=0.5)
+    assert table_shift(before, np.full_like(before, 128)) is None
 
 
 @pytest.mark.parametrize(("roll", "hidden"), [(0, True), (-90, True), (90, False), (135, False)])

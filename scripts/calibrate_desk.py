@@ -22,6 +22,7 @@ import cv2
 import numpy as np
 
 from find_clear_fetch.agent import planning_model
+from find_clear_fetch.perception.align import moved, table_shift
 from find_clear_fetch.perception.camera_fit import FEWEST, Fingertip, fit
 from find_clear_fetch.robot.real_desk import Setup
 from find_clear_fetch.robot.so101 import Mapping, open_follower
@@ -34,6 +35,7 @@ GOOD_ERROR, GOOD_PIXELS = 0.008, 5.0  # metres, and pixels at 720 lines
 TOUCHING, AIR = 0.05, (0.08, 0.24)
 AREA = (0.10, 0.42)  # distance from the arm
 APART = 0.06  # from every earlier pose of the same kind
+KNOCKED = 5.0  # pixels at 720 lines that the camera may move between the poses in the air
 STILL, STILL_FOR = 0.004, 1.5  # metres the tip may move, and for how many seconds
 REPEAT = 7.0  # seconds before the same advice is given again
 
@@ -41,7 +43,7 @@ VOICES = {"en": "Samantha", "zh": "Flo (Chinese (Taiwan))"}
 WORDS = {
     "en": {
         "table": "Number {n}. Touch the table with the fixed fingertip and hold still.",
-        "air": "Number {n}. Hold the fingertip ten to twenty centimetres above the table, and hold still.",
+        "air": "Number {n}. Lift the fingertip fifteen centimetres. Hold the wrist, not the tip.",
         "saved": "Good.",
         "high": "The fingertip is too high. Lower it to the table.",
         "high_air": "Too high. Lower it a little, without touching the table.",
@@ -53,11 +55,11 @@ WORDS = {
     },
     "zh": {
         "table": "第{n}個。指尖碰到桌面，扶著不要動。",
-        "air": "第{n}個。指尖停在桌面上方，大約一個手掌高，扶著不要動。",
+        "air": "第{n}個。把指尖抬到離桌面十五公分，從手腕後面扶著，不要擋住指尖。",
         "saved": "好了，換下一個地方。",
         "high": "太高了，指尖要碰到桌面。",
         "high_air": "太高了，低一點，但不要碰到桌面。",
-        "low": "太低了，再抬高一點。",
+        "low": "太低了，指尖離桌面要再高一點，手不要放開。",
         "hidden": "指尖被擋住了。請把夾爪轉四分之一圈，讓夾爪上的鏡頭朝向手臂底座。",
         "far": "請把指尖移到手臂前面的桌面。",
         "same": "離剛才的位置太近，請換遠一點的地方。",
@@ -112,14 +114,22 @@ def hold_still(
 
 
 def poses(
-    read: Callable[[], np.ndarray], tip: Fingertip, voice: Voice, save: Callable[[int], None]
+    read: Callable[[], np.ndarray],
+    tip: Fingertip,
+    voice: Voice,
+    save: Callable[[int], None],
+    known: dict[int, np.ndarray] | None = None,
 ) -> list[np.ndarray]:
-    """Lead through all poses, calling `save` with the number of each one. Returns their joint angles."""
-    taken: list[np.ndarray] = []
-    while (n := len(taken)) < ON_TABLE + IN_AIR:
+    """Lead through all poses that are not `known`, calling `save` with the number of each one.
+
+    Returns the joint angles of all poses.
+    """
+    taken = dict(known or {})
+    while missing := [n for n in range(ON_TABLE + IN_AIR) if n not in taken]:
+        n = missing[0]
         on_table = n < ON_TABLE
         voice("table" if on_table else "air", n=n + 1)
-        earlier = [tip(q) for q in (taken if on_table else taken[ON_TABLE:])]
+        earlier = [tip(q) for i, q in taken.items() if (i < ON_TABLE) == on_table]
         while True:
             joints = hold_still(read, tip)
             wrong = "hidden" if tip.hidden(joints) else advice(tip(joints), on_table, earlier)
@@ -129,18 +139,23 @@ def poses(
         save(n)
         if np.linalg.norm(tip(read()) - tip(joints)) > STILL:
             continue  # it moved while the picture was taken
-        taken.append(joints)
+        taken[n] = joints
         voice("saved")
-    return taken
+    return [taken[n] for n in sorted(taken)]
 
 
-def record(port: str, camera: int, language: str) -> None:
-    """Take the pictures and store them with the joint angles."""
+def record(port: str, camera: int, language: str, redo: list[int]) -> None:
+    """Take the pictures and store them with the joint angles. With `redo`, only those poses are new."""
     from find_clear_fetch.perception.table_camera import Webcam
 
     webcam, follower = Webcam(camera), open_follower(port)
     FOLDER.mkdir(parents=True, exist_ok=True)
-    voice = Voice(language)
+    voice, known = Voice(language), {}
+    if redo:
+        old = json.loads((FOLDER / "poses.json").read_text())["joints"]
+        known = {n: np.array(q) for n, q in enumerate(old) if q and n + 1 not in redo}
+    write_joints([known[n].tolist() if n in known else None for n in range(ON_TABLE + IN_AIR)], camera)
+    write_clicks({n: at for n, at in read_clicks().items() if n in known})
 
     def read() -> np.ndarray:
         time.sleep(0.02)
@@ -151,12 +166,46 @@ def record(port: str, camera: int, language: str) -> None:
         cv2.imwrite(str(FOLDER / f"{n:02d}.png"), webcam()[1])
 
     try:
-        joints = [q.tolist() for q in poses(read, Fingertip(planning_model()), voice, save)]
+        joints = [q.tolist() for q in poses(read, Fingertip(planning_model()), voice, save, known)]
     finally:
         follower.bus.disconnect(disable_torque=False)
         webcam.close()
-    (FOLDER / "poses.json").write_text(json.dumps({"joints": joints, "camera": camera}) + "\n")
+    write_joints(joints, camera)
     voice("click")
+
+
+def write_joints(joints: list[list[float] | None], camera: int) -> None:
+    """Store the angles of all poses, None for those that are still to be recorded."""
+    (FOLDER / "poses.json").write_text(json.dumps({"joints": joints, "camera": camera}) + "\n")
+
+
+def read_clicks() -> dict[int, list[float]]:
+    """Column and row of the fingertip in each picture that has been clicked."""
+    path = FOLDER / "clicks.json"
+    return {int(n): at for n, at in json.loads(path.read_text()).items()} if path.exists() else {}
+
+
+def write_clicks(clicks: dict[int, list[float]]) -> None:
+    (FOLDER / "clicks.json").write_text(json.dumps(clicks) + "\n")
+
+
+def aligned(clicks: np.ndarray, pictures: list[Path]) -> np.ndarray:
+    """The clicks as if the camera had always stood where it was for the last picture.
+
+    A touched place lies on the table, so the movement of the table shows exactly where it went. For a tip in
+    the air that only holds if the camera hardly moved.
+    """
+    images = [cv2.imread(str(p)) for p in pictures]
+    out = []
+    for n, (at, image) in enumerate(zip(clicks, images, strict=True)):
+        shift = table_shift(image, images[-1])
+        if shift is None:
+            raise SystemExit(f"Picture {n + 1} does not show the same table. Record it again: --redo {n + 1}")
+        out.append(moved(shift, at))
+        distance = np.linalg.norm(out[-1] - at) * 720 / image.shape[0]
+        if n >= ON_TABLE and distance > KNOCKED:
+            raise SystemExit(f"The camera moved after pose {n + 1}. Record it again: --redo {n + 1}")
+    return np.array(out)
 
 
 def click(pictures: list[Path]) -> np.ndarray:
@@ -206,29 +255,41 @@ def main() -> None:
     parser.add_argument("--port")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--language", choices=WORDS, default="en")
-    parser.add_argument("--again", action="store_true")
+    parser.add_argument("--again", action="store_true", help="use the pictures and clicks that are there")
+    parser.add_argument("--redo", type=int, nargs="+", default=[], help="record only these poses again")
     args = parser.parse_args()
     if not args.again:
         if not args.port:
             parser.error("--port is needed")
-        record(args.port, args.camera, args.language)
+        record(args.port, args.camera, args.language, args.redo)
 
     raw = json.loads((FOLDER / "poses.json").read_text())
+    if unfinished := [str(n + 1) for n, q in enumerate(raw["joints"]) if q is None]:
+        raise SystemExit(f"Not finished. Go on with --redo {' '.join(unfinished)}")
     joints = np.array(raw["joints"])
     pictures = [FOLDER / f"{i:02d}.png" for i in range(len(joints))]
     size = cv2.imread(str(pictures[0])).shape[:2]
     touching = np.arange(len(joints)) < ON_TABLE
-    found = fit(click(pictures), joints, touching, size, Fingertip(planning_model()))
+    clicks = read_clicks()
+    if missing := [n for n in range(len(joints)) if n not in clicks]:
+        new = click([pictures[n] for n in missing])
+        clicks |= {n: at.tolist() for n, at in zip(missing, new, strict=True)}
+        write_clicks(clicks)
+    marks = aligned(np.array([clicks[n] for n in range(len(joints))]), pictures)
+    found = fit(marks, joints, touching, size, Fingertip(planning_model()))
 
     error, pixels = float(np.median(found.errors)), float(np.median(found.pixels)) * 720 / size[0]
     print(f"Places on the table are off by {error * 1000:.0f} mm (median), clicks by {pixels:.1f} pixels.")
+    print(
+        "Each place:", np.round(found.errors * 1000), "mm. Each click:", np.round(found.pixels, 1), "pixels."
+    )
     print("Camera at", np.round(found.lens.position, 2), "metres from the arm: forward, left, up.")
     print("Joint zeros corrected by", np.round(np.degrees(found.offset), 1), "degrees.")
     worst = int(found.pixels.argmax())
     if error > GOOD_ERROR or pixels > GOOD_PIXELS:
         raise SystemExit(
-            f"That is not good enough, so nothing was saved. Pose {worst + 1} fits worst. Click again with"
-            " --again, or record again. If it stays bad, a joint may turn the other way than in the model."
+            f"That is not good enough, so nothing was saved. Pose {worst + 1} fits worst. Record it"
+            f" again with --redo {worst + 1}. If it stays bad, a joint may turn the wrong way."
         )
     Setup(found.lens, found.offset, raw["camera"]).save()
     print("Saved.")
