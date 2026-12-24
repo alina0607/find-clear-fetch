@@ -1,3 +1,5 @@
+import json
+
 import cv2
 import mujoco
 import numpy as np
@@ -6,7 +8,7 @@ import pytest
 from find_clear_fetch.agent import planning_model
 from find_clear_fetch.perception.camera_fit import Fingertip, _unpack, fit, on_table
 from find_clear_fetch.perception.pose import cylinder_hits, locate
-from find_clear_fetch.perception.table_camera import SMALL, Lens, TableCamera, without_doubles
+from find_clear_fetch.perception.table_camera import SMALL, Lens, TableCamera, cameras_named, without_doubles
 from find_clear_fetch.robot.sim import SimRobot
 from find_clear_fetch.sim.arm import FIXED_TIP_X, GRIPPER_CLOSED, REST, Arm, tangent
 from find_clear_fetch.sim.scene import ARM_XML
@@ -85,3 +87,16 @@ def test_looking_at_the_fingertip_finds_the_camera_and_the_joint_zeros():
     for x, y in ((0.2, 0.05), (0.28, -0.08)):
         click = camera.project(np.array([x, y, 0.0]), *SIZE)
         assert on_table(found.lens, click, SIZE) == pytest.approx([x, y], abs=0.006)
+
+
+def test_only_cameras_with_the_right_name_are_opened():
+    ids = {
+        "0x14": "icspring camera",
+        "6C70": "MacBook Pro Camera",
+        "0x13": "icspring camera",
+        "0x01": "Phone",
+    }
+    cameras = [{"_name": name, "spcamera_unique-id": i} for i, name in ids.items()]
+    listing = json.dumps({"SPCameraDataType": cameras})
+    assert cameras_named("icspring", listing) == [1, 2]
+    assert cameras_named("Other", listing) == []

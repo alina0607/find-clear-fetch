@@ -3,6 +3,8 @@
 It offers the agent the same things as the simulated camera: `believed`, where the camera stands, and `look`.
 """
 
+import json
+import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -78,6 +80,18 @@ def cut(picture: np.ndarray) -> np.ndarray:
     top, left = (height - h) // 2, (width - w) // 2
     size = (SMALL[1] * SHARPER, SMALL[0] * SHARPER)
     return cv2.resize(picture[top : top + h, left : left + w], size, interpolation=cv2.INTER_AREA)
+
+
+def cameras_named(name: str, listing: str | None = None) -> list[int]:
+    """Numbers under which OpenCV opens the cameras with this name on a Mac, so that no other one is opened.
+
+    OpenCV sorts the cameras by their fixed ID. The order in other programs, such as ffmpeg, changes.
+    """
+    if listing is None:
+        command = ["system_profiler", "SPCameraDataType", "-json"]
+        listing = subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    cameras = sorted(json.loads(listing)["SPCameraDataType"], key=lambda c: c["spcamera_unique-id"])
+    return [i for i, camera in enumerate(cameras) if camera["_name"].startswith(name)]
 
 
 class Webcam:
