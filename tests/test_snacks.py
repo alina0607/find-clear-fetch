@@ -23,6 +23,7 @@ from find_clear_fetch.robot.arranger import (
     Limits,
     Report,
     all_there,
+    clearing,
     from_table,
     to_table,
     within,
@@ -438,10 +439,32 @@ def test_a_look_can_be_used_again_without_the_snack_that_was_taken():
 
 def test_the_pile_is_looked_at_again_after_a_while_or_a_miss():
     _, hand = make_hand([[0.14, -0.30]])
-    arranger, looks = Arranger(hand, None, None, quiet), []
-    hand.survey = lambda *_: looks.append(1) or "fresh"
-    assert arranger._look_at_pile() == "fresh"
-    arranger.pile = "old"  # after a pick that worked
-    assert [arranger._look_at_pile() for _ in range(3)] == ["old", "old", "fresh"]
+    arranger, fresh, looks = Arranger(hand, None, None, quiet), hand.survey(PILE), []
+    hand.survey = lambda *_: looks.append(1) or fresh
+    assert arranger._look_at_pile() is fresh
+    arranger.pile = old = fresh.without(fresh.snacks[0])  # after a pick that worked
+    assert [arranger._look_at_pile() is old for _ in range(3)] == [True, True, False]
     arranger.pile = None  # after a miss
-    assert arranger._look_at_pile() == "fresh" and len(looks) == 3
+    assert arranger._look_at_pile() is fresh and len(looks) == 3
+
+
+def test_the_robot_says_what_it_does():
+    said = []
+    _, hand = make_hand(scattered(4, seed=2))
+    goals = np.array([[0.0, 0.3], [0.0, -0.3]])
+    arranger = Arranger(hand, Rule(), lambda kind, count, lying: goals[len(lying) :], said.append)
+    arranger.clear()
+    arranger.arrange("heart", 2)
+    assert said[0] == "The table is clear."
+    assert "Now I lay out the heart with 2 snacks." in said and "I see 4 snacks in the pile." in said
+    assert "I have laid 1 of 2 snacks." in said
+    assert clearing(1, first=True).startswith("First I clear the table. I see one snack")
+
+
+def test_pictures_are_taken_when_the_hand_hangs_still():
+    _, hand = make_hand([[0.16, -0.31]])
+    turning, steps = iter([0.10, 0.05, 0.02, 0.019, 0.5]), []
+    hand.arm.robot.joints = lambda: np.full(5, next(turning))
+    hand.arm.step = steps.append
+    hand.wait_until_still()
+    assert len(steps) == 3

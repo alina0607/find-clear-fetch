@@ -22,7 +22,7 @@ PATTERN_AREA = CENTRE[0] - 0.12, CENTRE[0] + 0.12, CENTRE[1] - 0.12, CENTRE[1] +
 APART = 0.028  # metres between snacks that are put back, so that the fingers fit in between next time
 EDGE = 1.15  # units of the pattern; what lies farther out does not belong to it
 TAKEN = 0.018  # metres around a place in which nothing else may lie
-TWICE = 0.014  # metres within which two views show the same snack
+TWICE = 0.016  # metres within which two views show the same snack
 REPAIRS = 5  # snacks that may be laid again because they spoil the pattern
 AGAIN = 2  # snacks that may be taken without looking at the pile again
 SAME = 0.012  # metres within which a snack is the one that was just laid
@@ -72,7 +72,6 @@ class Arranger:
         except Unreachable as e:
             report.reason = str(e)
         report.seconds = robot.now() - began
-        self.note(f"{len(report.lying)} snacks lie there after {report.seconds:.0f} seconds")
         self.hand.arm.rest()
         return report
 
@@ -98,7 +97,7 @@ class Arranger:
                     break
             report.lying = from_table(np.array([s.spot for s in inside]).reshape(-1, 2))
             self.on_change(report)
-            self.note(f"{len(inside)} snacks to clear away")
+            self.note(clearing(len(inside), first=not report.attempts))
             if not inside:
                 return
             before = len(report.attempts)
@@ -134,7 +133,7 @@ class Arranger:
                     return
                 report.repairs += 1
                 spoiler = to_table(report.lying[[report.spoiler]])[0]
-                self.note(f"The snack at {np.round(spoiler, 3)} spoils the pattern. I lay it again.")
+                self.note("One snack is out of place. I lay it again.")
                 seen, area, room = self._best_view(surveys, spoiler), around(spoiler), PATTERN_AREA
                 report.lying = np.delete(report.lying, report.spoiler, axis=0)
                 spots = spots[np.linalg.norm(spots - spoiler, axis=1) > 0.001]
@@ -152,7 +151,9 @@ class Arranger:
         """The last look if it still holds. Close to a snack the policy sees for itself where it lies."""
         if self.pile is None or self.looks_saved >= AGAIN:
             self.looks_saved = 0
-            return self.hand.survey(PILE, "pile")
+            seen = self.hand.survey(PILE, "pile")
+            self.note(f"I see {snacks(len(seen.whole()[0]))} in the pile.")
+            return seen
         self.looks_saved += 1
         return self.pile
 
@@ -181,7 +182,10 @@ class Arranger:
         if wanted is not None:
             self._learn(report, spots, wanted)
         self.on_change(report)
-        self.note(f"{report.kind}: {len(report.lying)} of {report.count}")
+        if wanted is None and not len(report.lying):
+            self.note(f"Now I lay out the {report.kind} with {snacks(report.count)}.")
+        else:
+            self.note(f"I have laid {len(report.lying)} of {snacks(report.count)}.")
         return spots, surveys
 
     def _go_on(self, report: Report, before: int, seen: Survey, area: Area, limits: Limits) -> bool:
@@ -217,7 +221,7 @@ class Arranger:
                 report.fruitless = 0
                 self.pile = pile.without(snack) if area == TAKE_AREA else None
                 return attempt.jaw
-            self.note("I closed my fingers on nothing.")
+            self.note("I missed it. I try again.")
             avoided.append(snack.spot)
             return None
         return None
@@ -239,6 +243,19 @@ class Arranger:
         report.landed.append(float(np.linalg.norm(off)))
         if np.linalg.norm(off) < SAME:
             self.correction = np.clip(self.correction - 0.3 * off, -0.005, 0.005)
+
+
+def snacks(number: int) -> str:
+    return "one snack" if number == 1 else f"{number} snacks"
+
+
+def clearing(number: int, first: bool) -> str:
+    """What the robot says while it makes room for the pattern."""
+    if not number:
+        return "The table is clear."
+    if first:
+        return f"First I clear the table. I see {snacks(number)} where the pattern goes."
+    return f"{snacks(number).capitalize()} left to clear away."
 
 
 def all_there(expected: np.ndarray, spots: np.ndarray) -> bool:

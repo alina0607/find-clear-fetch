@@ -1,8 +1,10 @@
 """Listening and speaking, both on this computer. English only."""
 
 import atexit
+import queue
 import shutil
 import tempfile
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -52,6 +54,9 @@ class Voice:
         from mlx_audio.tts.utils import load_model as load_speaker
 
         self.listener, self.speaker = load_listener(ASR_MODEL), load_speaker(TTS_MODEL)
+        self._known: dict[str, np.ndarray] = {}
+        self._waiting: queue.Queue[np.ndarray] = queue.Queue()
+        threading.Thread(target=self._play, daemon=True).start()
 
     def transcribe(self, audio: np.ndarray) -> str:
         """Text of 16 kHz mono sound."""
@@ -67,9 +72,26 @@ class Voice:
         return np.concatenate([np.asarray(p.audio, np.float32).ravel() for p in parts])
 
     def say(self, text: str) -> None:
+        """Speak, and come back when everything has been said."""
+        self._waiting.put(self.synthesize(text))
+        self._waiting.join()
+
+    def say_meanwhile(self, text: str) -> None:
+        """Speak while the arm goes on working. What would come much too late is left out."""
+        if self._waiting.unfinished_tasks < 2:
+            if text not in self._known:
+                self._known[text] = self.synthesize(text)
+            self._waiting.put(self._known[text])
+
+    def _play(self) -> None:
         import sounddevice
 
-        sounddevice.play(self.synthesize(text), SPEAK_RATE, blocking=True)
+        while True:
+            sound = self._waiting.get()
+            try:
+                sounddevice.play(sound, SPEAK_RATE, blocking=True)
+            finally:
+                self._waiting.task_done()
 
     def record(self) -> np.ndarray:
         """Record from the microphone between two presses of Enter."""

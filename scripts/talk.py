@@ -32,6 +32,9 @@ def main() -> None:
     parser.add_argument("--snacks", action="store_true", help="snacks lie on the desk, to be laid out")
     parser.add_argument("--pace", type=float, default=0.6, help="speed of the arm; 1 is the simulated one")
     parser.add_argument("--travel", type=float, help="radians per second in the air")
+    parser.add_argument(
+        "--out", type=Path, default=Path("results/runs/talk"), help="for pictures of the snacks"
+    )
     parser.add_argument("--keep-off", nargs="*", default=[], help="tall things there: x,y,width,height")
     args = parser.parse_args()
 
@@ -50,6 +53,8 @@ def main() -> None:
 
     def tell(text: str) -> None:
         print("   ...", text)
+        if voice:
+            voice.say_meanwhile(text)
 
     if args.snacks:
         with snack_desk(args, tell) as desk:
@@ -71,7 +76,7 @@ def main() -> None:
 @contextmanager
 def snack_desk(args: argparse.Namespace, tell):
     """A desk with snacks and the trained nets that pick them up and lay them out."""
-    from arrange_snacks import physical, simulated, trained
+    from arrange_snacks import keep, physical, simulated, trained
     from find_clear_fetch.learning.grasp_score import SCORER
     from find_clear_fetch.learning.pick_net import Learned
     from find_clear_fetch.perception.hand_camera import HandCamera
@@ -88,7 +93,7 @@ def snack_desk(args: argparse.Namespace, tell):
         hand_camera=0,
         pace=args.pace,
         film_room=False,
-        out=Path("results/runs/talk"),
+        out=args.out,
     )
     keep_off = [tuple(map(float, thing.split(","))) for thing in args.keep_off]
     with (physical if args.port else simulated)(options, camera) as (robot, look):
@@ -96,7 +101,11 @@ def snack_desk(args: argparse.Namespace, tell):
         hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, tell, **nets)
         hand.speed = args.travel or hand.speed
         policy, planner = Learned.load(Path("models/pick_net.pt")), PatternPlanner.load(PATTERN_NET)
-        yield SnackDesk(Arranger(hand, policy, planner, tell))
+        arranger = Arranger(hand, policy, planner, tell)
+        if args.port:
+            args.out.mkdir(parents=True, exist_ok=True)
+            arranger.on_change = lambda report: keep(args.out, hand, report)
+        yield SnackDesk(arranger)
 
 
 def talk(desk, memory_file: Path | None, voice, say, things=THINGS, patterns=None) -> None:

@@ -24,5 +24,6 @@ class SnackDesk:
             return False, f"I could not clear the table first: {cleared.reason}."
         report = self.arranger.arrange(pattern, count)
         if report.ok:
-            return True, f"Your {pattern} of {count} snacks is ready."
+            took = f" It took me {report.seconds:.0f} seconds." if report.seconds else ""
+            return True, f"Your {pattern} of {count} snacks is ready.{took}"
         return False, f"I laid {len(report.lying)} of {count} snacks and stopped: {report.reason}."

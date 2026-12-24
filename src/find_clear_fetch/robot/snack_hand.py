@@ -43,7 +43,8 @@ PUSH = 0.030  # metres that a snack is pushed aside
 BEHIND = 0.004  # metres between the snack and the fingertips that come down to push it
 GRIP = 0.032  # radians the jaw trails its goal when it holds something; closing freely it is 0.010 to 0.024
 TRAVEL = 1.6  # radians per second in the air, before the pace slows it down
-STEADY = 0.3  # seconds until the hand hangs still
+STEADY = 0.3  # seconds before the fingers go down
+STILL, LONGEST_WAIT = 0.0015, 1.2  # radians that a joint may still turn in 0.1 s when a picture is taken; s
 SAME_PLACE = 0.002  # metres; the lookups for the choice of the grasp are kept for places this close
 SOMETHING = 0.035  # radians the jaw stays more open than when it closed on nothing
 AROUND = np.radians(range(0, 360, 15))
@@ -227,10 +228,20 @@ class SnackHand:
         else:
             self.views[middle] = self._first_view(middle)
         self.open_wide()
-        self.arm.step(STEADY)
+        self.wait_until_still()
         picture, (hand, rot) = self.picture(name), self.pose()
         snacks, mask = self.find(picture, self.camera, hand, rot)
         return Survey(snacks, cv2.dilate(mask, np.ones((3, 3))), self.camera, hand, rot)
+
+    def wait_until_still(self) -> None:
+        """A picture taken while the hand still swings shows the snacks in the wrong places."""
+        before = self.arm.robot.joints()
+        for _ in range(round(LONGEST_WAIT / 0.1)):
+            self.arm.step(0.1)
+            now = self.arm.robot.joints()
+            if np.abs(now - before).max() < STILL:
+                return
+            before = now
 
     def _first_view(self, middle: tuple[float, float]) -> np.ndarray:
         for distance, down in ((0.25, 88), (0.24, 88), (0.23, 85), (0.24, 78), (0.22, 70)):
@@ -513,7 +524,7 @@ class SnackHand:
         """Push one outer snack out of a heap into free space inside `area` (x and y from, to)."""
         spots = np.array([s.spot for s in survey.snacks if s.radius > CRUMB]).reshape(-1, 2)
         self.arm.set_gripper(GRIPPER_CLOSED, 0.4)
-        for snack, start, end in self._best_pushes(survey, pushes(spots, area)):
+        for _, start, end in self._best_pushes(survey, pushes(spots, area)):
             for yaw in np.radians(range(0, 360, 30)):
                 stroke = self._stroke(start, end, yaw)
                 if stroke is None:
@@ -521,7 +532,7 @@ class SnackHand:
                 way, path, up = stroke
                 if self._start_first([way], 0.4) is None:
                     continue
-                self.note(f"I push the snack at {np.round(snack, 3)} aside to make room.")
+                self.note("I push one snack aside to make room.")
                 self.lower(way)
                 self.arm.follow(path, 2.0)
                 self.arm.step(0.2)
