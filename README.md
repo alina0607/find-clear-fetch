@@ -234,6 +234,19 @@ right, but the scoring did not know this wording. The table shows the score as i
 misses are real: asked "Any idea where the banana went?", it often says that it does not know instead of naming the
 last place.
 
+**Remembering on the arm.** The robot sees an object, cups are put in front of it, and then somebody asks for it. With
+memory, the arm first moves the cup that stands in front of the remembered place. 60 new simulated desks per row,
+cups moved on average:
+
+| | No memory | With memory |
+|---|---|---|
+| Object still where it was seen | 1.43 | 1.07 |
+| Object moved since, so the memory is wrong | 1.58 | 1.92 |
+
+A right memory saves a third of a cup, and a wrong one costs a third of a cup. The object arrived in 59 of 60 runs in
+every group, and the robot never claimed a delivery that had not happened. So remembering pays off if objects are
+mostly left in place, and the agent does not yet doubt an old memory more than a fresh one.
+
 **Understanding requests.** 30 of 34 sentences led to the right action. All 6 impossible requests were declined and
 all 4 unclear ones led to a question. The 4 misses were hints such as "I need to click on something and my touchpad is
 dead", for which it wanted to bring the remote.
@@ -245,6 +258,8 @@ dead", for which it wanted to bring the remote.
 .venv/bin/python scripts/talk.py --voice    # microphone and loudspeaker
 .venv/bin/python scripts/evaluate_assistant.py --split test
 .venv/bin/python scripts/evaluate_voice.py
+.venv/bin/python scripts/evaluate_remembering.py
+.venv/bin/python scripts/assistant_demo.py
 ```
 
 **Limits.** The voice in the listening test is synthetic, which is easier than real people in a real room. The

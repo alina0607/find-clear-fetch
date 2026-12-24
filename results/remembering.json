@@ -1,0 +1,28 @@
+{
+  "scenes": 60,
+  "first_seed": 9000,
+  "still there, no memory": {
+    "delivered": 59,
+    "claimed_but_not_delivered": 0,
+    "mean_cups_moved": 1.43,
+    "mean_seconds": 43.5
+  },
+  "still there, with memory": {
+    "delivered": 59,
+    "claimed_but_not_delivered": 0,
+    "mean_cups_moved": 1.07,
+    "mean_seconds": 38.9
+  },
+  "moved since, no memory": {
+    "delivered": 59,
+    "claimed_but_not_delivered": 0,
+    "mean_cups_moved": 1.58,
+    "mean_seconds": 42.9
+  },
+  "moved since, with memory": {
+    "delivered": 59,
+    "claimed_but_not_delivered": 0,
+    "mean_cups_moved": 1.92,
+    "mean_seconds": 47.5
+  }
+}
