@@ -289,11 +289,25 @@ first copies a hand-written rule and then improves by PPO in MuJoCo. The rule st
 
 **From simulation to the real arm.** The first network picked up nearly everything in simulation and almost nothing on
 the table. Each real attempt was therefore recorded, compared with the simulated ones, and what differed was put into the
-simulation: play, delay and sag of the motors, a jaw that trails behind, ragged outlines and shadows, the longer reach, and
-a camera that sits slightly askew.
+simulation: play, delay and sag of the motors, more sag the further the arm reaches, a jaw that trails behind, ragged
+outlines and shadows, the longer reach, and a camera that sits slightly askew.
 
-Simulated attempts the network had never seen, the same 400 per table for both ways. The network was chosen on other
-attempts. After the first test the reach was widened to 42 cm, because the real pile lies that far out, and tested again:
+The network in use now, up to 42 cm away. Simulated attempts it had never seen, the same 400 per table for every way:
+
+| Simulated table | Way | Picked up (95% interval) | Snack crushed | Time |
+|---|---|---|---|---|
+| Errors as measured on the real arm | rule | 77% (73-81) | 6.3% | 3.1 s |
+| | network before | 81% (77-84) | 4.0% | 2.0 s |
+| | **network now** | **83% (79-87)** | **4.3%** | **2.1 s** |
+| Twice these errors | rule | 54% (49-59) | 5.5% | 3.3 s |
+| | network before | 67% (62-71) | 2.8% | 2.3 s |
+| | **network now** | **71% (66-75)** | **3.0%** | **2.3 s** |
+
+It beats the rule clearly. Its lead over the network before is small and may be chance.
+
+The network before was tested in an earlier, less exact simulation, so these numbers cannot be compared with those above.
+It was chosen on other attempts. After its first test the reach was widened to 42 cm, because the real pile lies that far
+out:
 
 | Simulated table | Way | Picked up (95% interval) | Snack crushed | Time |
 |---|---|---|---|---|
@@ -309,8 +323,8 @@ attempts. After the first test the reach was widened to 42 cm, because the real 
 The network is worth most when things are inexact. How much force crushes a snack was estimated from the real arm's
 records, and simulated snacks weigh 50 g, more than real ones, to keep the physics stable.
 
-How much the realistic simulation matters: networks trained before these changes were tried in the final simulation, 60
-attempts each. One trained with exact motors picked up 1 of 60, one trained with only the jaw's play 41 of 60.
+How much the realistic simulation matters: networks trained before these changes were tried in the simulation of the last
+table, 60 attempts each. One trained with exact motors picked up 1 of 60, one trained with only the jaw's play 41 of 60.
 
 **Arranging.** The network learned from 400 examples of each pattern to turn random places into fitting ones. It is told
 which snacks lie there already, so that a snack that landed a little off is made up for by the rest. The idea follows
@@ -338,24 +352,42 @@ stuck to the fingers and was shaken off, one was laid again. This complete run w
 finished with stops in which the program was improved (8 mm off, at least 26 mm between the snacks). None of the tries
 before that ended in a good heart.
 
-In the complete run and the last four recorded parts before it, the learned network held the snack in 53 of 57 picks. All four
-misses were in the crowded pile. The rule was not run on these snacks, so this number says nothing about which way is better.
+All this was done with the network before. In the complete run and the last four recorded parts before it, it held the snack
+in 53 of 57 picks. All four misses were in the crowded pile. The rule was not run on these snacks, so this number says nothing about which way is better.
 
 | Both ways in turn on the snacks left over, 31 to 42 cm away | Rule | Learned |
 |---|---|---|
 | First round | 6 of 6 | 4 of 8 |
 | Second round, sag of the stretched arm corrected | 4 of 5 | 5 of 8 |
 
-**So the advantage seen in simulation has not been shown on the real arm.** When it holds
-the snack, the network mostly needs about 4 seconds and the rule 5 to 9. The rule had fewer turns: when the snack was out of
-reach after the network's turn, held or missed, the rule got none, so the two did not meet quite the same snacks.
-Six earlier rounds with less trained networks were lost more clearly: 12 of 26 against the rule's 18 of 25. A seventh was
-broken off after one pick each (rule held, network missed). A known remaining gap: while moving, the real fingertips lag 7 to
-14 mm above their goal, the simulated ones about 3 mm.
+That did not show the advantage seen in simulation. Six earlier rounds with less trained networks were lost more clearly: 12
+of 26 against the rule's 18 of 25. A seventh was broken off after one pick each (rule held, network missed).
+
+The recordings then showed a fault that hurt both ways: after a quick movement the arm took the normal delay of its motors
+for sag, and the stretched arm shot 17 to 25 mm too low. With that corrected (`robot/correction.py`) it stayed within about
+7 mm in a test above the table and settled within a second or so. The network was trained further in a simulation with the
+same correction, and both ways took turns again, 20 times, 28 to 41 cm away. The one that goes first changes every time:
+
+| Both ways in turn, fault corrected, network now | Rule | Learned |
+|---|---|---|
+| All picks | 13 of 18 | **15 of 18** |
+| Only the 16 times that both could try the snack | 11 of 16 | **15 of 16** |
+| Only the first try at each snack | 7 of 10 | 7 of 10 |
+| Time of a successful pick (median) | 5.8 s | **4.0 s** |
+
+**The network is faster and, in these few picks, no longer behind the rule on the real arm. That it picks up more is not
+proven.** The second row flatters it: two of its misses, and two of the rule's successes, do not count there because the
+snack was out of reach afterwards.
+Which helped more, the correction or the training, was not measured. The network squeezes harder than the rule (0.047 against
+0.034 radians); no snack was crushed, but there were more crumbs on the table afterwards.
+
+**By voice.** `scripts/try_voice.py` shows wishes to read aloud, what was heard and what the arm would do. So far five wishes
+spoken by a synthetic voice were all understood.
 
 ```bash
 .venv/bin/python scripts/talk.py --snacks                      # typed wish, simulated table
 .venv/bin/python scripts/talk.py --snacks --voice              # spoken wish
+.venv/bin/python scripts/try_voice.py                          # is my voice understood? moves nothing
 .venv/bin/python scripts/arrange_snacks.py --kind heart        # without the language model
 .venv/bin/python scripts/train_pick.py                         # reinforcement learning, on the processor
 .venv/bin/python scripts/train_pattern.py

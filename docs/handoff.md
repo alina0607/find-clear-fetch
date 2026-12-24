@@ -66,12 +66,17 @@ The README has the results. What is not in there:
 - `models/pick_net.pt` belongs to 256 patch cells and 20 state numbers. Changing `hand_state` means training again.
 - Training went on in steps from earlier networks (`--start-from`) while the simulation changed. A single run from the
   start with the final settings has not been made.
-- Seeds 5000-5799 of `evaluate_pick.py` are used up as tests; 7000-7759 were used to choose the network. The first 400 were
+- Seeds 5000-5799 of `evaluate_pick.py` are used up as tests; 7000-7759 were used to choose the network.
+  For the network now, 8000-8239 were used to compare and 9000-9399 are used up as test. The first 400 were
   drawn with at most 36 cm of reach, as the code was at commit 181739d.
 - Snacks that touch are pushed apart first. Very dark shadows can still pass for snacks.
 - Two motors reached 59 degrees before the arm learned to rest.
-- Next step for the simulation: the sag should grow with the reach. The real fingertips lag 7 to 14 mm above their goal while
-  moving, the simulated ones about 3 mm. Raising `MOST_SAG` only cured the error at rest.
+- The arm took the delay of its motors for sag and overshot by up to 5 degrees at the shoulder. `robot/correction.py` now
+  compares each joint with where it should be by now; the simulated arm uses the same code. In the last rounds the real
+  fingertips were 6 mm (rule) and 8 mm (network) above their goal while going down, against 4 to 8 mm in simulation.
+- The simulated shoulder sags more the further the arm reaches (`YIELD` in `sim/motors.py`), fitted to recorded angles. When
+  stretched the real one still hangs about half a degree more.
+- The cameras give no pictures while the Mac's lid is closed and the screen is locked. `caffeinate -d` keeps the screen on.
 - `compare_grasps.py` is not quite fair: a snack out of reach after the first turn, held or
   missed, gives the second no turn. A fairer test would put the same snack back in the same place.
 - Lowered slowly onto the empty table and given time, the real fingers settle within about 3 mm of their goal and touch down
