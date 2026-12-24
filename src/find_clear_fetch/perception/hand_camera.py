@@ -41,6 +41,16 @@ class HandCamera:
         flat = np.column_stack([local[:, 0], -local[:, 1]]) / depth[:, None]
         return flat * (1 + self.bend * (flat**2).sum(axis=1))[:, None] * self.focal + self.middle
 
+    def on_table(self, pixel, hand: np.ndarray, rot: np.ndarray, height: float = 0.0) -> np.ndarray:
+        """Where (x, y) the thing at `pixel` is, if it is `height` above the table."""
+        bent = (np.asarray(pixel, float) - self.middle) / self.focal
+        flat = bent.copy()
+        for _ in range(15):
+            flat = bent / (1 + self.bend * (flat**2).sum())
+        ray = rot @ self.turn @ [flat[0], -flat[1], -1.0]
+        eye = hand + rot @ self.place
+        return (eye + ray * (height - eye[2]) / ray[2])[:2]
+
 
 USUAL = HandCamera(
     place=np.array([0.0055, 0.0625, -0.0156]),

@@ -35,6 +35,7 @@ CASES = {  # how much of the pattern lies there already, how imprecisely, and ho
     "half laid, one knocked 20 mm": (0.5, 0.04, 0.2),
 }
 TOLERATED = 0.008  # metres
+SEED = 8  # with seed 7 it was decided how the planner chooses among its proposals
 
 
 def task(rng: np.random.Generator, kind: str, n: int, case: str) -> np.ndarray:
@@ -54,7 +55,7 @@ def tasks(shown: list, count: int) -> Iterator[tuple[str, str, int, np.ndarray]]
             most = max(len(e) for name, e in shown if name == kind)
             for n in (n for n in counts(kind) if n <= most):
                 for i in range(1 if case == "empty table" else count):
-                    yield case, kind, n, task(np.random.default_rng([7, c, k, n, i]), kind, n, case)
+                    yield case, kind, n, task(np.random.default_rng([SEED, c, k, n, i]), kind, n, case)
 
 
 def measure(plan, kind: str, n: int, lying: np.ndarray) -> dict:

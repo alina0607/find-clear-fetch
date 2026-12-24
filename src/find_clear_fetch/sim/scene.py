@@ -47,14 +47,23 @@ class Placement:
     printed: tuple[str, str, str, str] | None = None  # name, strength, small print and colour of a label
 
 
-def build_model(placements: dict[str, Placement]) -> mujoco.MjModel:
-    """Build a scene with one free body per placement, named by its key."""
+def build_model(placements: dict[str, Placement], hand_camera: np.ndarray | None = None) -> mujoco.MjModel:
+    """Build a scene with one free body per placement, named by its key.
+
+    `hand_camera` is the middle of the real camera in the gripper's frame. It is bigger than the one in the
+    arm's model and once hit the forearm.
+    """
     if not ARM_XML.exists():
         raise FileNotFoundError(f"{ARM_XML} is missing; run scripts/fetch_arm_model.py first")
     spec = mujoco.MjSpec.from_file(str(ARM_XML))
     spec.visual.headlight.ambient[:] = 0.35
     spec.visual.headlight.diffuse[:] = 0.4
     spec.visual.global_.offwidth, spec.visual.global_.offheight = 1280, 720
+
+    if hand_camera is not None:
+        gripper = next(b for b in spec.bodies if b.name == "gripper")
+        ball = mujoco.mjtGeom.mjGEOM_SPHERE
+        gripper.add_geom(name="real_camera", type=ball, size=[0.028, 0, 0], pos=hand_camera, mass=1e-4)
 
     world = spec.worldbody
     world.add_light(pos=[0.4, -0.5, 1.5], dir=[-0.1, 0.35, -1], diffuse=[0.6, 0.6, 0.6])

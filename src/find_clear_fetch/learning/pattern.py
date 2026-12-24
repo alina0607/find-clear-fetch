@@ -147,15 +147,27 @@ class PatternPlanner:
         for now, after in zip(power, [*power[1:], torch.tensor(0.0)], strict=True):
             belongs = self.net(x, now.expand(tries), kinds, flags, there)
             x = torch.where(flags[..., None], x, belongs + (x - belongs) * after / now)
-        return best(x.numpy().astype(float), k)
+        layouts, pull = x.numpy().astype(float), self._pull(x, kinds, flags, there, rng)
+        crowded = smallest_gaps(layouts, k) < ROOM / UNIT
+        return layouts[np.where(crowded, np.inf, pull).argmin() if not crowded.all() else pull.argmin(), k:]
+
+    def _pull(self, x, kinds, flags, there, rng) -> np.ndarray:
+        """How strongly the network still wants to change each layout; odd ones are pulled most."""
+        total = torch.zeros(len(x))
+        for noise in (0.05, 0.05, 0.1, 0.1, 0.2, 0.2):
+            shaken = x + noise * torch.randn(1, x.shape[1], 2, generator=rng)
+            level = torch.full((len(x),), noise)
+            belongs = self.net(torch.where(flags[..., None], x, shaken), level, kinds, flags, there)
+            total += (((belongs - x) ** 2).sum(-1) * ~flags).sum(1) / noise**2
+        return total.numpy()
 
 
-def best(layouts: np.ndarray, k: int) -> np.ndarray:
-    """The most even of several layouts; the first `k` snacks of each lie on the table already."""
+def smallest_gaps(layouts: np.ndarray, k: int) -> np.ndarray:
+    """For every layout the smallest distance of a new snack to any other; the first `k` lie there already."""
     gaps = np.linalg.norm(layouts[:, k:, None] - layouts[:, None], axis=-1)
     m = layouts.shape[1]
     gaps[:, np.arange(m - k), np.arange(k, m)] = np.inf
-    return layouts[gaps.min(axis=(1, 2)).argmax(), k:]
+    return gaps.min(axis=(1, 2))
 
 
 def fit(shape: np.ndarray, points: np.ndarray, rounds: int = 12) -> tuple[np.ndarray, np.ndarray, float]:

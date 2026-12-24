@@ -1,0 +1,97 @@
+"""Lay small snacks out as a pattern, with a learned grasp and a learned pattern.
+
+Usage: python scripts/arrange_snacks.py --kind heart --count 12          # in simulation
+       .venv-robot/bin/python scripts/arrange_snacks.py --kind heart --count 12 --port /dev/cu.usbmodem...
+"""
+
+import argparse
+import json
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from find_clear_fetch.learning.pattern import KINDS, PatternPlanner, by_formula, counts, error, smallest_gap
+from find_clear_fetch.learning.pick_env import Rule
+from find_clear_fetch.learning.pick_net import Learned
+from find_clear_fetch.perception.hand_camera import HandCamera
+from find_clear_fetch.robot.arranger import Arranger, Report
+from find_clear_fetch.robot.snack_hand import SnackHand, snack_arm
+
+
+@contextmanager
+def simulated(args, camera: HandCamera) -> Iterator:
+    from find_clear_fetch.sim.snack_table import SnackTable, scattered
+
+    table = SnackTable(scattered(args.count + 4, args.seed), camera)
+    yield table.robot, table.look
+
+
+@contextmanager
+def physical(args, camera: HandCamera) -> Iterator:
+    from find_clear_fetch.perception.table_camera import Webcam
+    from find_clear_fetch.robot.film import Film
+    from find_clear_fetch.robot.hand_view import HandView
+    from find_clear_fetch.robot.real_desk import Setup, held_arm
+
+    setup = Setup.load()
+    with closing(Webcam(setup.camera)) as room, HandView(args.hand_camera) as view:
+        with held_arm(args.port, setup.offset, args.pace, alone=True) as robot, Film(room, robot, args.out):
+            yield robot, view.next
+
+
+def keep(folder: Path, hand: SnackHand, report: Report) -> None:
+    """Leave a record that can be looked at while the arm works."""
+    for i, (name, picture) in enumerate(hand.pictures):
+        cv2.imwrite(str(folder / f"{len(report.attempts):02d}_{i}_{name}.png"), picture)
+    hand.pictures = []
+    (folder / "report.json").write_text(json.dumps(summary(report), indent=1) + "\n")
+
+
+def summary(report: Report) -> dict:
+    told = {"kind": report.kind, "count": report.count, "laid": len(report.lying), "pushes": report.pushes}
+    told |= {"attempts": [vars(a) for a in report.attempts], "reason": report.reason}
+    told |= {"landed_mm": [round(1000 * x, 1) for x in report.landed], "lying": report.lying.tolist()}
+    if report.ok:
+        told |= {"error_mm": round(1000 * error(report.kind, report.lying[: report.count]), 1)}
+        told |= {"smallest_gap_mm": round(1000 * smallest_gap(report.lying), 1)}
+    return told
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    p.add_argument("--kind", choices=KINDS, default="heart")
+    p.add_argument("--count", type=int, default=12)
+    p.add_argument("--port", help="use the physical arm")
+    p.add_argument("--hand-camera", type=int, default=0)
+    p.add_argument("--pace", type=float, default=0.6)
+    p.add_argument("--keep-off", nargs="*", default=[], help="tall things on the table: x,y,width,height")
+    p.add_argument("--grasp", default="models/pick_net.pt", help='a trained net, or "rule"')
+    p.add_argument("--pattern", default="models/pattern_net.pt", help='a trained net, or "formula"')
+    p.add_argument("--most-misses", type=int, default=3)
+    p.add_argument("--seed", type=int, default=0, help="which simulated table")
+    p.add_argument("--out", type=Path, default=Path("results/runs/arrange"))
+    args = p.parse_args()
+    if args.count not in counts(args.kind):
+        p.error(f"a {args.kind} can have {counts(args.kind)} snacks")
+    args.out.mkdir(parents=True, exist_ok=True)
+    camera = HandCamera.load()
+    policy = Rule() if args.grasp == "rule" else Learned.load(Path(args.grasp))
+    planner = by_formula if args.pattern == "formula" else PatternPlanner.load(Path(args.pattern))
+    keep_off = [tuple(map(float, thing.split(","))) for thing in args.keep_off]
+    with (physical if args.port else simulated)(args, camera) as (robot, look):
+        hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look)
+        arranger = Arranger(hand, policy, planner)
+        arranger.on_change = lambda report: keep(args.out, hand, report)
+        report = arranger.arrange(args.kind, args.count, args.most_misses)
+    keep(args.out, hand, report)
+    told = summary(report)
+    held = np.array([a["held"] for a in told["attempts"]])
+    print(f"{told['laid']} of {report.count} lie there: {report.reason}")
+    print(f"Picked up {held.sum()} of {len(held)}.", {k: v for k, v in told.items() if k.endswith("_mm")})
+
+
+if __name__ == "__main__":
+    main()
