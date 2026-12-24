@@ -72,8 +72,11 @@ The README has the results. What is not in there:
 - Two motors reached 59 degrees before the arm learned to rest.
 - Next step for the simulation: the sag should grow with the reach. The real fingertips lag 7 to 14 mm above their goal while
   moving, the simulated ones about 3 mm. Raising `MOST_SAG` only cured the error at rest.
-- `compare_grasps.py` is not quite fair: a snack pushed out of reach by the first gives the
-  second no turn. A fairer test would put the same snack back in the same place.
+- `compare_grasps.py` is not quite fair: a snack out of reach after the first turn, held or
+  missed, gives the second no turn. A fairer test would put the same snack back in the same place.
+- Lowered slowly onto the empty table and given time, the real fingers settle within about 3 mm of their goal and touch down
+  about 2 mm higher than in simulation at 36 cm reach (three places measured, then the run stopped itself). So the lag above
+  is mostly a matter of speed, not of a wrong table height.
 - Chocolate gets soft and sticks to the fingers; `SnackHand.shake` helps. Wiping the fingers helps more.
 - Pictures and films stay on the Mac in `results/runs/`. The complete run is `results/runs/talk`.
 - Some snacks were crushed on the first evening. Crumbs on the table are ignored by size.

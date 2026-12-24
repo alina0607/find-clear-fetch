@@ -335,23 +335,23 @@ these 30, so new sentences may do worse: of the 10 written afterwards, 6 were ri
 **On the real arm.** Typed: "Could you lay out a heart for me with twelve snacks, please?" The arm cleared an earlier
 pattern away, laid a heart of 12 and said so, without help, in 33 minutes with three breaks for warm motors. One snack
 stuck to the fingers and was shaken off, one was laid again. This complete run was done once. Before it, one heart had been
-finished with stops in which the program was improved (8 mm off, at least 26 mm between the snacks), and three earlier tries
-had failed.
+finished with stops in which the program was improved (8 mm off, at least 26 mm between the snacks). None of the tries
+before that ended in a good heart.
 
-| Real picks in these runs, learned network | Held |
-|---|---|
-| Lying apart, in the old or new pattern | 30 of 30 |
-| From the pile | 25 of 29 |
+In the complete run and the last four recorded parts before it, the learned network held the snack in 53 of 57 picks. All four
+misses were in the crowded pile. The rule was not run on these snacks, so this number says nothing about which way is better.
 
 | Both ways in turn on the snacks left over, 31 to 42 cm away | Rule | Learned |
 |---|---|---|
 | First round | 6 of 6 | 4 of 8 |
 | Second round, sag of the stretched arm corrected | 4 of 5 | 5 of 8 |
 
-**So the advantage seen in simulation has not been shown on the real arm.** When both hold the snack, the network needs about
-4 seconds and the rule 7. The rule had fewer turns because a miss of the network sometimes pushed the snack out of reach.
-Six earlier rounds with less trained networks were lost more clearly: 12 of 26 against the rule's 18 of 25.
-A known remaining gap: while moving, the real fingertips lag 7 to 14 mm above their goal, the simulated ones about 3 mm.
+**So the advantage seen in simulation has not been shown on the real arm.** When it holds
+the snack, the network mostly needs about 4 seconds and the rule 5 to 9. The rule had fewer turns: when the snack was out of
+reach after the network's turn, held or missed, the rule got none, so the two did not meet quite the same snacks.
+Six earlier rounds with less trained networks were lost more clearly: 12 of 26 against the rule's 18 of 25. A seventh was
+broken off after one pick each (rule held, network missed). A known remaining gap: while moving, the real fingertips lag 7 to
+14 mm above their goal, the simulated ones about 3 mm.
 
 ```bash
 .venv/bin/python scripts/talk.py --snacks                      # typed wish, simulated table
