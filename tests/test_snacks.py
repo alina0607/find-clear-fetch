@@ -1,5 +1,6 @@
 import json
 
+import cv2
 import numpy as np
 import pytest
 
@@ -9,7 +10,7 @@ from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.learning.pattern import KINDS, by_formula, counts, ideal, misfit
 from find_clear_fetch.learning.pick_env import Rule
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH
-from find_clear_fetch.perception.snacks import MIDDLE, find_snacks
+from find_clear_fetch.perception.snacks import MIDDLE, _middles, find_snacks
 from find_clear_fetch.robot.arranger import (
     CENTRE,
     PILE,
@@ -260,3 +261,13 @@ def test_only_misses_in_a_row_make_it_give_up():
     report.attempts.append(miss)
     assert not arranger._go_on(report, 5, None, PILE_AREA, Limits(2, 0))
     assert report.reason == "I missed too often"
+
+
+def test_two_overlapping_snacks_are_not_placed_too_close_together():
+    """Their necks lie 10 mm apart, so near that no way to push them apart would be found."""
+    mask = np.zeros((480, 640), np.uint8)
+    for middle in ((300, 240), (320, 225)):
+        cv2.circle(mask, middle, 17, 1, -1)
+    usual = np.pi * 17**2
+    found = _middles(mask, usual * 0.85)
+    assert len(found) == 2 and np.hypot(found[0][0] - found[1][0], found[0][1] - found[1][1]) > 22

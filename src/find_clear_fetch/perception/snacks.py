@@ -66,7 +66,8 @@ def _middles(mask: np.ndarray, usual: float) -> list[tuple[float, float, float]]
         # Two snacks on their edge cover little, but they are longer than a single one ever is.
         length = max(cv2.minAreaRect(pixels)[1]) / (2 * np.sqrt(usual / np.pi))
         likely = round(max(len(pixels) / usual, length)) if len(pixels) > usual / 2 else 0
-        found += _split(pixels, likely) if likely > len(single) else single
+        # Necks of a pair that overlaps lie too close together, so the size decides where the middles are.
+        found += _split(pixels, likely) if likely > len(single) or likely == len(single) > 1 else single
     return found
 
 
