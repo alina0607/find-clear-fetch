@@ -34,6 +34,7 @@ SAG_SHARE, MOST_SAG = 0.05, np.radians(7)  # per command; radians
 SLOW = 0.4  # share of the simulated speed
 JUMPED = 3.0  # degrees a joint may move when the motors are switched on
 JUMPED_STEPS = JUMPED / 360 * STEPS_PER_TURN
+WARM, COOL, LONGEST_BREAK = 50, 44, 2400  # degrees Celsius at which a break starts and ends; seconds
 HOT, VOLTS = 55, (11.0, 13.5)  # degrees Celsius; range for the 12 V supply
 # The settings LeRobot uses for this arm. The second set keeps the gripper from burning out while it holds.
 CONTROL = {"P_Coefficient": 16, "I_Coefficient": 0, "D_Coefficient": 32}
@@ -145,6 +146,7 @@ class So101Robot:
         self._start = self._next = time.monotonic()
         self._late_since: float | None = None
         self._sag = np.zeros(5)
+        self.lie_down: Callable[[], None] | None = None  # how it gets to where it can lie without power
         self.may_move: Callable[[], bool] = lambda: True  # it holds still for as long as this says no
         self._measured, self._measured_gripper = self._read()
         self.commanded, self.commanded_gripper = self._measured.copy(), self._measured_gripper
@@ -224,6 +226,22 @@ class So101Robot:
             return max(bus.read("Present_Temperature", name, normalize=False) for name in bus.motors)
         except (ConnectionError, OSError) as e:
             raise RobotFault(f"lost the arm: {e}") from e
+
+    def is_warm(self) -> bool:
+        return self.temperature() >= WARM
+
+    def take_break(self) -> None:
+        """Lie down and cool with the motors off: motors that hold the arm up stay warm."""
+        if self.lie_down is None:
+            return
+        self.lie_down()
+        self.follower.bus.disable_torque(num_retry=5)
+        until = time.monotonic() + LONGEST_BREAK
+        while self.temperature() > COOL and time.monotonic() < until:
+            time.sleep(5)
+        switch_on(self.follower.bus)
+        self._sag = np.zeros(5)
+        self.accept()
 
     def now(self) -> float:
         return time.monotonic() - self._start

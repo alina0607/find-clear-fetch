@@ -2,6 +2,7 @@
 
 import json
 import threading
+from types import SimpleNamespace
 
 import cv2
 import mujoco
@@ -201,6 +202,21 @@ def test_alone_it_lies_down_where_it_lay_and_only_then_switches_off(desk, monkey
         desk[0].arm.move_joints(np.array([0.4, -0.9, 0.9, 0.9, 0.5]))
         raise RobotFault("shoulder_pan is blocked")
     assert len(off) == 1 and off[0] == pytest.approx(lying, abs=0.06)
+
+
+def test_a_break_is_taken_lying_down_and_without_power(desk, monkeypatch):
+    robot, events, degrees = desk[0].robot, [], iter([51, 47, 44])
+    lying = robot.joints()
+    robot.follower.bus = SimpleNamespace(disable_torque=lambda num_retry: events.append(robot.joints()))
+    monkeypatch.setattr(robot, "temperature", lambda: next(degrees), raising=False)
+    monkeypatch.setattr(so101, "switch_on", lambda bus: events.append("on"))
+    monkeypatch.setattr(robot, "release", lambda: None, raising=False)
+    monkeypatch.setattr(So101Robot, "connect", lambda *_: robot)
+    with held_arm("port", np.zeros(5), alone=True):
+        desk[0].arm.move_joints(np.array([0.4, -0.9, 0.9, 0.9, 0.5]))
+        robot.take_break()
+    assert events[0] == pytest.approx(lying, abs=0.06) and events[1:] == ["on"]
+    assert next(degrees, None) is None
 
 
 def test_after_a_stop_it_holds_still_until_told_to_lie_down(desk):

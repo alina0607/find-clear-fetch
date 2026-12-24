@@ -5,7 +5,6 @@ is planned. Everything runs the same in simulation and on the physical arm.
 """
 
 import contextlib
-import time
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 
@@ -27,8 +26,6 @@ GAP = 0.028  # metres between the open fingers
 HIGH = 0.055  # fingertips above the table while the hand travels
 FINGER = 0.009  # half the breadth of a fingertip, and its thickness
 TIP = 0.008  # half the width of the closed fingertips
-WARM, COOL = 52, 46  # degrees Celsius; above 55 the arm refuses to start
-LONGEST_BREAK = 900  # seconds
 LOW, LIFTED = 0.02, 0.042  # metres; an attempt goes down below one and ends above the other
 CRUMB = 0.0035  # metres, radius below which a piece is left alone; a snack on its edge has about 0.005
 DOUBLE = 0.0105  # metres, radius above which it is probably two
@@ -134,14 +131,10 @@ class SnackHand:
     def cool_down(self) -> None:
         """Rest for a while if a motor has become warm. A simulated arm never does."""
         robot = self.arm.robot
-        if not hasattr(robot, "temperature") or robot.temperature() < WARM:
-            return
-        self.note("My motors are warm. I take a break.")
-        self.arm.rest()
-        robot.accept()  # nothing left to push against
-        until = time.monotonic() + LONGEST_BREAK
-        while robot.temperature() > COOL and time.monotonic() < until:
-            time.sleep(5)
+        if hasattr(robot, "take_break") and robot.is_warm():
+            self.note("My motors are warm. I take a break.")
+            robot.take_break()
+            self.arm.rest()
 
     # --- looking ---------------------------------------------------------------------------------
 

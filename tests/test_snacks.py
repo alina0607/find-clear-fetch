@@ -206,14 +206,14 @@ def test_two_views_leave_no_blind_spot_behind_the_fingers():
         assert open_views
 
 
-def test_warm_motors_get_a_break(monkeypatch):
+def test_warm_motors_get_a_break():
     _, hand = make_hand([[0.16, -0.31]])
-    readings, waited = iter([54, 54, 50, 45]), []
-    hand.arm.robot.temperature = lambda: next(readings)
-    hand.arm.robot.accept = lambda: waited.append("rests")
-    monkeypatch.setattr("find_clear_fetch.robot.snack_hand.time.sleep", waited.append)
+    warm, breaks = iter([True, False]), []
+    hand.arm.robot.is_warm = lambda: next(warm)
+    hand.arm.robot.take_break = lambda: breaks.append("off")
     hand.cool_down()
-    assert waited == ["rests", 5, 5]
+    hand.cool_down()
+    assert breaks == ["off"]
     assert np.allclose(hand.arm.robot.commanded, REST, atol=0.02)
 
 

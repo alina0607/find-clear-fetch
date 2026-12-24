@@ -109,6 +109,8 @@ def held_arm(port: str, offset: np.ndarray, pace: float = SLOW, alone: bool = Fa
         raise SystemExit("Nothing was switched on.")
     robot = So101Robot.connect(port, offset, pace)
     lying, stopped = robot.joints(), False
+    if alone:
+        robot.lie_down = lambda: lie_down(robot, lying)
     try:
         yield robot
     except KeyboardInterrupt:
