@@ -97,6 +97,14 @@ def test_a_bottle_comes_standing(desk):
     assert data.body("bottle").xmat[8] > 0.95
 
 
+@pytest.mark.parametrize("desk", [{"bottle": Placement("bottle", 0.25, -0.05)} | THINGS], indirect=True)
+def test_a_bottle_called_a_cup_is_still_a_bottle(desk):
+    real, _ = desk
+    outlines = real.camera.camera.detect
+    real.camera.camera.detect = lambda p: [("cup" if n == "bottle" else n, m) for n, m in outlines(p)]
+    assert sorted(name for name, _, _ in real.look()) == ["bottle", "cup", "mouse"]
+
+
 def test_nothing_moves_without_permission(desk):
     real, _ = desk
     real.allow = lambda _: False

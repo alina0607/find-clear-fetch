@@ -3,7 +3,7 @@
 import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import cv2
@@ -13,7 +13,7 @@ from find_clear_fetch.agent import BOX_SIZES, FetchAgent, planning_model
 from find_clear_fetch.learning.policy import Learned
 from find_clear_fetch.perception.align import knocked, moved, table_shift
 from find_clear_fetch.perception.pose import FALLEN_BELOW, locate
-from find_clear_fetch.perception.table_camera import Lens, TableCamera
+from find_clear_fetch.perception.table_camera import Frame, Lens, TableCamera
 from find_clear_fetch.sim.arm import REST, Arm
 from find_clear_fetch.sim.scene import OBJECTS
 
@@ -22,6 +22,7 @@ from .so101 import SLOW, So101Robot
 
 SETUP = Path("data/arm/desk.json")
 MOST_KNOCKED = 60.0  # pixels at 720 lines; after a bigger knock the camera has to be calibrated again
+NARROW = 0.060  # metres; bottles are narrower than this, cups are wider
 _bottle = OBJECTS["bottle"].size
 SIZES = BOX_SIZES | {"bottle": (_bottle[0] / 2, _bottle[2])}  # what `locate` should expect on this desk
 FOLDED = np.array([np.pi, 0.7, 0.7, 0.9, np.pi])  # radians each joint may differ from the resting pose
@@ -100,6 +101,24 @@ def held_arm(port: str, offset: np.ndarray, pace: float = SLOW) -> Iterator[So10
         robot.release()
 
 
+class BySize:
+    """The table camera, with round things named by their width: the detector mixes up bottles and cups."""
+
+    def __init__(self, camera: TableCamera):
+        self.camera, self.believed = camera, camera.believed
+
+    def look(self) -> Frame:
+        frame = self.camera.look()
+        places = locate(self.believed, frame.masks, SIZES)
+        if len(places) != len(frame.masks):
+            return frame  # some outline was too small to measure
+        names = [
+            ("bottle" if place.size[0] < NARROW else "cup") if label in ("bottle", "cup") else label
+            for (label, _), place in zip(frame.masks, places, strict=True)
+        ]
+        return replace(frame, masks=[(n, m) for n, (_, m) in zip(names, frame.masks, strict=True)])
+
+
 class RealDesk:
     def __init__(
         self,
@@ -111,7 +130,7 @@ class RealDesk:
         """`allow` asks the person next to the arm. Nothing moves unless it returns True."""
         if not is_folded(robot.joints()):
             raise RobotFault("the arm is not folded up; please fold it by hand first")
-        self.robot, self.camera, self.allow, self.tell = robot, camera, allow, tell
+        self.robot, self.camera, self.allow, self.tell = robot, BySize(camera), allow, tell
         self.arm = Arm(robot, planning_model())
 
     def look(self) -> list[tuple[str, float, float]]:

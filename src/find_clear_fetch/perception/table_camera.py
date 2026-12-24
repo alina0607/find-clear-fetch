@@ -146,7 +146,7 @@ class Webcam:
 class Detector:
     """RF-DETR, limited to things the robot knows."""
 
-    def __init__(self, size: str = "medium", threshold: float = 0.5):
+    def __init__(self, size: str = "medium", threshold: float = 0.4):
         from .detector import class_name, load_model
 
         self.model, self.name, self.threshold = load_model(size), class_name, threshold

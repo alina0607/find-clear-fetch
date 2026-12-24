@@ -27,12 +27,12 @@ def look(size: str) -> None:
 
     from find_clear_fetch.perception.pose import FALLEN_BELOW, locate
     from find_clear_fetch.perception.table_camera import SHARPER, Detector, TableCamera, Webcam
-    from find_clear_fetch.robot.real_desk import SIZES
+    from find_clear_fetch.robot.real_desk import SIZES, BySize
 
     setup = Setup.load()
     webcam = Webcam(setup.camera)
     camera = TableCamera(webcam, Detector(size), setup.lens_now(webcam()[1]))
-    seen = locate(camera.believed, camera.look().masks, SIZES)
+    seen = locate(camera.believed, BySize(camera).look().masks, SIZES)
     webcam.close()
     picture = Image.fromarray(camera.sharp)
     draw = ImageDraw.Draw(picture)
