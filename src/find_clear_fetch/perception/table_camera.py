@@ -5,6 +5,7 @@ It offers the agent the same things as the simulated camera: `believed`, where t
 
 import json
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -15,6 +16,7 @@ import numpy as np
 
 from find_clear_fetch.sim.scene import CAMERA_EYE
 
+from .camera_light import SteadyLight
 from .pose import Camera
 
 SMALL = (288, 480)  # height and width of the pictures the agent works with, as in the simulation
@@ -24,6 +26,7 @@ LOOKS_AT = (0.20, 0.0, 0.02)  # where the simulated camera points
 ZOOM = 0.5 / np.tan(np.radians(21)) / np.linalg.norm(np.subtract(CAMERA_EYE, LOOKS_AT))
 KNOWN = ("cup", "bottle", "mouse", "remote", "banana", "teddy bear")
 MIN_PIXELS = 60
+LAG = 20  # pictures until a change of the exposure shows
 SAME_OBJECT = 0.7  # overlap above which two outlines are one object
 TABLE_X, TABLE_Y = (0.04, 0.60), (-0.45, 0.45)  # metres from the arm; whatever stands elsewhere is ignored
 
@@ -81,20 +84,31 @@ class Lens:
         return cls(np.array(raw["position"]), np.array(raw["axes"]), raw["focal"], raw["bend"])
 
 
-def cameras_named(name: str, listing: str | None = None) -> list[int]:
-    """Numbers under which OpenCV opens the cameras with this name on a Mac, so that no other one is opened.
+def cameras(listing: str | None = None) -> list[dict[str, str]]:
+    """The cameras of a Mac, in the order in which OpenCV numbers them: sorted by their fixed ID.
 
-    OpenCV sorts the cameras by their fixed ID. The order in other programs, such as ffmpeg, changes.
+    The order in other programs, such as ffmpeg, changes.
     """
     if listing is None:
         command = ["system_profiler", "SPCameraDataType", "-json"]
         listing = subprocess.run(command, capture_output=True, text=True, check=True).stdout
-    cameras = sorted(json.loads(listing)["SPCameraDataType"], key=lambda c: c["spcamera_unique-id"])
-    return [i for i, camera in enumerate(cameras) if camera["_name"].startswith(name)]
+    return sorted(json.loads(listing)["SPCameraDataType"], key=lambda c: c["spcamera_unique-id"])
+
+
+def cameras_named(name: str, listing: str | None = None) -> list[int]:
+    """Numbers of the cameras with this name, so that no other one is opened."""
+    return [i for i, camera in enumerate(cameras(listing)) if camera["_name"].startswith(name)]
+
+
+def usb_numbers(unique_id: str) -> tuple[int, int] | None:
+    """Vendor and product number, which end the ID of a USB camera. None for a built-in one."""
+    if not unique_id.startswith("0x"):
+        return None
+    return int(unique_id[-8:-4], 16), int(unique_id[-4:], 16)
 
 
 class Webcam:
-    """Newest picture of a USB camera, with the time it was taken."""
+    """Newest picture of a USB camera, with the time it was taken. On a Mac its brightness is kept steady."""
 
     def __init__(self, index: int, size: tuple[int, int] = (1280, 720)):
         self.capture = cv2.VideoCapture(index)
@@ -103,8 +117,17 @@ class Webcam:
         self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
         self.capture.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
         self.last, self.time = None, 0.0
-        for _ in range(20):  # let it adjust to the light
-            self.capture.read()
+        usb = usb_numbers(cameras()[index]["spcamera_unique-id"]) if sys.platform == "darwin" else None
+        self.light = SteadyLight(*usb) if usb else None
+        self.settle()
+
+    def settle(self) -> None:
+        """Wait until the brightness is right."""
+        for _ in range(8):
+            for _ in range(LAG):
+                good, picture = self.capture.read()
+            if not (good and self.light and self.light.adjust(picture)):
+                return
 
     def __call__(self) -> tuple[float, np.ndarray | None]:
         for _ in range(5):  # a few older pictures may be waiting

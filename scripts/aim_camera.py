@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageTk
 
-from find_clear_fetch.perception.table_camera import Webcam, cameras_named
+from find_clear_fetch.perception.table_camera import LAG, Webcam, cameras_named
 
 KIT = "icspring"  # name of the cameras that came with the arm
 FILE = Path("data/arm/aimed.png")
@@ -49,14 +49,17 @@ def show(webcam: Webcam) -> np.ndarray:
     window.title("Aim and focus the camera, then close this window")
     window.attributes("-topmost", True)
     _, last = webcam()
-    best = 0.0
+    best, since_change = 0.0, 0
     height, width = (round(n * SHOWN) for n in last.shape[:2])
     canvas = tkinter.Canvas(window, width=width, height=height)
     canvas.pack()
 
     def refresh() -> None:
-        nonlocal last, best
+        nonlocal last, best, since_change
         _, last = webcam()
+        since_change += 1
+        if webcam.light and since_change > LAG // 5 and webcam.light.adjust(last):
+            since_change = 0
         now = sharpness(last)
         best = max(best, now)
         small = cv2.resize(cv2.cvtColor(last, cv2.COLOR_BGR2RGB), (width, height))

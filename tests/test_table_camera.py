@@ -7,8 +7,16 @@ import pytest
 
 from find_clear_fetch.agent import planning_model
 from find_clear_fetch.perception.camera_fit import Fingertip, _unpack, fit, on_table
+from find_clear_fetch.perception.camera_light import NEAR, WANTED, next_time
 from find_clear_fetch.perception.pose import cylinder_hits, locate
-from find_clear_fetch.perception.table_camera import SMALL, Lens, TableCamera, cameras_named, without_doubles
+from find_clear_fetch.perception.table_camera import (
+    SMALL,
+    Lens,
+    TableCamera,
+    cameras_named,
+    usb_numbers,
+    without_doubles,
+)
 from find_clear_fetch.robot.sim import SimRobot
 from find_clear_fetch.sim.arm import FIXED_TIP_X, GRIPPER_CLOSED, REST, Arm, tangent
 from find_clear_fetch.sim.scene import ARM_XML
@@ -111,3 +119,17 @@ def test_only_cameras_with_the_right_name_are_opened():
     listing = json.dumps({"SPCameraDataType": cameras})
     assert cameras_named("icspring", listing) == [1, 2]
     assert cameras_named("Other", listing) == []
+
+
+def test_the_usb_numbers_are_read_from_the_id():
+    assert usb_numbers("0x14000032e69221") == (0x32E6, 0x9221)
+    assert usb_numbers("6C707041-05AC-0011-0002-000000000001") is None
+
+
+@pytest.mark.parametrize("light", [0.3, 1.0, 6.0])
+def test_the_exposure_settles_on_a_well_lit_table(light):
+    time, seen = 80.0, []
+    for _ in range(8):
+        seen.append(min(255.0, 255 * (light * time / 200) ** (1 / 2.2)))
+        time = next_time(time, seen[-1])
+    assert abs(seen[-1] / WANTED - 1) <= NEAR
