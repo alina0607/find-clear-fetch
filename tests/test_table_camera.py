@@ -20,14 +20,25 @@ SPOTS = [(x, y, 0.0) for x, y in [*TOUCHES, (0.28, 0.0)]]
 SPOTS += [(0.18, 0.08, 0.15), (0.2, -0.1, 0.1), (0.28, 0.05, 0.12), (0.26, -0.05, 0.18)]
 
 
-def lens(**changes) -> Lens:
+def lens(changes: dict[int, float] | None = None) -> Lens:
     q = np.array([0.70, 0.05, 0.30, 0.03, -0.02, 0.01, np.log(0.9), -0.08, 0, 0, 0])
+    for i, value in (changes or {}).items():
+        q[i] = value
     return _unpack(q)[0]
 
 
-def test_a_real_picture_leads_to_the_right_place_on_the_table():
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {},
+        {0: 0.99, 1: 0.07, 2: 0.36, 3: 0.25, 6: np.log(0.82), 7: -0.17},
+        {0: 0.70, 1: -0.1, 5: 0.1, 6: np.log(0.75)},
+    ],
+    ids=["usual", "far away and aimed too high", "oblique, turned and wide"],
+)
+def test_a_real_picture_leads_to_the_right_place_on_the_table(changes):
     """Draw a cup as a bending wide-angle webcam would see it, and let the whole chain find it again."""
-    camera, (height, width) = lens(), SIZE
+    camera, (height, width) = lens(changes), SIZE
     column, row = np.meshgrid(np.arange(width) + 0.5, np.arange(height) + 0.5)
     bent = np.stack([column - width / 2, row - height / 2], -1) / (camera.focal * height)
     straight = bent.copy()

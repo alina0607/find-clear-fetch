@@ -7,16 +7,21 @@ import json
 import subprocess
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import cv2
 import numpy as np
 
+from find_clear_fetch.sim.scene import CAMERA_EYE
+
 from .pose import Camera
 
 SMALL = (288, 480)  # height and width of the pictures the agent works with, as in the simulation
 SHARPER = 3  # the detector gets a picture this many times larger
+LOOKS_AT = (0.20, 0.0, 0.02)  # where the simulated camera points
+# Focal length per metre of distance, so that things look as large as in the simulation (42 degrees high).
+ZOOM = 0.5 / np.tan(np.radians(21)) / np.linalg.norm(np.subtract(CAMERA_EYE, LOOKS_AT))
 KNOWN = ("cup", "bottle", "mouse", "remote", "banana", "teddy bear")
 MIN_PIXELS = 60
 SAME_OBJECT = 0.7  # overlap above which two outlines are one object
@@ -49,19 +54,23 @@ class Lens:
         scale = self.focal * height
         return np.stack([width / 2 + scale * x * out, height / 2 + scale * y * out], axis=-1)
 
-    def straighten(self, picture: np.ndarray) -> np.ndarray:
-        """Remove the bend, cut to the agent's shape, and bring it to the detector's size."""
-        height, width = picture.shape[:2]
-        scale = self.focal * height
-        matrix = np.array([[scale, 0, width / 2 - 0.5], [0, scale, height / 2 - 0.5], [0, 0, 1]])
-        if self.bend:
-            picture = cv2.undistort(picture, matrix, np.array([self.bend, 0, 0, 0]))
-        return cut(picture)
+    def view(self) -> Camera:
+        """The agent's camera: where the real one stands, but aimed and zoomed as in the simulation."""
+        back = self.position - LOOKS_AT
+        distance = np.linalg.norm(back)
+        back = back / distance
+        right = np.cross([0, 0, 1], back)
+        right /= np.linalg.norm(right)
+        axes = np.column_stack([right, np.cross(back, right), back])
+        return Camera(self.position, axes, ZOOM * distance * SMALL[0], *SMALL)
 
-    def small_camera(self, height: int, width: int) -> Camera:
-        """The camera that would take the agent's small pictures directly. Needs the original picture size."""
-        kept = min(1.0, width / height * SMALL[0] / SMALL[1])  # share of the height left after cutting
-        return Camera(self.position, self.axes, self.focal * SMALL[0] / kept, *SMALL)
+    def straighten(self, picture: np.ndarray) -> np.ndarray:
+        """What `view` would see, at the detector's size. Parts that the real camera misses are black."""
+        view = self.view()
+        size = {"focal": view.focal * SHARPER, "height": SMALL[0] * SHARPER, "width": SMALL[1] * SHARPER}
+        points = self.position + replace(view, **size).rays()
+        column, row = np.moveaxis(self.project(points, *picture.shape[:2]) - 0.5, -1, 0).astype(np.float32)
+        return cv2.remap(picture, column, row, cv2.INTER_LINEAR)
 
     def as_dict(self) -> dict[str, Any]:
         place = {"position": self.position.tolist(), "axes": self.axes.tolist()}
@@ -70,16 +79,6 @@ class Lens:
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "Lens":
         return cls(np.array(raw["position"]), np.array(raw["axes"]), raw["focal"], raw["bend"])
-
-
-def cut(picture: np.ndarray) -> np.ndarray:
-    """The largest middle part with the agent's proportions, at the detector's size."""
-    height, width = picture.shape[:2]
-    shape = SMALL[1] / SMALL[0]
-    h, w = min(height, round(width / shape)), min(width, round(height * shape))
-    top, left = (height - h) // 2, (width - w) // 2
-    size = (SMALL[1] * SHARPER, SMALL[0] * SHARPER)
-    return cv2.resize(picture[top : top + h, left : left + w], size, interpolation=cv2.INTER_AREA)
 
 
 def cameras_named(name: str, listing: str | None = None) -> list[int]:
@@ -168,7 +167,7 @@ class TableCamera:
         _, picture = grab()
         if picture is None:
             raise RuntimeError("the camera sends no pictures")
-        self.believed = lens.small_camera(*picture.shape[:2])
+        self.believed = lens.view()
         self.sharp: np.ndarray | None = None  # the last picture at the detector's size
 
     def look(self) -> Frame:

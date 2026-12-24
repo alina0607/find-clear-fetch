@@ -4,7 +4,7 @@ import mujoco
 import numpy as np
 import pytest
 
-from find_clear_fetch.perception.table_camera import SMALL, Lens, TableCamera, cut
+from find_clear_fetch.perception.table_camera import SMALL, Lens, TableCamera
 from find_clear_fetch.robot import JOINTS, RobotFault, so101
 from find_clear_fetch.robot.real_desk import RealDesk, Setup, is_folded
 from find_clear_fetch.robot.sim import SimRobot
@@ -54,7 +54,7 @@ class SimWebcam:
         for name, thing in THINGS.items():
             mask = (seg[..., 1] == mujoco.mjtObj.mjOBJ_GEOM) & (seg[..., 0] == self.model.geom(name).id)
             if mask.any():
-                found.append((thing.kind, cut(mask.astype(np.uint8) * 255) > 127))
+                found.append((thing.kind, self.lens.straighten(mask.astype(np.uint8) * 255) > 127))
         return found
 
 
@@ -68,6 +68,7 @@ def desk(monkeypatch):
     webcam, cam, axes = SimWebcam(model, data), model.camera(CAMERA), np.zeros(9)
     mujoco.mju_quat2Mat(axes, cam.quat)
     lens = Lens(cam.pos.copy(), axes.reshape(3, 3), 0.5 / np.tan(np.radians(float(cam.fovy[0])) / 2))
+    webcam.lens = lens
     yield RealDesk(robot, TableCamera(webcam, webcam.outlines, lens), allow=lambda _: True), data
     webcam.renderer.close()
 

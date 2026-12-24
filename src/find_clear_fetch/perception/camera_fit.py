@@ -17,9 +17,8 @@ from find_clear_fetch.robot import JOINTS
 from find_clear_fetch.sim.arm import FIXED_TIP_X, TIP_Z
 from find_clear_fetch.sim.scene import CAMERA_EYE
 
-from .table_camera import Lens
+from .table_camera import LOOKS_AT, Lens
 
-LOOKS_AT = (0.20, 0.0, 0.02)
 CORRECTED = [1, 2, 3]  # shoulder lift, elbow and wrist; the table says nothing about the other two
 FEWEST = 8, 3  # poses on the table and in the air
 # How far off each thing usually is, used to weigh them against each other.
