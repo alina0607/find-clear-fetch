@@ -82,6 +82,20 @@ class PickEnv:
         return self.observe()
 
     def _try_scene(self) -> bool:
+        spots = self._scatter()
+        self.robot.reset(REST, OPEN)
+        q = self._above(spots)
+        if q is None or abs(q[4]) > 2.4:
+            return False
+        self._disturb(q)
+        for _ in range(40):
+            self.robot.command()
+        self.start = self._places()
+        self.potential = self._potential()
+        return True
+
+    def _scatter(self) -> list[np.ndarray]:
+        """Lay the snacks down, the first one with some others around it."""
         rng, m, d = self.rng, self.model, self.data
         mujoco.mj_resetData(m, d)
         radius, angle = rng.uniform(0.13, 0.42), rng.uniform(-1.4, 1.4)
@@ -107,7 +121,11 @@ class PickEnv:
             d.qpos[self.free[i] : self.free[i] + 7] = [*at, half[i] + 0.001, 1, 0, 0, 0]
         m.geom_friction[self.geoms, 0] = rng.uniform(0.5, 1.0)
         self.count = len(spots)
+        return spots
 
+    def _above(self, spots: list[np.ndarray]) -> np.ndarray | None:
+        """Choose where the attempt begins. The joints for it, or None if the arm cannot get there."""
+        rng, first = self.rng, spots[0]
         # On the real arm the hand arrives up to 19 mm beside the snack.
         start = first + rng.normal(0, rng.choice([0.004, 0.011]), 2)
         self.yaw = rng.uniform(-np.pi, np.pi)
@@ -116,22 +134,22 @@ class PickEnv:
         if self.aim:
             choice = self.aim(np.array(spots), self.radius[: len(spots)])
             if choice is None:
-                return False
+                return None
             self.target, self.yaw = choice
             self.goal[:2] += spots[self.target] - first
-        self.robot.reset(REST, OPEN)
         leans = np.radians([0, 15, 30, 45])
         for lean in leans if rng.random() < 0.5 or self.aim else rng.permutation(leans):
             try:
                 q = self.arm.solve(self.goal, self.yaw, TOOL[0], lean)
             except Unreachable:
                 continue
-            break
-        else:
-            return False
-        if abs(q[4]) > 2.4:
-            return False
-        self.lean, self.wrist = float(lean), float(q[4])
+            self.lean, self.wrist = float(lean), float(q[4])
+            return q
+        return None
+
+    def _disturb(self, q: np.ndarray) -> None:
+        """Begin at the joints `q`, with everything that is a little wrong on the real arm."""
+        rng = self.rng
         self.zero = rng.uniform(*ZERO) if self.hard.motors else 0.0
         self.robot.reset(q, OPEN - self.zero)
         self.robot.equip(Motors.random(rng) if self.hard.motors else None)
@@ -143,11 +161,6 @@ class PickEnv:
         self.late = rng.random() < 0.5
         self.breaks_at = rng.uniform(0.05, 0.08)  # a real one lost a corner at 0.066
         self.last, self.time, self.broken, self.pushed = np.zeros(ACTIONS), 0, False, 0.0
-        for _ in range(40):
-            self.robot.command()
-        self.start = self._places()
-        self.potential = self._potential()
-        return True
 
     def step(self, action: np.ndarray) -> tuple[np.ndarray, float, bool, dict]:
         action = np.clip(action, -1, 1)

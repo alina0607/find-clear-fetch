@@ -12,8 +12,8 @@ from find_clear_fetch.learning.pattern import KINDS, by_formula, counts, ideal, 
 from find_clear_fetch.learning.pick_env import Rule
 from find_clear_fetch.learning.snack_pictures import cleared, compose, cut_out, outlines
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH, snack_mask
-from find_clear_fetch.perception.snack_net import without_doubles
-from find_clear_fetch.perception.snacks import MIDDLE, _middles, find_snacks
+from find_clear_fetch.perception.snack_net import SeenColours, single_snacks, without_doubles
+from find_clear_fetch.perception.snacks import MIDDLE, find_snacks, middles
 from find_clear_fetch.robot.arranger import (
     CENTRE,
     PILE,
@@ -276,7 +276,7 @@ def test_two_overlapping_snacks_are_not_placed_too_close_together():
     for middle in ((300, 240), (320, 225)):
         cv2.circle(mask, middle, 17, 1, -1)
     usual = np.pi * 17**2
-    found = _middles(mask, usual * 0.85)
+    found = middles(mask, usual * 0.85)
     assert len(found) == 2 and np.hypot(found[0][0] - found[1][0], found[0][1] - found[1][1]) > 22
 
 
@@ -362,3 +362,28 @@ def test_one_snack_is_not_counted_twice():
     masks = np.zeros((3, 40, 40), bool)
     masks[0, 5:20, 5:20], masks[1, 6:20, 5:20], masks[2, 17:32, 5:20] = True, True, True
     assert len(without_doubles(masks)) == 2
+
+
+def test_the_fast_helper_learns_any_snack_colour_from_the_outlines():
+    table = np.full((HEIGHT, WIDTH, 3), (150, 155, 185), np.uint8)
+    for colour in ((8, 6, 50), (40, 160, 60)):  # chocolate and green
+        helper, picture, mask = SeenColours(), table.copy(), np.zeros((HEIGHT, WIDTH), bool)
+        assert helper.chance is None
+        helper.learn(picture, mask)
+        assert helper.chance is None  # nothing seen, nothing learned
+        mask[200:225, 300:325] = True
+        picture[mask] = colour
+        helper.learn(picture, mask)
+        later, moved = table.copy(), np.zeros_like(mask)
+        moved[300:360, 100:160] = True  # nearer and elsewhere
+        later[moved], later[100:130, 400:430] = colour, (75, 78, 92)  # and a shadow
+        found = helper.mask(later) > 0
+        assert (found & moved).sum() > 0.9 * moved.sum() and (found & ~moved).sum() < 0.1 * moved.sum()
+
+
+def test_an_outline_around_two_touching_snacks_counts_as_two():
+    outline = np.zeros((HEIGHT, WIDTH), np.uint8)
+    cv2.circle(outline, (300, 200), 16, 1, -1)
+    assert len(single_snacks(outline, 900)) == 1
+    cv2.circle(outline, (332, 200), 16, 1, -1)
+    assert np.allclose(sorted(s[0] for s in single_snacks(outline, 900)), [300, 332], atol=3)

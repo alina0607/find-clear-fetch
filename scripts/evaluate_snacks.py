@@ -2,7 +2,8 @@
 
     .venv/bin/python scripts/evaluate_snacks.py
 
-The middles of the snacks were marked by eye (results/snack_labels.json), before either result was seen.
+The middles of the snacks were marked by eye (results/snack_labels.json), before either result was seen. The
+pictures "improving" then served to improve the training pictures; those of "test" were taken afterwards.
 The pictures stay on this computer. Each is also shown in other light and with snacks of another colour.
 """
 
@@ -23,7 +24,9 @@ LABELS = Path("results/snack_labels.json")
 RUNS = Path("results/runs")
 NEAR = 13  # pixels from the marked middle; a snack is about 30 across
 BORDER = 24  # pixels at the edge, where snacks are cut off and were not marked
-HAND, FINGERS_DOWN = np.array([0.2, 0.0, 0.2]), np.eye(3)  # only pixels are compared, so any pose will do
+# Where the hand is when it looks at the pile. Both ways need it to know how large a snack looks.
+HAND = np.array([0.1265, -0.2120, 0.2379])
+TURN = np.array([[-0.9340, 0.2996, -0.1946], [-0.3569, -0.8075, 0.4697], [-0.0164, 0.5082, 0.8611]])
 
 
 def darker(picture):
@@ -71,13 +74,14 @@ def compare(found: np.ndarray, marked: np.ndarray, hidden: list) -> tuple[int, i
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights", type=Path, default=WEIGHTS)
+    parser.add_argument("--set", choices=["test", "improving"], default="test", help="see above")
     parser.add_argument("--resolution", type=int, default=480)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    labels = json.loads(LABELS.read_text())
+    labels = json.loads(LABELS.read_text())[args.set]
     net = SnackNet(args.weights, args.resolution)
-    ways = {"colour rule": lambda p: find_snacks(p, USUAL, HAND, FINGERS_DOWN)[0], "RF-DETR": None}
-    ways["RF-DETR"] = lambda p: net(p, USUAL, HAND, FINGERS_DOWN)[0]
+    ways = {"colour rule": lambda p: find_snacks(p, USUAL, HAND, TURN)[0], "RF-DETR": None}
+    ways["RF-DETR"] = lambda p: net(p, USUAL, HAND, TURN)[0]
     results = {}
     for shown, change in SHOWN.items():
         for way, find in ways.items():

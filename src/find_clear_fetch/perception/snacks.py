@@ -36,18 +36,22 @@ def find_snacks(
         if k and (area < SMALLEST or not (inside or cut_off)):
             mask[labels == k] = 0
     found = []
-    middle = camera.on_table((WIDTH / 2, HEIGHT / 2), hand, rot, MIDDLE)
-    around = np.array([middle + USUAL_RADIUS * np.array(d) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))])
-    rim = camera.project(np.column_stack([around, np.full(4, MIDDLE)]), hand, rot)
-    usual = np.pi * np.linalg.norm(rim[0] - rim[1]) * np.linalg.norm(rim[2] - rim[3]) / 4
-    for u, v, r in _middles(mask, usual):
+    for u, v, r in middles(mask, usual_size(camera, hand, rot)):
         spot = camera.on_table((u, v), hand, rot, MIDDLE)
         radius = np.linalg.norm(camera.on_table((u + r, v), hand, rot, MIDDLE) - spot)
         found.append(Snack(*map(float, spot), float(radius), (u, v)))
     return found, mask
 
 
-def _middles(mask: np.ndarray, usual: float) -> list[tuple[float, float, float]]:
+def usual_size(camera: HandCamera, hand: np.ndarray, rot: np.ndarray) -> float:
+    """Pixels that one snack covers in the middle of the picture."""
+    middle = camera.on_table((WIDTH / 2, HEIGHT / 2), hand, rot, MIDDLE)
+    around = np.array([middle + USUAL_RADIUS * np.array(d) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))])
+    rim = camera.project(np.column_stack([around, np.full(4, MIDDLE)]), hand, rot)
+    return float(np.pi * np.linalg.norm(rim[0] - rim[1]) * np.linalg.norm(rim[2] - rim[3]) / 4)
+
+
+def middles(mask: np.ndarray, usual: float) -> list[tuple[float, float, float]]:
     """(column, row, radius) of every snack in pixels. `usual`: pixels that one snack covers.
 
     Touching snacks are separated at their necks, or by size where no neck shows."""
