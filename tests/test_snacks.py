@@ -6,7 +6,7 @@ import pytest
 from find_clear_fetch.assistant.brain import Brain, Mistake
 from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
-from find_clear_fetch.learning.pattern import KINDS, counts, ideal
+from find_clear_fetch.learning.pattern import KINDS, by_formula, counts, ideal, misfit
 from find_clear_fetch.learning.pick_env import Rule
 from find_clear_fetch.perception.hand_camera import HEIGHT, USUAL, WIDTH
 from find_clear_fetch.perception.snacks import MIDDLE, find_snacks
@@ -56,7 +56,7 @@ def test_survey_finds_every_snack_and_who_has_room():
     assert survey.is_free(under_fingers(0.0, np.array(spots[2]), 0.028, 0.014))
 
 
-def test_snacks_are_picked_up_laid_down_and_reported():
+def test_snacks_are_picked_up_laid_down_and_reported(monkeypatch):
     table, hand = make_hand(scattered(4, seed=2))
     goals = to_table(np.array([[0.0, 0.3], [0.0, -0.3]]))
 
@@ -65,6 +65,7 @@ def test_snacks_are_picked_up_laid_down_and_reported():
         taken = {i % 2 for i, a in enumerate(away) if a < 0.15}
         return from_table(goals)[[i for i in range(2) if i not in taken]]
 
+    monkeypatch.setattr("find_clear_fetch.robot.arranger.misfit", lambda kind, count, lying: None)
     arranger = Arranger(hand, Rule(), planner, quiet)
     reports = []
     arranger.on_change = lambda report: reports.append(len(report.lying))
@@ -214,3 +215,24 @@ def test_warm_motors_get_a_break(monkeypatch):
     hand.cool_down()
     assert waited == ["rests", 5, 5]
     assert np.allclose(hand.arm.robot.commanded, REST, atol=0.02)
+
+
+def test_the_snack_that_spoils_the_pattern_is_found():
+    heart = ideal("heart", 12)
+    assert misfit("heart", 12, heart) is None and misfit("heart", 12, heart[:5]) is None
+    moved = heart.copy()
+    moved[4] = moved[3] + [0.05, 0.12]  # 13 mm from its neighbour
+    assert misfit("heart", 12, moved) == 4
+    assert misfit("heart", 12, np.vstack([heart, [[0.0, -0.2]]])) == 12
+    moved[4] = [0.0, -0.2]
+    assert misfit("heart", 12, moved) == 4
+
+
+def test_a_snack_in_the_wrong_place_is_laid_again():
+    circle = ideal("circle", 8)
+    wrong = circle.copy()
+    wrong[2] = [0.0, 0.0]
+    table, hand = make_hand([*to_table(wrong), [0.16, -0.31]])
+    report = Arranger(hand, Rule(), by_formula, quiet).arrange("circle", 8)
+    assert report.ok and report.repairs == 1 and len(report.attempts) == 1
+    assert np.linalg.norm(table.spots()[:, :2] - to_table(circle[[2]])[0], axis=1).min() < 0.01

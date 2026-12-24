@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from find_clear_fetch.learning.pattern import UNIT
+from find_clear_fetch.learning.pattern import UNIT, misfit
 from find_clear_fetch.sim.arm import Unreachable
 
 from .snack_hand import CRUMB, Attempt, SnackHand, Survey
@@ -21,6 +21,7 @@ APART = 0.028  # metres between snacks that are put back, so that the fingers fi
 EDGE = 1.15  # units of the pattern; what lies farther out does not belong to it
 TAKEN = 0.018  # metres around a place in which nothing else may lie
 TWICE = 0.014  # metres within which two views show the same snack
+REPAIRS = 5  # snacks that may be laid again because they spoil the pattern
 SAME = 0.012  # metres within which a snack is the one that was just laid
 
 
@@ -32,11 +33,19 @@ class Report:
     attempts: list[Attempt] = field(default_factory=list)
     landed: list[float] = field(default_factory=list)  # metres from the wanted place
     pushes: int = 0
+    spoiler: int | None = None  # which of `lying` spoils the pattern
+    repairs: int = 0
     reason: str = "done"
 
     @property
     def ok(self) -> bool:
-        return len(self.lying) >= self.count
+        return len(self.lying) == self.count and self.spoiler is None
+
+
+@dataclass(frozen=True)
+class Limits:
+    misses: int
+    pushes: int
 
 
 class Arranger:
@@ -50,7 +59,7 @@ class Arranger:
         report = Report(kind, count, np.zeros((0, 2)))
         self.hand.get_ready()
         try:
-            self._run(report, most_misses, most_pushes)
+            self._run(report, Limits(most_misses, most_pushes))
         except Unreachable as e:
             report.reason = str(e)
         self.hand.arm.rest()
@@ -61,13 +70,13 @@ class Arranger:
         report = Report("empty table", 0, np.zeros((0, 2)))
         self.hand.get_ready()
         try:
-            self._clear(report, most_misses, most_pushes)
+            self._clear(report, Limits(most_misses, most_pushes))
         except Unreachable as e:
             report.reason = str(e)
         self.hand.arm.rest()
         return report
 
-    def _clear(self, report: Report, most_misses: int, most_pushes: int) -> None:
+    def _clear(self, report: Report, limits: Limits) -> None:
         avoided = []
         while True:
             pile = self.hand.survey(PILE, "pile")
@@ -87,7 +96,7 @@ class Arranger:
                 if not self._put_away(pile, jaw):
                     report.reason = "there is no room left for the snack I am holding"
                     return
-            elif not self._go_on(report, before, table, PATTERN_AREA, most_misses, most_pushes):
+            elif not self._go_on(report, before, table, PATTERN_AREA, limits):
                 return
 
     def _put_away(self, pile: Survey, jaw: float) -> bool:
@@ -99,47 +108,68 @@ class Arranger:
         free = [spots[i] for i in order if far[i] > APART and pile.sees(spots[i])]
         return any(self.hand.lay(spot, others, jaw) for spot in free[:15])
 
-    def _run(self, report: Report, most_misses: int, most_pushes: int) -> None:
+    def _run(self, report: Report, limits: Limits) -> None:
         wanted, avoided = None, []
         while True:
-            spots = self._look(report, wanted)
+            spots, surveys = self._look(report, wanted)
             if report.ok:
                 return
-            wanted, pile = None, self.hand.survey(PILE, "pile")
-            before = len(report.attempts)
-            jaw = self._take(report, pile, avoided, PILE_AREA)
+            wanted, before = None, len(report.attempts)
+            if report.spoiler is None:
+                seen, area, room = self.hand.survey(PILE, "pile"), PILE_AREA, PILE_AREA
+            else:
+                if report.repairs >= REPAIRS:
+                    report.reason = "the pattern did not become neat"
+                    return
+                report.repairs += 1
+                spoiler = to_table(report.lying[[report.spoiler]])[0]
+                self.note(f"The snack at {np.round(spoiler, 3)} spoils the pattern. I lay it again.")
+                seen, area, room = self._best_view(surveys, spoiler), around(spoiler), PATTERN_AREA
+                report.lying = np.delete(report.lying, report.spoiler, axis=0)
+                spots = spots[np.linalg.norm(spots - spoiler, axis=1) > 0.001]
+            jaw = self._take(report, seen, avoided, area)
             if jaw is not None:
                 wanted = self._lay(report, spots, jaw)
                 if wanted is None:
                     self.hand.close_gently()
                     report.reason = "I found no free place for the snack I am holding"
                     return
-            elif not self._go_on(report, before, pile, PILE_AREA, most_misses, most_pushes):
+            elif not self._go_on(report, before, seen, room, limits):
                 return
 
-    def _look(self, report: Report, wanted: np.ndarray | None) -> np.ndarray:
+    def _best_view(self, surveys: list[Survey], spot: np.ndarray) -> Survey:
+        """The view that shows this snack, looked at again from there."""
+
+        def distance(i: int) -> float:
+            return min((np.linalg.norm(s.spot - spot) for s in surveys[i].snacks), default=1.0)
+
+        return self.hand.survey(VIEWS[min(range(len(VIEWS)), key=distance)], "pattern")
+
+    def _look(self, report: Report, wanted: np.ndarray | None) -> tuple[np.ndarray, list[Survey]]:
         """Where snacks lie around the pattern."""
-        spots = np.zeros((0, 2))
+        spots, surveys = np.zeros((0, 2)), []
         for view in VIEWS:
-            seen = [s.spot for s in self.hand.survey(view, "pattern").snacks if s.radius > CRUMB]
+            surveys.append(self.hand.survey(view, "pattern"))
+            seen = [s.spot for s in surveys[-1].snacks if s.radius > CRUMB]
             fresh = [s for s in seen if (np.linalg.norm(spots - s, axis=1) > TWICE).all()]
             spots = np.vstack([spots, *fresh])
         places = from_table(spots)
         report.lying = places[np.abs(places).max(axis=1) < EDGE]
+        report.spoiler = misfit(report.kind, report.count, report.lying)
         if wanted is not None:
             self._learn(report, spots, wanted)
         self.on_change(report)
         self.note(f"{report.kind}: {len(report.lying)} of {report.count}")
-        return spots
+        return spots, surveys
 
-    def _go_on(self, report: Report, before: int, seen: Survey, area: Area, misses: int, pushes: int) -> bool:
+    def _go_on(self, report: Report, before: int, seen: Survey, area: Area, limits: Limits) -> bool:
         """After no snack was picked up: whether there is a point in trying again."""
-        if sum(not a.held for a in report.attempts) > misses:
+        if sum(not a.held for a in report.attempts) > limits.misses:
             report.reason = "I missed too often"
             return False
         if len(report.attempts) > before:
             return True
-        if report.pushes >= pushes or not self.hand.push_apart(seen, area):
+        if report.pushes >= limits.pushes or not self.hand.push_apart(seen, area):
             report.reason = "I cannot get my fingers around any more snacks"
             return False
         report.pushes += 1
@@ -178,6 +208,10 @@ class Arranger:
         report.landed.append(float(np.linalg.norm(off)))
         if np.linalg.norm(off) < SAME:
             self.correction = np.clip(self.correction - 0.3 * off, -0.005, 0.005)
+
+
+def around(spot: np.ndarray, reach: float = 0.006) -> Area:
+    return spot[0] - reach, spot[0] + reach, spot[1] - reach, spot[1] + reach
 
 
 def within(spot: np.ndarray, area: Area) -> bool:

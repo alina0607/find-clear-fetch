@@ -52,9 +52,10 @@ def keep(folder: Path, hand: SnackHand, report: Report) -> None:
 
 def summary(report: Report) -> dict:
     told = {"kind": report.kind, "count": report.count, "laid": len(report.lying), "pushes": report.pushes}
+    told |= {"repairs": report.repairs, "ok": report.ok}
     told |= {"attempts": [vars(a) for a in report.attempts], "reason": report.reason}
     told |= {"landed_mm": [round(1000 * x, 1) for x in report.landed], "lying": report.lying.tolist()}
-    if report.count and report.ok:
+    if report.count and len(report.lying) == report.count:
         told |= {"error_mm": round(1000 * error(report.kind, report.lying[: report.count]), 1)}
         told |= {"smallest_gap_mm": round(1000 * smallest_gap(report.lying), 1)}
     return told

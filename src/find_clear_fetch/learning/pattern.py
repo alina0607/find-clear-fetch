@@ -21,6 +21,7 @@ KINDS = ("circle", "heart", "square", "triangle", "smile")
 COUNTS = range(8, 17)
 FEWEST = {"smile": 11}
 ROOM = 0.022  # metres between the middles of two snacks, the least the fingers need
+TOLERATED = 0.008  # metres, root mean square, by which a good pattern may be off
 SPREAD = 0.45  # typical size of a pattern in units
 WILDEST, CALMEST = 3.0, 0.01  # noise in units
 
@@ -229,6 +230,29 @@ def error(kind: str, points: np.ndarray) -> float:
     Every even way of laying the snacks along the line counts as perfect.
     """
     return UNIT * min(fit(ideal(kind, len(points), s), points)[2] for s in np.arange(24) / 24)
+
+
+def misfit(kind: str, count: int, lying: np.ndarray) -> int | None:
+    """The snack that spoils the pattern most, or None if nothing has to be laid again.
+
+    Two snacks nearly touch, there are too many, or all are there and the shape is off.
+    """
+    suspects = range(len(lying))
+    if len(lying) > 1 and smallest_gap(lying) < ROOM - 0.004:
+        gaps = np.linalg.norm(lying[:, None] - lying[None], axis=-1) + 9 * np.eye(len(lying))
+        suspects = np.unravel_index(gaps.argmin(), gaps.shape)
+    elif len(lying) < count or (len(lying) == count and error(kind, lying) < TOLERATED):
+        return None
+    if len(lying) > count + 1:
+        middle = np.median(lying, axis=0)
+        return int(max(suspects, key=lambda i: np.linalg.norm(lying[i] - middle)))
+    shapes = [ideal(kind, count, s) for s in np.arange(8) / 8]
+
+    def error_without(i: int) -> float:
+        rest = np.delete(lying, i, axis=0)
+        return min(fit(shape, rest)[2] for shape in shapes)
+
+    return int(min(suspects, key=error_without))
 
 
 def smallest_gap(points: np.ndarray) -> float:
