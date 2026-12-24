@@ -35,6 +35,8 @@ First readings on the Mac, later the same day, through a USB hub with both arms 
   printed labels have still not been read.
 - Both arms came with offsets and joint limits already set. A copy is in `data/arm/factory_settings.json` on the Mac, not
   in git. Keep it before running `lerobot-calibrate`, which overwrites them.
+- The follower's stored limits are right: turned by hand, five joints reached both ends within 4 degrees and the wrist
+  flex within 10. The wrist roll has no end stops and was only turned. The leader has not been compared.
 - The follower is on the port ending in 8071, the leader on the one ending in 9551. Neither has been moved by a command.
 
 The programs for the real arm were written after that. They ran from end to end with a simulated arm and camera, but
