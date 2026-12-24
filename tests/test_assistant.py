@@ -9,7 +9,7 @@ import pytest
 from find_clear_fetch.assistant.brain import Brain, moment
 from find_clear_fetch.assistant.helper import Helper
 from find_clear_fetch.assistant.memory import Memory
-from find_clear_fetch.assistant.voice import LISTEN_RATE, Sentence
+from find_clear_fetch.assistant.voice import LISTEN_RATE, Sentence, meant
 
 NOW = datetime(2026, 12, 16, 20, 0)  # a Wednesday
 THINGS = ["mouse", "banana"]
@@ -158,8 +158,8 @@ def test_a_sentence_ends_when_the_speaker_pauses():
     for _ in range(5):  # a short breath
         assert not sentence.add(room())
     assert not sentence.add(voice())
-    assert [sentence.add(room()) for _ in range(12)] == [False] * 11 + [True]
-    assert 3.3 < len(sentence.sound()) / LISTEN_RATE < 4.2
+    assert [sentence.add(room()) for _ in range(16)] == [False] * 15 + [True]
+    assert 3.7 < len(sentence.sound()) / LISTEN_RATE < 4.6
 
 
 def test_a_single_bang_is_no_sentence():
@@ -167,3 +167,8 @@ def test_a_single_bang_is_no_sentence():
     for k in range(60):
         assert not sentence.add(np.full(1600, 0.2 if k % 10 == 0 else 0.001))
     assert not sentence.speaking
+
+
+def test_there_are_no_snakes_on_the_table():
+    assert meant("A heart with a snake for me, please?") == "A heart with some snacks for me, please?"
+    assert meant("Eight snacks, please.") == "Eight snacks, please."

@@ -528,3 +528,11 @@ def test_what_is_put_away_gets_room():
     hand.lay = lambda spot, *_: laid.append(spot) or True
     spot = Arranger(hand, None, None, quiet)._put_away(others, 0.3)
     assert np.linalg.norm(others - spot, axis=1).min() > 0.035
+
+
+def test_it_asks_how_many_when_it_heard_no_number():
+    says = iter(['{"action": "arrange", "pattern": "heart", "count": 0, "say": "Sure."}'])
+    brain = Brain(lambda messages: next(says), [], patterns=PATTERNS, ask_number=True)
+    decision = brain.decide("Could you lay out a heart for me, please?", [])
+    assert decision.action == "ask" and "8 or 12" in decision.say
+    assert "8 or 12" in brain.history[-1]["content"]  # so that "Twelve" makes sense to it afterwards

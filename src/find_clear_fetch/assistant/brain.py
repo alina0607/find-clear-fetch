@@ -20,6 +20,7 @@ MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
 KEEP_INSTRUCTIONS = 12  # different sets of instructions kept in memory
 ACTIONS = ("fetch", "arrange", "look", "search_memory", "remember", "answer", "ask")
 MAX_STEPS = 4
+ASK_FOR = 8, 12  # numbers of snacks that are offered
 USUAL_COUNT = 8  # snacks in a pattern when the user names no number
 
 PROMPT = """You are the mind of a small robot arm on a desk. The user sits opposite the robot.
@@ -52,8 +53,7 @@ ARRANGE_RULES = """- Small snacks lie on the desk. You can lay them out, but onl
   People use other words for them. If the shape they describe looks like one of these patterns, arrange
   that one. Only for a shape that looks like none of them say with "answer" that you have not learned it,
   and name the ones you know.
-- You hear the user through a speech recogniser, which mixes up words that sound alike. There are no snakes
-  here: "a snake" or "a snack" after a pattern means "eight snacks". Do not mention the mix-up.
+- A lone number answers your question how many.
 - You see the snacks only while you look at them. When asked what you see or how many snacks there are, always
   use "look". Never name a number yourself.
 - A wish such as "something romantic" or "cheer me up" can be served by a pattern that fits it.
@@ -193,14 +193,18 @@ class Brain:
         always_show: int = 0,
         clock: Callable[[], datetime] = datetime.now,
         patterns: dict[str, list[int]] | None = None,
+        ask_number: bool = False,
     ):
-        """`patterns`: what the arm can lay snacks out as, with the possible numbers of snacks.
+        """`ask_number`: ask how many snacks a pattern gets when no number was heard.
+
+        `patterns`: what the arm can lay snacks out as, with the possible numbers of snacks.
 
         `memory` can be searched by the model. `always_show` instead pastes the latest entries into the
         prompt, which is the simple alternative to searching that we compare with."""
         self.model, self.things, self.memory, self.clock = model, things, memory, clock
         self.always_show, self.patterns = always_show, patterns or {}
         self.can_search = memory is not None and not always_show
+        self.ask_number = ask_number
         self.history: list[dict[str, str]] = []
         self.result = ""  # what really came of the last action; announcing it does not make it happen
 
@@ -324,6 +328,13 @@ class Brain:
         fits = self.patterns[pattern]
         if count and count not in fits:
             raise Mistake(f"a {pattern} needs one of these numbers of snacks: {fits}")
+        if not count and self.ask_number:
+            some = [n for n in ASK_FOR if n in fits]
+            action["action"] = "ask"
+            action["say"] = (
+                f"A {pattern}, lovely! How many snacks should I use, {' or '.join(map(str, some))}?"
+            )
+            return
         action["count"] = count or min(fits, key=lambda n: abs(n - USUAL_COUNT))
 
 

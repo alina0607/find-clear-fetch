@@ -1,6 +1,7 @@
 """Listening and speaking, both on this computer. English only."""
 
 import atexit
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -17,7 +18,7 @@ CHUNK = 0.1  # seconds of sound that are judged at once
 class Sentence:
     """Collects sound from when somebody begins to speak until they have been quiet for a while."""
 
-    def __init__(self, louder: float = 3.0, least: float = 0.003, pause: float = 1.2, longest: float = 15.0):
+    def __init__(self, louder: float = 3.0, least: float = 0.003, pause: float = 1.6, longest: float = 15.0):
         """`louder`: times the noise of the room, and `least`: the loudness, that count as speech."""
         self.louder, self.least = louder, least
         self.pause, self.longest = round(pause / CHUNK), round(longest / CHUNK)
@@ -45,6 +46,11 @@ class Sentence:
         return np.concatenate(self.chunks)
 
 
+def meant(text: str) -> str:
+    """Put right what the recogniser regularly mishears here. The number before "snacks" is lost then."""
+    return re.sub(r"\b(?:a )?snakes?\b", "some snacks", text, flags=re.IGNORECASE)
+
+
 class Voice:
     def __init__(self, listens: bool = True, speaks: bool = True):
         _shorten_espeak_path()
@@ -54,10 +60,13 @@ class Voice:
         self.listener = load_listener(ASR_MODEL) if listens else None
         self.speaker = load_speaker(TTS_MODEL) if speaks else None
 
-    def transcribe(self, audio: np.ndarray) -> str:
-        """Text of 16 kHz mono sound."""
+    def transcribe(self, audio: np.ndarray, keep: Path | None = None) -> str:
+        """Text of 16 kHz mono sound. `keep`: a file to store the sound in, to find out what was misheard."""
         import soundfile
 
+        if keep:
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            soundfile.write(keep, audio.astype(np.float32), LISTEN_RATE)
         with tempfile.NamedTemporaryFile(suffix=".wav") as f:
             soundfile.write(f.name, audio.astype(np.float32), LISTEN_RATE)
             return self.listener.generate(f.name, language="English").text.strip()

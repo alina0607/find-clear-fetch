@@ -102,7 +102,7 @@ def is_true(sentence: str, fact: str) -> bool:
         return False
     if re.match(REPLIES, sentence.lower()) or "half" in sentence.lower():  # it is bad at fractions
         return False
-    if re.search(DONE, sentence.lower()) and not re.search(r"\b(ready|clear)\b", fact.lower()):
+    if re.search(DONE, sentence.lower()) and not re.search(r"\bis (ready|clear)\b", fact.lower()):
         return False
     return numbers(sentence) == numbers(fact)
 

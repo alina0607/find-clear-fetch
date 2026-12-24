@@ -60,7 +60,7 @@ def main() -> None:
 
     if args.snacks:
         with snack_desk(args, tell) as desk:
-            talk(desk, args.memory, voice, talker, [], {kind: counts(kind) for kind in KINDS})
+            talk(desk, args.memory, voice, talker, [], {kind: counts(kind) for kind in KINDS}, args.out)
         return
     if not args.port:
         desk = SimDesk(random_desk(args.seed).placements(), args.seed, tell=tell)
@@ -110,20 +110,29 @@ def snack_desk(args: argparse.Namespace, tell):
         yield SnackDesk(arranger)
 
 
-def talk(desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=None) -> None:
+def talk(desk, memory_file: Path | None, voice, talker, things=THINGS, patterns=None, keep=None) -> None:
+    """`keep`: a folder for the sound of every spoken request."""
     memory = Memory(memory_file or ":memory:")
-    brain = Brain(Qwen(), list(things), memory, patterns=patterns)
+    brain = Brain(Qwen(), list(things), memory, patterns=patterns, ask_number=voice is not None)
     say, tell = (talker.say, talker.tell) if talker else (lambda text: print("Robot:", text), None)
     helper = Helper(brain, memory, desk, say, tell=tell)
     seen = ", ".join(name for name, _, _ in helper.look()) or f"snacks for a {', '.join(patterns or {})}"
     print("On the desk:", seen, "\nSay goodbye to stop.")
     if talker:
         talker.say(HELLO_SNACKS if patterns else HELLO)
+    if voice:
+        from find_clear_fetch.assistant.voice import meant
+    heard = 0
     while True:
         if talker:
             talker.finish()  # so that it does not hear itself
         try:
-            request = voice.transcribe(voice.record()) if voice else input("You: ").strip()
+            if voice:
+                heard += 1
+                request = voice.transcribe(voice.record(), keep and keep / f"heard_{heard}.wav")
+                request = meant(request) if patterns else request
+            else:
+                request = input("You: ").strip()
         except (EOFError, KeyboardInterrupt):
             break
         if voice:
