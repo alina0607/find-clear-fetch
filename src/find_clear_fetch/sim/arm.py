@@ -158,8 +158,8 @@ class Arm:
     def move_joints(self, goal: np.ndarray, speed: float = 1.5) -> None:
         """Smoothly ramp the commanded joint angles; `speed` is in rad/s."""
         start = self.robot.commanded.copy()
-        n = max(20, round(np.abs(goal - start).max() / speed / self.robot.period))
-        for s in np.linspace(0, 1, n):
+        steps = max(20, int(np.ceil(np.abs(goal - start).max() / speed / self.robot.period)))
+        for s in np.linspace(0, 1, steps + 1):
             self.robot.command(start + (goal - start) * s * s * (3 - 2 * s))
 
     def move_line(self, start, end, yaw: float, tool_x: float, speed: float = 0.10) -> None:

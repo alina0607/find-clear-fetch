@@ -5,6 +5,7 @@ import pytest
 
 from find_clear_fetch.perception.pose import FALLEN_BELOW, Camera, box_hits, cylinder_hits, locate
 from find_clear_fetch.robot import JOINTS, RobotFault, so101
+from find_clear_fetch.sim.arm import Arm
 from find_clear_fetch.sim.scene import ARM_XML
 
 needs_arm = pytest.mark.skipif(not ARM_XML.exists(), reason="run scripts/fetch_arm_model.py first")
@@ -66,7 +67,7 @@ class FakeFollower:
 
 @pytest.fixture
 def fake(monkeypatch):
-    clock = iter(np.arange(0, 1000, 0.02))
+    clock = iter(np.arange(0, 10000, 0.02))
     monkeypatch.setattr(so101.time, "monotonic", lambda: float(next(clock)))
     monkeypatch.setattr(so101.time, "sleep", lambda s: None)
     return FakeFollower()
@@ -116,6 +117,15 @@ def test_real_arm_reports_a_lost_connection(fake):
     fake.unplugged = True
     with pytest.raises(RobotFault, match="lost the arm"):
         robot.command()
+
+
+def test_no_quick_movement_is_refused(fake):
+    """Rounding made some short movements a little too quick, and the arm stopped in the middle of a task."""
+    for far in np.arange(0.3, 1.0, 0.007):
+        arm = object.__new__(Arm)
+        arm.robot = so101.So101Robot(FakeFollower())
+        arm.move_joints(np.array([far, 0, 0, 0, 0]), 2.2)
+        assert arm.robot.commanded[0] == pytest.approx(far)
 
 
 class LooseCable:
