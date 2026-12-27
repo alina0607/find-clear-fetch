@@ -474,6 +474,7 @@ the real arm.
 |---|---|
 | Listening | Qwen3-ASR 0.6B |
 | Understanding | Qwen3.5 9B, 4 bit |
+| Finding what it was told | Qwen3-Embedding 0.6B, 8 bit, and BM25 |
 | Speaking | Kokoro 82M |
 
 The language model can only choose one of five actions: fetch, search the memory, remember, answer, or ask back. Code
@@ -481,8 +482,8 @@ checks every choice, so an unknown object is refused before the arm moves. The m
 
 **Memory.** While it looks at the desk, the robot stores what changed: which object lay where, from when until when,
 what it did, and what it was told. That goes into SQLite with full-text search. Before each request it gets the last
-sighting of every object and the facts that share words with the sentence. For anything older the model searches
-itself. Code works out the dates, because the model often got them wrong.
+sighting of every object and up to four facts that fit the sentence by their words or their meaning. For anything older
+the model searches itself. Code works out the dates, because the model often got them wrong.
 
 **Does the memory help?** 105 questions about 15 invented two-week histories. The wording differs from the questions
 used during development, and the test ran once.
@@ -501,6 +502,33 @@ In the seven misses of the last question type it said "I do not have a passport 
 right, but the scoring did not know this wording. The table shows the score as it was fixed before the test. The other
 misses are real: asked "Any idea where the banana went?", it often says that it does not know instead of naming the
 last place.
+
+This was measured when facts were found by their words only.
+
+**Asked in other words.** Facts are also stored as vectors (Qwen3-Embedding, about 16 ms per request), so that "my little
+girl" finds "my daughter Lily". The rankings by words (BM25) and by meaning are put together by reciprocal rank fusion. The
+test has 30 invented facts and 29 typed requests and was committed before the lookup by meaning was written. "Right" means
+that the language model then chose the right pattern or gave the right answer:
+
+| Requests | Empty memory | Words | Meaning | Both |
+|---|---|---|---|---|
+| Same words as the fact | 0/6 | 6/6 | 6/6 | 6/6 |
+| Other words | 3/17 | 4/17 | 14/17 | 14/17 |
+| Nobody told it (should say so or ask) | 3/3 | 3/3 | 3/3 | 3/3 |
+| No memory needed | 3/3 | 3/3 | 3/3 | 3/3 |
+| All | 9/29 | 16/29 | 26/29 | **26/29** |
+| The needed fact was among those shown | 0/23 | 9/23 | 22/23 | 22/23 |
+
+- This test shows no gain of both ways over the meaning alone. The words stay for names, which vectors can mix up.
+- The first version made older tests worse: it also showed facts that had nothing to do with the request, and these distracted
+  the language model (snack wishes 9 instead of 10 of 10). Now a fact is left out if its cosine is below 0.35 or more than
+  0.10 below the best one, both chosen on development questions. After that the snack wishes were at 10 of 10 again and the
+  questions where something lay at 18 of 21, against 17 by words only. The table shows the first run; repeated with the
+  final version, every number was the same.
+- One of the three misses is a real weakness: "Noah likes squares" was found, its later correction was not. In another, two
+  people fitted "my sibling" and it asked which one.
+
+`scripts/evaluate_meaning.py`, `benchmarks/memory.json`, `results/meaning.json`
 
 **Remembering on the arm.** The robot sees an object, cups are put in front of it, and then somebody asks for it. With
 memory, the arm first moves the cup that stands in front of the remembered place. 60 new simulated desks per row,

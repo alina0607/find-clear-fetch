@@ -83,9 +83,10 @@ anew by the pattern network, from what really lies there. It says that it is don
 [The exact rules](docs/experiments.md#how-it-corrects-itself)
 
 **7. Gave it ears, a voice and a memory.** Speech recognition (Qwen3-ASR) and a speaking voice (Kokoro) surround a language
-model (Qwen3.5 9B). Before it answers, the model looks up what it was told and what happened (retrieval-augmented
-generation, RAG, with full-text search in SQLite). Told once that "Emma likes hearts made of ten snacks", it knows what to do
-when somebody says "Surprise Emma". The model only chooses *what* to do. Ordinary code checks its choice, and the trained
+model (Qwen3.5 9B). Before it answers, it is shown what it was told that fits the request (retrieval-augmented generation,
+RAG). That is found in two ways at once: by meaning, with vectors from an embedding model (Qwen3-Embedding), and by words
+(BM25 in SQLite). Told once that "My daughter Lily loves circles", it knows what to do for "my little girl". Where things
+lay is an ordinary database lookup. The model only chooses *what* to do. Ordinary code checks its choice, and the trained
 networks move the arm.
 
 ## Result
@@ -123,6 +124,14 @@ demonstration**. Records of the real arm then left that number as it was (88.5%)
 | Spoken wishes such as "Lay out the pattern Nora likes" | 3 of 10 | **10 of 10** |
 | Questions about two weeks of invented events | 15 of 105 | **87 of 105** |
 
+These two were measured when the memory still searched by words only. Looking things up by meaning as well helps when people
+do not repeat the words they used before:
+
+| Test, 30 facts in the memory | Without memory | By words only | By words and meaning |
+|---|---|---|---|
+| Requests in other words, such as "the man next door" for "our neighbour" | 3 of 17 | 4 of 17 | **14 of 17** |
+| All requests of this test | 9 of 29 | 16 of 29 | **26 of 29** |
+
 **Did it understand?** 33 of 34 spoken sentences were written down exactly, and 21 of 30 typed wishes led to the right pattern
 or a fitting answer.
 
@@ -137,6 +146,8 @@ or a fitting answer.
   better than that.
 - The 34 sentences of the test were spoken by a synthetic voice. Of real people only one has spoken to it. It missed that
   person's short answer "Twelve" several times before I made it listen more closely.
+- The test in other words is small, typed, and made up by the same side that built the memory. The meaning alone did as well in
+  it as both ways together. If a fact was corrected later, the old one may still be found without the new one.
 - The snacks in the simulation are round discs of different sizes, simpler than real ones.
 
 Every number, how it was measured and the failed tries: **[all experiments in detail](docs/experiments.md)**.

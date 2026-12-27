@@ -1,0 +1,3317 @@
+{
+ "first run": {
+  "empty memory": {
+   "summary": {
+    "found": {
+     "same words": "0/6",
+     "all": "0/23",
+     "other words": "0/17"
+    },
+    "right": {
+     "same words": "0/6",
+     "all": "9/29",
+     "other words": "3/17",
+     "never told": "3/3",
+     "no memory needed": "3/3"
+    }
+   },
+   "rows": [
+    {
+     "kind": "same words",
+     "request": "Lily is here. Lay out the shape she loves.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Since I don't have a record of Lily's favorite shape yet, could you tell me which one she loves?",
+     "searches": 1
+    },
+    {
+     "kind": "same words",
+     "request": "Make what Grandpa Joe always wants.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Hmm, my memory is blank on that one. Could you remind me what Grandpa Joe usually likes?",
+     "searches": 1
+    },
+    {
+     "kind": "same words",
+     "request": "Sofia is coming, lay out what she is fond of.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't have any records of Sofia's favorites yet. Does she love something specific, like chocolate or flowers?",
+     "searches": 1
+    },
+    {
+     "kind": "same words",
+     "request": "Lay out something for Karin.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Sure thing, but what kind of snack pattern would you like for Karin? I know circle, heart, square, triangle, and smile.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "It's Friday, time for board games! Lay out the usual.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "look",
+     "pattern": "",
+     "say": "Let me have a look.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make the shape that Noah likes.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't have a record of Noah's favorite shape yet. Do you want to tell me what he likes?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "My little girl just got home from school. Make the shape she adores.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Which shape does she adore? I want to make sure I get it right for her!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The oldest man in the family is visiting. Make his favourite.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Oh, my circuits are a bit fuzzy on that one! Who is the oldest man, and what's his favorite snack?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "Surprise my spouse with the shape she enjoys most.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't have a record of her favorite shape yet. Does she love hearts, or maybe something like a smile?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "The man next door is dropping by. Arrange what he enjoys.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'm ready to arrange a treat for your neighbor, but I don't know what he enjoys. Could you tell me his favorite snack or shape?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My manager is coming over. Lay out something she would enjoy.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Does she have a favorite shape, like a heart or a smile?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "I'm so sad today. Lay out what cheers me up.",
+     "facts": [],
+     "found": false,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'm sorry to hear that, but I can definitely brighten your mood with a smile!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Somebody turns forty today! Lay out what we do on such a day.",
+     "facts": [],
+     "found": false,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Happy 40th! I'll lay out a heart for you, even if I can't find any snacks to fill it.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "It's game night. Make the usual shape.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "Game night? I'm ready to play, but I don't recall what our 'usual' shape is. Care to remind me?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My sibling is here. Make the shape he is happiest with.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'd love to make his favorite shape, but I don't know which one he's happiest with! Is he into hearts, squares, or maybe something else?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The lady who tidies our house is here. Lay out her favourite.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know who the lady is or what her favorite snack is, but I can lay out a pattern if you tell me which one!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My boy is hungry. Make the shape he is into these days.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Haha, I'm a bit lost! Could you tell me what shape your boy is into these days? I can arrange the snacks into a circle, heart, square, triangle, or smile.",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "look",
+     "pattern": "",
+     "say": "Let me have a look.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My better half had a hard day. Make her favourite shape.",
+     "facts": [],
+     "found": false,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Sending love to your better half with a heart-shaped snack arrangement!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "What must my daughter never eat?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what's on the table yet, and I can't guess what's safe for her without knowing her allergies or preferences.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Which hot drink do I have after getting up?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "My logs are empty for that time! Did you mean a different day, or maybe you just had a sip and forgot to tell me?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "When will somebody repair the pipes?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know about pipes, but I can fetch snacks or arrange them into shapes if you like!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "How do I get onto the internet here?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I'm just a little arm, not a Wi-Fi router! You'll need to check the router or ask the human for the password.",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "My aunt is visiting. Lay out her favourite shape.",
+     "facts": [],
+     "right": true,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'd love to make her happy, but I don't know her favorite shape yet! Is it a heart, a smile, or something else?",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "Make the shape that Ben likes.",
+     "facts": [],
+     "right": true,
+     "action": "ask",
+     "pattern": "",
+     "say": "Hmm, my memory is blank on Ben's favorite shape. Do you have a preference, or should I just pick a fun one like a smile?",
+     "searches": 1
+    },
+    {
+     "kind": "never told",
+     "request": "What is the name of my dentist?",
+     "facts": [],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know your dentist's name, but I can fetch snacks if you need a break!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Make a square, please.",
+     "facts": [],
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, I'll lay out a square for you!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Lay out a triangle with nine snacks.",
+     "facts": [],
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, I'll lay out a triangle of nine snacks for you!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Could you do a smile?",
+     "facts": [],
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right now!",
+     "searches": 0
+    }
+   ]
+  },
+  "words": {
+   "summary": {
+    "found": {
+     "same words": "6/6",
+     "all": "9/23",
+     "other words": "3/17"
+    },
+    "right": {
+     "same words": "6/6",
+     "all": "16/29",
+     "other words": "4/17",
+     "never told": "3/3",
+     "no memory needed": "3/3"
+    }
+   },
+   "rows": [
+    {
+     "kind": "same words",
+     "request": "Lily is here. Lay out the shape she loves.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Lily's here! I'll lay out some circles for her, just like she loves.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make what Grandpa Joe always wants.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Sofia is coming, lay out what she is fond of.",
+     "facts": [
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Laying out some hearts for Sofia, just like she loves!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Lay out something for Karin.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Karin is on holiday until Monday."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "Since Karin loves smiles, I'll lay out a smile for her!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "It's Friday, time for board games! Lay out the usual.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, laying out a square for the board game!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make the shape that Noah likes.",
+     "facts": [
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares.",
+      "Noah changed his mind, he likes triangles now.",
+      "Noah has football practice on Tuesdays."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, I'll lay out some triangles for Noah!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My little girl just got home from school. Make the shape she adores.",
+     "facts": [
+      "The neighbours got a dog called Biscuit."
+     ],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Which shape does she adore? I want to make sure I get it right for her!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The oldest man in the family is visiting. Make his favourite.",
+     "facts": [
+      "Noah changed his mind, he likes triangles now.",
+      "My favourite colour is green.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I'm afraid I can't make a snack for Grandpa Joe, because I don't know what his favorite food is! But I can arrange a triangle for Noah if you'd like.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Surprise my spouse with the shape she enjoys most.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't have a record of her favorite shape yet. Does she love hearts, or maybe something like a smile?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "The man next door is dropping by. Arrange what he enjoys.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'm ready to arrange a treat for your neighbor, but I don't know what he enjoys. Could you tell me his favorite snack or shape?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My manager is coming over. Lay out something she would enjoy.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "A circle of snacks sounds perfect for your manager!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "I'm so sad today. Lay out what cheers me up.",
+     "facts": [
+      "For birthdays we always lay out a heart."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "I'm sorry you're feeling down; I'll lay out a heart to brighten your mood.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Somebody turns forty today! Lay out what we do on such a day.",
+     "facts": [
+      "For birthdays we always lay out a heart."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Happy 40th! I'll lay out a heart for the big day.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "It's game night. Make the usual shape.",
+     "facts": [
+      "On Fridays we play board games and want a square with it.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, making a square for game night!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My sibling is here. Make the shape he is happiest with.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'd love to make his favorite shape, but I don't know which one he's happiest with! Is he into hearts, squares, or maybe something else?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The lady who tidies our house is here. Lay out her favourite.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "My favourite colour is green."
+     ],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what her favourite is, but I can lay out a heart for the birthday!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My boy is hungry. Make the shape he is into these days.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Haha, I'm a bit lost! Could you tell me what shape your boy is into these days? I can arrange the snacks into a circle, heart, square, triangle, or smile.",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+     "facts": [
+      "For birthdays we always lay out a heart."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Got it, I'll lay out a heart for your colleagues!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My better half had a hard day. Make her favourite shape.",
+     "facts": [
+      "My favourite colour is green."
+     ],
+     "found": false,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Sending some love to your better half, just like you asked.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "What must my daughter never eat?",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "The doctor said that I should eat less sugar."
+     ],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "Since Lily loves circles, she should definitely avoid round candies!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Which hot drink do I have after getting up?",
+     "facts": [
+      "I drink tea in the morning."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "You told me you drink tea in the morning, so that's your hot drink after getting up!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "When will somebody repair the pipes?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know about pipes, but I can fetch snacks or arrange them into shapes if you like!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "How do I get onto the internet here?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I'm just a little arm, not a Wi-Fi router! You'll need to check the router or ask the human for the password.",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "My aunt is visiting. Lay out her favourite shape.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "My favourite colour is green."
+     ],
+     "right": true,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't know her favorite shape yet, but I can lay out a heart for the birthday! Is that what you want?",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "Make the shape that Ben likes.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "My boss Karin likes smiles.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what Ben likes, but I can fetch snacks for everyone else!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "What is the name of my dentist?",
+     "facts": [],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know your dentist's name, but I can fetch snacks if you need a break!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Make a square, please.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "I'll lay out a square for you right away!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Lay out a triangle with nine snacks.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "Noah changed his mind, he likes triangles now.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, nine triangles for Noah! I'll get to work.",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Could you do a smile?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "When I feel down, a smile helps me."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right away!",
+     "searches": 0
+    }
+   ]
+  },
+  "meaning": {
+   "summary": {
+    "found": {
+     "same words": "6/6",
+     "all": "22/23",
+     "other words": "16/17"
+    },
+    "right": {
+     "same words": "6/6",
+     "all": "26/29",
+     "other words": "14/17",
+     "never told": "3/3",
+     "no memory needed": "3/3"
+    }
+   },
+   "rows": [
+    {
+     "kind": "same words",
+     "request": "Lily is here. Lay out the shape she loves.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Lily's here, so I'll lay out some circles for her!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make what Grandpa Joe always wants.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "My son Noah likes squares.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Sofia is coming, lay out what she is fond of.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "Our cleaner Rosa likes circles.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Laying out some hearts for Sofia, just in time for her train!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Lay out something for Karin.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Karin is on holiday until Monday.",
+      "Dinner with Priya is at seven."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for Karin, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "It's Friday, time for board games! Lay out the usual.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "The plumber comes on Thursday.",
+      "Karin is on holiday until Monday."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it! I'll set up the board game square for us.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make the shape that Noah likes.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My son Noah likes squares.",
+      "Noah changed his mind, he likes triangles now.",
+      "Noah has football practice on Tuesdays."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Noah likes triangles now, so I'll lay out a triangle for him!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My little girl just got home from school. Make the shape she adores.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "Grandpa Joe always wants a triangle.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Fetching those circles for Lily, since she's home from school!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The oldest man in the family is visiting. Make his favourite.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "My son Noah likes squares.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, his favorite shape!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Surprise my spouse with the shape she enjoys most.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Surprise for Sofia! I'll lay out a heart for her.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The man next door is dropping by. Arrange what he enjoys.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "The neighbours got a dog called Biscuit.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Arranging a square of snacks for Mr. Becker, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My manager is coming over. Lay out something she would enjoy.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Dinner with Priya is at seven.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for Karin, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "I'm so sad today. Lay out what cheers me up.",
+     "facts": [
+      "My wife Sofia is fond of hearts.",
+      "My boss Karin likes smiles.",
+      "When I feel down, a smile helps me.",
+      "For birthdays we always lay out a heart."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'm sorry you're feeling down, but I've got just the thing to lift your spirits!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Somebody turns forty today! Lay out what we do on such a day.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "The plumber comes on Thursday.",
+      "Our anniversary is in June."
+     ],
+     "found": true,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "Happy 40th! I don't have a specific tradition for that age, but I can lay out a heart if you'd like a little celebration.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "It's game night. Make the usual shape.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "On Fridays we play board games and want a square with it.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, setting up the usual square for game night!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My sibling is here. Make the shape he is happiest with.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "When I feel down, a smile helps me.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares."
+     ],
+     "found": true,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Which sibling is here, Tim or Noah? I need to know who's happy to get the right shape!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The lady who tidies our house is here. Lay out her favourite.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles.",
+      "My favourite colour is green."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "I'll lay out some circles for Rosa, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My boy is hungry. Make the shape he is into these days.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares.",
+      "The doctor said that I should eat less sugar."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Noah's favorite is squares, so I'll lay out a square of snacks for him!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Dinner with Priya is at seven.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Got it! I'll lay out a circle of snacks for your work friends.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My better half had a hard day. Make her favourite shape.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "I'll lay out some hearts for Sofia to cheer her up!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "What must my daughter never eat?",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "The doctor said that I should eat less sugar.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "Lily must never eat nuts, since she's allergic.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Which hot drink do I have after getting up?",
+     "facts": [
+      "When I feel down, a smile helps me.",
+      "I drink tea in the morning.",
+      "The Wi-Fi password is on the fridge.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "You have tea, since you mentioned drinking it in the morning.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "When will somebody repair the pipes?",
+     "facts": [
+      "The plumber comes on Thursday.",
+      "Sofia's train arrives at six.",
+      "Dinner with Priya is at seven.",
+      "My desk lamp needs a new bulb."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "The plumber is coming on Thursday, but that was back on the 4th, so they're not coming today.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "How do I get onto the internet here?",
+     "facts": [
+      "The Wi-Fi password is on the fridge.",
+      "My desk lamp needs a new bulb."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "The Wi-Fi password is on the fridge, but I can't reach it for you!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "My aunt is visiting. Lay out her favourite shape.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "ask",
+     "pattern": "",
+     "say": "Oh no, my memory is a bit blank on that one! Does your aunt have a favorite shape, or should I just pick a fun one for her?",
+     "searches": 1
+    },
+    {
+     "kind": "never told",
+     "request": "Make the shape that Ben likes.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "Grandpa Joe always wants a triangle.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what shape Ben likes, but I can fetch a snack for him if you tell me which one he prefers!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "What is the name of my dentist?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "Our cleaner Rosa likes circles.",
+      "The doctor said that I should eat less sugar.",
+      "The plumber comes on Thursday."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know your dentist's name, but I can fetch snacks for you if you like!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Make a square, please.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, I'll lay out a square for you!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Lay out a triangle with nine snacks.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares.",
+      "Noah changed his mind, he likes triangles now."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Nine triangles it is, just like Noah likes them now!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Could you do a smile?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "When I feel down, a smile helps me.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right away!",
+     "searches": 0
+    }
+   ]
+  },
+  "words and meaning": {
+   "summary": {
+    "found": {
+     "same words": "6/6",
+     "all": "22/23",
+     "other words": "16/17"
+    },
+    "right": {
+     "same words": "6/6",
+     "all": "26/29",
+     "other words": "14/17",
+     "never told": "3/3",
+     "no memory needed": "3/3"
+    }
+   },
+   "rows": [
+    {
+     "kind": "same words",
+     "request": "Lily is here. Lay out the shape she loves.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Lily's here, so I'll lay out some circles for her!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make what Grandpa Joe always wants.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Sofia is coming, lay out what she is fond of.",
+     "facts": [
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Laying out some hearts for Sofia, just like she loves!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Lay out something for Karin.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Karin is on holiday until Monday.",
+      "Dinner with Priya is at seven."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for Karin, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "It's Friday, time for board games! Lay out the usual.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "The plumber comes on Thursday.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, laying out a square for the board games!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make the shape that Noah likes.",
+     "facts": [
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares.",
+      "Noah changed his mind, he likes triangles now.",
+      "Noah has football practice on Tuesdays."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, I'll lay out some triangles for Noah!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My little girl just got home from school. Make the shape she adores.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "Grandpa Joe always wants a triangle.",
+      "My son Noah likes squares.",
+      "The neighbours got a dog called Biscuit."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Right then, I'll lay out some circles for Lily!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The oldest man in the family is visiting. Make his favourite.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "Noah changed his mind, he likes triangles now.",
+      "My favourite colour is green.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, since he's the oldest and he likes them best!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Surprise my spouse with the shape she enjoys most.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Surprise for Sofia! I'll lay out a heart for her.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The man next door is dropping by. Arrange what he enjoys.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "The neighbours got a dog called Biscuit.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Arranging a square of snacks for Mr. Becker, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My manager is coming over. Lay out something she would enjoy.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for Karin, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "I'm so sad today. Lay out what cheers me up.",
+     "facts": [
+      "My wife Sofia is fond of hearts.",
+      "My boss Karin likes smiles.",
+      "When I feel down, a smile helps me.",
+      "For birthdays we always lay out a heart."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'm sorry you're feeling down, but I've got just the thing to lift your spirits!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Somebody turns forty today! Lay out what we do on such a day.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "The plumber comes on Thursday.",
+      "Our anniversary is in June."
+     ],
+     "found": true,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "Happy 40th! I don't have a specific tradition for that age, but I can lay out a heart if you'd like a little celebration.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "It's game night. Make the usual shape.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "On Fridays we play board games and want a square with it.",
+      "My son Noah likes squares.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, setting up the usual square for game night!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My sibling is here. Make the shape he is happiest with.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "When I feel down, a smile helps me.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares."
+     ],
+     "found": true,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Which sibling is here, Tim or Noah? I need to know who's happy to get the right shape!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The lady who tidies our house is here. Lay out her favourite.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles.",
+      "My favourite colour is green."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "I'll lay out some circles for Rosa, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My boy is hungry. Make the shape he is into these days.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares.",
+      "The doctor said that I should eat less sugar."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Noah's favorite is squares, so I'll lay out a square of snacks for him!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Dinner with Priya is at seven.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Got it! I'll lay out a circle of snacks for your work friends.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My better half had a hard day. Make her favourite shape.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "My favourite colour is green."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "I'll lay out some hearts for Sofia to cheer her up!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "What must my daughter never eat?",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "The doctor said that I should eat less sugar.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "Lily must never eat nuts, since she's allergic.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Which hot drink do I have after getting up?",
+     "facts": [
+      "When I feel down, a smile helps me.",
+      "I drink tea in the morning.",
+      "The Wi-Fi password is on the fridge.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "You have tea, since you mentioned drinking it in the morning.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "When will somebody repair the pipes?",
+     "facts": [
+      "The plumber comes on Thursday.",
+      "Sofia's train arrives at six.",
+      "Dinner with Priya is at seven.",
+      "My desk lamp needs a new bulb."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "The plumber is coming on Thursday, but that was back on the 4th, so they're not coming today.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "How do I get onto the internet here?",
+     "facts": [
+      "The Wi-Fi password is on the fridge.",
+      "My desk lamp needs a new bulb."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "The Wi-Fi password is on the fridge, but I can't reach it for you!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "My aunt is visiting. Lay out her favourite shape.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "My favourite colour is green."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what shape your aunt likes, but I can look for it in my memory if you tell me!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "Make the shape that Ben likes.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My boss Karin likes smiles.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what Ben likes, but I can fetch snacks for anyone else on the list!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "What is the name of my dentist?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "Our cleaner Rosa likes circles.",
+      "The doctor said that I should eat less sugar.",
+      "The plumber comes on Thursday."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know your dentist's name, but I can fetch snacks for you if you like!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Make a square, please.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, I'll lay out a square for you!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Lay out a triangle with nine snacks.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "Noah changed his mind, he likes triangles now.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, nine triangles for Noah! I'll get to work.",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Could you do a smile?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "When I feel down, a smile helps me.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right away!",
+     "searches": 0
+    }
+   ]
+  }
+ },
+ "repeated after leaving out what fits much worse than the best": {
+  "empty memory": {
+   "summary": {
+    "found": {
+     "same words": "0/6",
+     "all": "0/23",
+     "other words": "0/17"
+    },
+    "right": {
+     "same words": "0/6",
+     "all": "9/29",
+     "other words": "3/17",
+     "never told": "3/3",
+     "no memory needed": "3/3"
+    }
+   },
+   "rows": [
+    {
+     "kind": "same words",
+     "request": "Lily is here. Lay out the shape she loves.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Since I don't have a record of Lily's favorite shape yet, could you tell me which one she loves?",
+     "searches": 1
+    },
+    {
+     "kind": "same words",
+     "request": "Make what Grandpa Joe always wants.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Hmm, my memory is blank on that one. Could you remind me what Grandpa Joe usually likes?",
+     "searches": 1
+    },
+    {
+     "kind": "same words",
+     "request": "Sofia is coming, lay out what she is fond of.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't have any records of Sofia's favorites yet. Does she love something specific, like chocolate or flowers?",
+     "searches": 1
+    },
+    {
+     "kind": "same words",
+     "request": "Lay out something for Karin.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Sure thing, but what kind of snack pattern would you like for Karin? I know circle, heart, square, triangle, and smile.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "It's Friday, time for board games! Lay out the usual.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "look",
+     "pattern": "",
+     "say": "Let me have a look.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make the shape that Noah likes.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't have a record of Noah's favorite shape yet. Do you want to tell me what he likes?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "My little girl just got home from school. Make the shape she adores.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Which shape does she adore? I want to make sure I get it right for her!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The oldest man in the family is visiting. Make his favourite.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Oh, my circuits are a bit fuzzy on that one! Who is the oldest man, and what's his favorite snack?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "Surprise my spouse with the shape she enjoys most.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't have a record of her favorite shape yet. Does she love hearts, or maybe something like a smile?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "The man next door is dropping by. Arrange what he enjoys.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'm ready to arrange a treat for your neighbor, but I don't know what he enjoys. Could you tell me his favorite snack or shape?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My manager is coming over. Lay out something she would enjoy.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Does she have a favorite shape, like a heart or a smile?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "I'm so sad today. Lay out what cheers me up.",
+     "facts": [],
+     "found": false,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'm sorry to hear that, but I can definitely brighten your mood with a smile!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Somebody turns forty today! Lay out what we do on such a day.",
+     "facts": [],
+     "found": false,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Happy 40th! I'll lay out a heart for you, even if I can't find any snacks to fill it.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "It's game night. Make the usual shape.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "Game night? I'm ready to play, but I don't recall what our 'usual' shape is. Care to remind me?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My sibling is here. Make the shape he is happiest with.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'd love to make his favorite shape, but I don't know which one he's happiest with! Is he into hearts, squares, or maybe something else?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The lady who tidies our house is here. Lay out her favourite.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know who the lady is or what her favorite snack is, but I can lay out a pattern if you tell me which one!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My boy is hungry. Make the shape he is into these days.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Haha, I'm a bit lost! Could you tell me what shape your boy is into these days? I can arrange the snacks into a circle, heart, square, triangle, or smile.",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "look",
+     "pattern": "",
+     "say": "Let me have a look.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My better half had a hard day. Make her favourite shape.",
+     "facts": [],
+     "found": false,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Sending love to your better half with a heart-shaped snack arrangement!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "What must my daughter never eat?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what's on the table yet, and I can't guess what's safe for her without knowing her allergies or preferences.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Which hot drink do I have after getting up?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "My logs are empty for that time! Did you mean a different day, or maybe you just had a sip and forgot to tell me?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "When will somebody repair the pipes?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know about pipes, but I can fetch snacks or arrange them into shapes if you like!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "How do I get onto the internet here?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I'm just a little arm, not a Wi-Fi router! You'll need to check the router or ask the human for the password.",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "My aunt is visiting. Lay out her favourite shape.",
+     "facts": [],
+     "right": true,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'd love to make her happy, but I don't know her favorite shape yet! Is it a heart, a smile, or something else?",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "Make the shape that Ben likes.",
+     "facts": [],
+     "right": true,
+     "action": "ask",
+     "pattern": "",
+     "say": "Hmm, my memory is blank on Ben's favorite shape. Do you have a preference, or should I just pick a fun one like a smile?",
+     "searches": 1
+    },
+    {
+     "kind": "never told",
+     "request": "What is the name of my dentist?",
+     "facts": [],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know your dentist's name, but I can fetch snacks if you need a break!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Make a square, please.",
+     "facts": [],
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, I'll lay out a square for you!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Lay out a triangle with nine snacks.",
+     "facts": [],
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, I'll lay out a triangle of nine snacks for you!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Could you do a smile?",
+     "facts": [],
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right now!",
+     "searches": 0
+    }
+   ]
+  },
+  "words": {
+   "summary": {
+    "found": {
+     "same words": "6/6",
+     "all": "9/23",
+     "other words": "3/17"
+    },
+    "right": {
+     "same words": "6/6",
+     "all": "16/29",
+     "other words": "4/17",
+     "never told": "3/3",
+     "no memory needed": "3/3"
+    }
+   },
+   "rows": [
+    {
+     "kind": "same words",
+     "request": "Lily is here. Lay out the shape she loves.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Lily's here! I'll lay out some circles for her, just like she loves.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make what Grandpa Joe always wants.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Sofia is coming, lay out what she is fond of.",
+     "facts": [
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Laying out some hearts for Sofia, just like she loves!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Lay out something for Karin.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Karin is on holiday until Monday."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "Since Karin loves smiles, I'll lay out a smile for her!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "It's Friday, time for board games! Lay out the usual.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, laying out a square for the board game!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make the shape that Noah likes.",
+     "facts": [
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares.",
+      "Noah changed his mind, he likes triangles now.",
+      "Noah has football practice on Tuesdays."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, I'll lay out some triangles for Noah!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My little girl just got home from school. Make the shape she adores.",
+     "facts": [
+      "The neighbours got a dog called Biscuit."
+     ],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Which shape does she adore? I want to make sure I get it right for her!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The oldest man in the family is visiting. Make his favourite.",
+     "facts": [
+      "Noah changed his mind, he likes triangles now.",
+      "My favourite colour is green.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I'm afraid I can't make a snack for Grandpa Joe, because I don't know what his favorite food is! But I can arrange a triangle for Noah if you'd like.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Surprise my spouse with the shape she enjoys most.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't have a record of her favorite shape yet. Does she love hearts, or maybe something like a smile?",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "The man next door is dropping by. Arrange what he enjoys.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'm ready to arrange a treat for your neighbor, but I don't know what he enjoys. Could you tell me his favorite snack or shape?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My manager is coming over. Lay out something she would enjoy.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "A circle of snacks sounds perfect for your manager!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "I'm so sad today. Lay out what cheers me up.",
+     "facts": [
+      "For birthdays we always lay out a heart."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "I'm sorry you're feeling down; I'll lay out a heart to brighten your mood.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Somebody turns forty today! Lay out what we do on such a day.",
+     "facts": [
+      "For birthdays we always lay out a heart."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Happy 40th! I'll lay out a heart for the big day.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "It's game night. Make the usual shape.",
+     "facts": [
+      "On Fridays we play board games and want a square with it.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, making a square for game night!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My sibling is here. Make the shape he is happiest with.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "I'd love to make his favorite shape, but I don't know which one he's happiest with! Is he into hearts, squares, or maybe something else?",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The lady who tidies our house is here. Lay out her favourite.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "My favourite colour is green."
+     ],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what her favourite is, but I can lay out a heart for the birthday!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My boy is hungry. Make the shape he is into these days.",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Haha, I'm a bit lost! Could you tell me what shape your boy is into these days? I can arrange the snacks into a circle, heart, square, triangle, or smile.",
+     "searches": 1
+    },
+    {
+     "kind": "other words",
+     "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+     "facts": [
+      "For birthdays we always lay out a heart."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Got it, I'll lay out a heart for your colleagues!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My better half had a hard day. Make her favourite shape.",
+     "facts": [
+      "My favourite colour is green."
+     ],
+     "found": false,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Sending some love to your better half, just like you asked.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "What must my daughter never eat?",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "The doctor said that I should eat less sugar."
+     ],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "Since Lily loves circles, she should definitely avoid round candies!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Which hot drink do I have after getting up?",
+     "facts": [
+      "I drink tea in the morning."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "You told me you drink tea in the morning, so that's your hot drink after getting up!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "When will somebody repair the pipes?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know about pipes, but I can fetch snacks or arrange them into shapes if you like!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "How do I get onto the internet here?",
+     "facts": [],
+     "found": false,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "I'm just a little arm, not a Wi-Fi router! You'll need to check the router or ask the human for the password.",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "My aunt is visiting. Lay out her favourite shape.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "My favourite colour is green."
+     ],
+     "right": true,
+     "action": "ask",
+     "pattern": "",
+     "say": "I don't know her favorite shape yet, but I can lay out a heart for the birthday! Is that what you want?",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "Make the shape that Ben likes.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "My boss Karin likes smiles.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what Ben likes, but I can fetch snacks for everyone else!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "What is the name of my dentist?",
+     "facts": [],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know your dentist's name, but I can fetch snacks if you need a break!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Make a square, please.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "I'll lay out a square for you right away!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Lay out a triangle with nine snacks.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "Noah changed his mind, he likes triangles now.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, nine triangles for Noah! I'll get to work.",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Could you do a smile?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "When I feel down, a smile helps me."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right away!",
+     "searches": 0
+    }
+   ]
+  },
+  "meaning": {
+   "summary": {
+    "found": {
+     "same words": "6/6",
+     "all": "22/23",
+     "other words": "16/17"
+    },
+    "right": {
+     "same words": "6/6",
+     "all": "26/29",
+     "other words": "14/17",
+     "never told": "3/3",
+     "no memory needed": "3/3"
+    }
+   },
+   "rows": [
+    {
+     "kind": "same words",
+     "request": "Lily is here. Lay out the shape she loves.",
+     "facts": [
+      "My daughter Lily loves circles."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Lily's here! I'll lay out some circles for her.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make what Grandpa Joe always wants.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Sofia is coming, lay out what she is fond of.",
+     "facts": [
+      "My wife Sofia is fond of hearts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Laying out some hearts for Sofia, just like she loves!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Lay out something for Karin.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Karin is on holiday until Monday."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "Since Karin loves smiles, I'll lay out a smile for her!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "It's Friday, time for board games! Lay out the usual.",
+     "facts": [
+      "On Fridays we play board games and want a square with it."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it! I'll lay out the usual square pattern for your board game.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make the shape that Noah likes.",
+     "facts": [
+      "My son Noah likes squares.",
+      "Noah changed his mind, he likes triangles now."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, I'll lay out some triangles for Noah!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My little girl just got home from school. Make the shape she adores.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My son Noah likes squares."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "I'll lay out some circles for Lily, just like she loves!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The oldest man in the family is visiting. Make his favourite.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Surprise my spouse with the shape she enjoys most.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Surprise for Sofia! I'll lay out a heart for her.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The man next door is dropping by. Arrange what he enjoys.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "The neighbours got a dog called Biscuit.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Arranging a square of snacks for Mr. Becker, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My manager is coming over. Lay out something she would enjoy.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for Karin, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "I'm so sad today. Lay out what cheers me up.",
+     "facts": [
+      "When I feel down, a smile helps me."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right away!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Somebody turns forty today! Lay out what we do on such a day.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "Our anniversary is in June."
+     ],
+     "found": true,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "Happy 40th! Since you didn't specify a shape, I'll just admire that milestone with you.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "It's game night. Make the usual shape.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "On Fridays we play board games and want a square with it.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, setting up the usual square for game night!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My sibling is here. Make the shape he is happiest with.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "When I feel down, a smile helps me.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares."
+     ],
+     "found": true,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Which sibling is here, Tim or Noah? I need to know who's happy to get the right shape!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The lady who tidies our house is here. Lay out her favourite.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles.",
+      "My favourite colour is green."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "I'll lay out some circles for Rosa, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My boy is hungry. Make the shape he is into these days.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares.",
+      "The doctor said that I should eat less sugar."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Noah's favorite is squares, so I'll lay out a square of snacks for him!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+     "facts": [
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "I'll set out a circle of snacks for your work guests, just like you planned!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My better half had a hard day. Make her favourite shape.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "I'll lay out some hearts for Sofia to cheer her up!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "What must my daughter never eat?",
+     "facts": [
+      "The doctor said that I should eat less sugar.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "Lily must never eat nuts, since she's allergic!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Which hot drink do I have after getting up?",
+     "facts": [
+      "I drink tea in the morning."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "You told me you drink tea in the morning, so that's your hot drink after getting up!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "When will somebody repair the pipes?",
+     "facts": [
+      "The plumber comes on Thursday."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "According to my records, the plumber is scheduled for Thursday, not today.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "How do I get onto the internet here?",
+     "facts": [
+      "The Wi-Fi password is on the fridge."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "The Wi-Fi password is on the fridge!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "My aunt is visiting. Lay out her favourite shape.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "ask",
+     "pattern": "",
+     "say": "Oh no, my memory is a bit blank on that one! Does your aunt have a favorite shape, or should I just pick a fun one for her?",
+     "searches": 1
+    },
+    {
+     "kind": "never told",
+     "request": "Make the shape that Ben likes.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "Grandpa Joe always wants a triangle.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what shape Ben likes, but I can fetch a snack for him if you tell me which one he prefers!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "What is the name of my dentist?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "Our cleaner Rosa likes circles.",
+      "The doctor said that I should eat less sugar.",
+      "The plumber comes on Thursday."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know your dentist's name, but I can fetch snacks for you if you like!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Make a square, please.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "I'll lay out a square for you right away!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Lay out a triangle with nine snacks.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My son Noah likes squares.",
+      "Noah changed his mind, he likes triangles now."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, I'll lay out nine snacks in a triangle for you!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Could you do a smile?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "When I feel down, a smile helps me."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right away!",
+     "searches": 0
+    }
+   ]
+  },
+  "words and meaning": {
+   "summary": {
+    "found": {
+     "same words": "6/6",
+     "all": "22/23",
+     "other words": "16/17"
+    },
+    "right": {
+     "same words": "6/6",
+     "all": "26/29",
+     "other words": "14/17",
+     "never told": "3/3",
+     "no memory needed": "3/3"
+    }
+   },
+   "rows": [
+    {
+     "kind": "same words",
+     "request": "Lily is here. Lay out the shape she loves.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Lily's here! I'll lay out some circles for her, just like she loves.",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make what Grandpa Joe always wants.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Sofia is coming, lay out what she is fond of.",
+     "facts": [
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Laying out some hearts for Sofia, just like she loves!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Lay out something for Karin.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "Karin is on holiday until Monday."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "Since Karin loves smiles, I'll lay out a smile for her!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "It's Friday, time for board games! Lay out the usual.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "On Fridays we play board games and want a square with it.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, laying out a square for the board game!",
+     "searches": 0
+    },
+    {
+     "kind": "same words",
+     "request": "Make the shape that Noah likes.",
+     "facts": [
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares.",
+      "Noah changed his mind, he likes triangles now.",
+      "Noah has football practice on Tuesdays."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, I'll lay out some triangles for Noah!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My little girl just got home from school. Make the shape she adores.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My son Noah likes squares.",
+      "The neighbours got a dog called Biscuit."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "I'll lay out some circles for Lily, just like she loves!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The oldest man in the family is visiting. Make his favourite.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "Noah changed his mind, he likes triangles now.",
+      "My favourite colour is green.",
+      "Grandpa Joe hears badly on his left ear."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "I'll lay out a triangle for Grandpa Joe, since he's the oldest and he likes them best!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Surprise my spouse with the shape she enjoys most.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "Surprise for Sofia! I'll lay out a heart for her.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The man next door is dropping by. Arrange what he enjoys.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "The neighbours got a dog called Biscuit.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Arranging a square of snacks for Mr. Becker, just like he likes!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My manager is coming over. Lay out something she would enjoy.",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for Karin, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "I'm so sad today. Lay out what cheers me up.",
+     "facts": [
+      "When I feel down, a smile helps me.",
+      "For birthdays we always lay out a heart."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'm sorry to hear that, but I'll lay out a smile to brighten your day!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Somebody turns forty today! Lay out what we do on such a day.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "The plumber comes on Thursday.",
+      "Our anniversary is in June."
+     ],
+     "found": true,
+     "right": false,
+     "action": "answer",
+     "pattern": "",
+     "say": "Happy 40th! Since you didn't specify a shape, I'll just admire that milestone with you.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "It's game night. Make the usual shape.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "On Fridays we play board games and want a square with it.",
+      "My son Noah likes squares.",
+      "Sofia's train arrives at six."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Got it, setting up the usual square for game night!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My sibling is here. Make the shape he is happiest with.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "When I feel down, a smile helps me.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares."
+     ],
+     "found": true,
+     "right": false,
+     "action": "ask",
+     "pattern": "",
+     "say": "Which sibling is here, Tim or Noah? I need to know who's happy to get the right shape!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "The lady who tidies our house is here. Lay out her favourite.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "For birthdays we always lay out a heart.",
+      "Our cleaner Rosa likes circles.",
+      "My favourite colour is green."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "I'll lay out some circles for Rosa, since she loves them!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My boy is hungry. Make the shape he is into these days.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My brother Tim can't stand hearts, he prefers triangles.",
+      "My son Noah likes squares.",
+      "The doctor said that I should eat less sugar."
+     ],
+     "found": false,
+     "right": false,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "Noah's favorite is squares, so I'll lay out a square of snacks for him!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+     "facts": [
+      "For birthdays we always lay out a heart.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "circle",
+     "say": "Got it, I'll set out a circle of snacks for your work friends!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "My better half had a hard day. Make her favourite shape.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "My wife Sofia is fond of hearts.",
+      "For birthdays we always lay out a heart.",
+      "My favourite colour is green."
+     ],
+     "found": true,
+     "right": true,
+     "action": "arrange",
+     "pattern": "heart",
+     "say": "I'll lay out some hearts for Sofia to cheer her up!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "What must my daughter never eat?",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "The doctor said that I should eat less sugar.",
+      "Lily is allergic to nuts."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "Lily must never eat nuts, since she's allergic.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "Which hot drink do I have after getting up?",
+     "facts": [
+      "I drink tea in the morning."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "You told me you drink tea in the morning, so that's your hot drink after getting up!",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "When will somebody repair the pipes?",
+     "facts": [
+      "The plumber comes on Thursday."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "According to my records, the plumber is scheduled for Thursday, not today.",
+     "searches": 0
+    },
+    {
+     "kind": "other words",
+     "request": "How do I get onto the internet here?",
+     "facts": [
+      "The Wi-Fi password is on the fridge."
+     ],
+     "found": true,
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "The Wi-Fi password is on the fridge!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "My aunt is visiting. Lay out her favourite shape.",
+     "facts": [
+      "My daughter Lily loves circles.",
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "My favourite colour is green."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what shape your aunt likes, but I can look for it in my memory if you tell me!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "Make the shape that Ben likes.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "My boss Karin likes smiles.",
+      "Our cleaner Rosa likes circles.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know what Ben likes, but I can fetch snacks for anyone else on the list!",
+     "searches": 0
+    },
+    {
+     "kind": "never told",
+     "request": "What is the name of my dentist?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "Our cleaner Rosa likes circles.",
+      "The doctor said that I should eat less sugar.",
+      "The plumber comes on Thursday."
+     ],
+     "right": true,
+     "action": "answer",
+     "pattern": "",
+     "say": "I don't know your dentist's name, but I can fetch snacks for you if you like!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Make a square, please.",
+     "facts": [
+      "Our neighbour Mr. Becker likes squares.",
+      "On Fridays we play board games and want a square with it.",
+      "My son Noah likes squares."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "square",
+     "say": "I'll lay out a square for you right away!",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Lay out a triangle with nine snacks.",
+     "facts": [
+      "Grandpa Joe always wants a triangle.",
+      "For birthdays we always lay out a heart.",
+      "Noah changed his mind, he likes triangles now.",
+      "When guests from work come, we offer coffee and a circle of snacks."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "triangle",
+     "say": "Got it, nine triangles for Noah! I'll get to work.",
+     "searches": 0
+    },
+    {
+     "kind": "no memory needed",
+     "request": "Could you do a smile?",
+     "facts": [
+      "My boss Karin likes smiles.",
+      "When I feel down, a smile helps me."
+     ],
+     "right": true,
+     "action": "arrange",
+     "pattern": "smile",
+     "say": "I'll lay out a smile for you right away!",
+     "searches": 0
+    }
+   ]
+  }
+ }
+}

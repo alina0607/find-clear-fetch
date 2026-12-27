@@ -105,6 +105,18 @@ def test_what_has_nothing_to_do_with_the_request_is_left_out():
     assert told(Topics()).facts("Nice weather") == []
 
 
+def test_what_fits_much_worse_than_the_best_is_left_out():
+    class Degrees(Topics):
+        def __call__(self, text, asked=False):
+            alike = 1.0 if asked else {"Lily": 0.8, "Tim": 0.75, "train": 0.6}[text.split()[5].strip(".")]
+            return np.array([alike, np.sqrt(1 - alike**2)], np.float32)
+
+    memory = Memory(meaning=Degrees())
+    for fact in ("I know that Lily waits.", "I know that Tim waits.", "I know that train is late."):
+        memory._add("told", "", f"The user {fact}", NOW, NOW)
+    assert [f.text.split()[5] for f in memory.facts("Who?")] == ["Lily", "Tim"]
+
+
 def test_words_and_meaning_together_find_what_either_finds():
     memory = told(Topics())
     found = [f.text.removeprefix("The user said: ") for f in memory.facts("Hearts for the little girl")]

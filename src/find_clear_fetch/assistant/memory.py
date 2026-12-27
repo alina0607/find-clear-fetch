@@ -19,6 +19,7 @@ import numpy as np
 
 MOVED = 0.05  # metres; smaller changes are measurement noise
 ALIKE = 0.35  # cosine from which an entry counts as having to do with a request
+BEHIND = 0.10  # what is that much less alike than the best entry only distracts the language model
 FUSE = 60  # how little the first places count more than the next ones when two rankings are put together
 STOPWORDS = set(
     "a an and are at be been by can could did do does for from get give has have he i in is it its last me "
@@ -173,7 +174,8 @@ class Memory:
             return []
         vectors = np.array([np.frombuffer(row[-1], np.float32) for row in found])
         alike = vectors @ np.asarray(self.meaning(query, asked=True), np.float32)
-        return [found[i][:-1] for i in np.argsort(-alike, kind="stable")[:limit] if alike[i] >= ALIKE]
+        least = max(ALIKE, alike.max() - BEHIND)
+        return [found[i][:-1] for i in np.argsort(-alike, kind="stable")[:limit] if alike[i] >= least]
 
     def recent(self, limit: int) -> list[Entry]:
         rows = self.db.execute(f"{_SELECT} order by e.end desc, e.id desc limit ?", (limit,)).fetchall()
