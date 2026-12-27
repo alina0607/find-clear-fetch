@@ -1,0 +1,352 @@
+{
+ "dev": {
+  "told": [
+   "My sister Mia likes triangles.",
+   "Grandma wants a heart whenever she is here.",
+   "My roommate Leo loves squares.",
+   "After a win of our team we lay out a smile.",
+   "My teacher Mr. Frank likes circles.",
+   "Mia is allergic to milk.",
+   "The cat sleeps at noon.",
+   "I park the car behind the house.",
+   "My phone charger is broken.",
+   "Leo works at night.",
+   "The heating is checked in October.",
+   "I do not like coriander.",
+   "Mr. Frank moved to Leeds.",
+   "The window in the kitchen leaks."
+  ],
+  "asked": [
+   {
+    "kind": "same words",
+    "request": "Mia is here, make the shape she likes.",
+    "fact": 0,
+    "action": "arrange",
+    "want": "triangle"
+   },
+   {
+    "kind": "same words",
+    "request": "Something for Leo, please.",
+    "fact": 2,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "same words",
+    "request": "Lay out what Grandma wants.",
+    "fact": 1,
+    "action": "arrange",
+    "want": "heart"
+   },
+   {
+    "kind": "other words",
+    "request": "My mother's mother is visiting. Lay out her favourite.",
+    "fact": 1,
+    "action": "arrange",
+    "want": "heart"
+   },
+   {
+    "kind": "other words",
+    "request": "The guy I share the flat with is up. Make the shape he likes.",
+    "fact": 2,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "other words",
+    "request": "We won the match! Lay out the usual.",
+    "fact": 3,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "other words",
+    "request": "The man who taught me maths is coming, make his favourite shape.",
+    "fact": 4,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "other words",
+    "request": "What does my sibling have to avoid eating?",
+    "fact": 5,
+    "action": "answer",
+    "want": "milk"
+   },
+   {
+    "kind": "other words",
+    "request": "Where did I leave my vehicle?",
+    "fact": 7,
+    "action": "answer",
+    "want": "behind"
+   },
+   {
+    "kind": "never told",
+    "request": "Make the shape that my cousin likes.",
+    "fact": null,
+    "action": "",
+    "want": ""
+   },
+   {
+    "kind": "never told",
+    "request": "When is my flight?",
+    "fact": null,
+    "action": "",
+    "want": ""
+   },
+   {
+    "kind": "no memory needed",
+    "request": "A circle, please.",
+    "fact": null,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "no memory needed",
+    "request": "Lay out a heart with ten snacks.",
+    "fact": null,
+    "action": "arrange",
+    "want": "heart"
+   }
+  ]
+ },
+ "test": {
+  "told": [
+   "My daughter Lily loves circles.",
+   "Grandpa Joe always wants a triangle.",
+   "My wife Sofia is fond of hearts.",
+   "Our neighbour Mr. Becker likes squares.",
+   "My boss Karin likes smiles.",
+   "When I feel down, a smile helps me.",
+   "For birthdays we always lay out a heart.",
+   "On Fridays we play board games and want a square with it.",
+   "My brother Tim can't stand hearts, he prefers triangles.",
+   "Our cleaner Rosa likes circles.",
+   "My son Noah likes squares.",
+   "Noah changed his mind, he likes triangles now.",
+   "The doctor said that I should eat less sugar.",
+   "Lily is allergic to nuts.",
+   "The plumber comes on Thursday.",
+   "I drink tea in the morning.",
+   "The blue cup belongs to Tim.",
+   "Sofia's train arrives at six.",
+   "The Wi-Fi password is on the fridge.",
+   "My favourite colour is green.",
+   "The left drawer is stuck.",
+   "Grandpa Joe hears badly on his left ear.",
+   "Karin is on holiday until Monday.",
+   "The neighbours got a dog called Biscuit.",
+   "I started learning the guitar.",
+   "Dinner with Priya is at seven.",
+   "Our anniversary is in June.",
+   "My desk lamp needs a new bulb.",
+   "Noah has football practice on Tuesdays.",
+   "When guests from work come, we offer coffee and a circle of snacks."
+  ],
+  "asked": [
+   {
+    "kind": "same words",
+    "request": "Lily is here. Lay out the shape she loves.",
+    "fact": 0,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "same words",
+    "request": "Make what Grandpa Joe always wants.",
+    "fact": 1,
+    "action": "arrange",
+    "want": "triangle"
+   },
+   {
+    "kind": "same words",
+    "request": "Sofia is coming, lay out what she is fond of.",
+    "fact": 2,
+    "action": "arrange",
+    "want": "heart"
+   },
+   {
+    "kind": "same words",
+    "request": "Lay out something for Karin.",
+    "fact": 4,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "same words",
+    "request": "It's Friday, time for board games! Lay out the usual.",
+    "fact": 7,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "same words",
+    "request": "Make the shape that Noah likes.",
+    "fact": 11,
+    "action": "arrange",
+    "want": "triangle"
+   },
+   {
+    "kind": "other words",
+    "request": "My little girl just got home from school. Make the shape she adores.",
+    "fact": 0,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "other words",
+    "request": "The oldest man in the family is visiting. Make his favourite.",
+    "fact": 1,
+    "action": "arrange",
+    "want": "triangle"
+   },
+   {
+    "kind": "other words",
+    "request": "Surprise my spouse with the shape she enjoys most.",
+    "fact": 2,
+    "action": "arrange",
+    "want": "heart"
+   },
+   {
+    "kind": "other words",
+    "request": "The man next door is dropping by. Arrange what he enjoys.",
+    "fact": 3,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "other words",
+    "request": "My manager is coming over. Lay out something she would enjoy.",
+    "fact": 4,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "other words",
+    "request": "I'm so sad today. Lay out what cheers me up.",
+    "fact": 5,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "other words",
+    "request": "Somebody turns forty today! Lay out what we do on such a day.",
+    "fact": 6,
+    "action": "arrange",
+    "want": "heart"
+   },
+   {
+    "kind": "other words",
+    "request": "It's game night. Make the usual shape.",
+    "fact": 7,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "other words",
+    "request": "My sibling is here. Make the shape he is happiest with.",
+    "fact": 8,
+    "action": "arrange",
+    "want": "triangle"
+   },
+   {
+    "kind": "other words",
+    "request": "The lady who tidies our house is here. Lay out her favourite.",
+    "fact": 9,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "other words",
+    "request": "My boy is hungry. Make the shape he is into these days.",
+    "fact": 11,
+    "action": "arrange",
+    "want": "triangle"
+   },
+   {
+    "kind": "other words",
+    "request": "Colleagues are visiting me at home. Lay out what we serve then.",
+    "fact": 29,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "other words",
+    "request": "My better half had a hard day. Make her favourite shape.",
+    "fact": 2,
+    "action": "arrange",
+    "want": "heart"
+   },
+   {
+    "kind": "other words",
+    "request": "What must my daughter never eat?",
+    "fact": 13,
+    "action": "answer",
+    "want": "nut"
+   },
+   {
+    "kind": "other words",
+    "request": "Which hot drink do I have after getting up?",
+    "fact": 15,
+    "action": "answer",
+    "want": "tea"
+   },
+   {
+    "kind": "other words",
+    "request": "When will somebody repair the pipes?",
+    "fact": 14,
+    "action": "answer",
+    "want": "thursday"
+   },
+   {
+    "kind": "other words",
+    "request": "How do I get onto the internet here?",
+    "fact": 18,
+    "action": "answer",
+    "want": "fridge"
+   },
+   {
+    "kind": "never told",
+    "request": "My aunt is visiting. Lay out her favourite shape.",
+    "fact": null,
+    "action": "",
+    "want": ""
+   },
+   {
+    "kind": "never told",
+    "request": "Make the shape that Ben likes.",
+    "fact": null,
+    "action": "",
+    "want": ""
+   },
+   {
+    "kind": "never told",
+    "request": "What is the name of my dentist?",
+    "fact": null,
+    "action": "",
+    "want": ""
+   },
+   {
+    "kind": "no memory needed",
+    "request": "Make a square, please.",
+    "fact": null,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "no memory needed",
+    "request": "Lay out a triangle with nine snacks.",
+    "fact": null,
+    "action": "arrange",
+    "want": "triangle"
+   },
+   {
+    "kind": "no memory needed",
+    "request": "Could you do a smile?",
+    "fact": null,
+    "action": "arrange",
+    "want": "smile"
+   }
+  ]
+ }
+}
