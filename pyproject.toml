@@ -8,12 +8,13 @@ version = "0.1.0"
 description = "A robot arm that picks up fragile snacks and lays them out as a pattern, on a spoken wish."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["mujoco>=4.2", "numpy", "pillow"]
+# OpenCV without windows, because LeRobot wants that one; see the override below.
+dependencies = ["mujoco>=4.2", "numpy", "opencv-python-headless", "pillow", "scipy"]
 
 [project.optional-dependencies]
 perception = ["rfdetr>=1.13", "supervision", "torch"]
 learning = ["torch"]
-robot = ["lerobot[feetech]>=0.7", "opencv-python-headless", "scipy"]
+robot = ["lerobot[feetech]>=0.7"]
 # The mlx packages run the language model and the voice on Apple computers only; see docs/notes.md.
 assistant = [
     "mlx-lm; sys_platform == 'darwin'",
@@ -27,7 +28,8 @@ video = ["imageio", "imageio-ffmpeg"]
 dev = ["pytest", "ruff"]
 
 [tool.uv]
-# LeRobot wants the version of OpenCV without windows, the others the one with. Both write to the same folder.
+# LeRobot wants the version of OpenCV without windows, the others the one with. Both write to the same folder,
+# so the one with windows is never installed.
 override-dependencies = ["opencv-python; sys_platform == 'never'"]
 
 [tool.hatch.build.targets.wheel]
