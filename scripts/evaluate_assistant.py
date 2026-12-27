@@ -13,6 +13,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from find_clear_fetch.assistant.brain import Brain, Qwen
+from find_clear_fetch.assistant.meaning import Meaning
 from find_clear_fetch.assistant.quiz import NOW, THINGS, correct, invent
 
 FIRST_SEED = {"dev": 0, "test": 1000}
@@ -27,9 +28,10 @@ def main() -> None:
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
     parser.add_argument("--weeks", type=int, default=15, help="number of invented fortnights")
     parser.add_argument("--part", choices=("requests", "memory", "both"), default="both")
+    parser.add_argument("--meaning", action="store_true", help="look facts up by their meaning, too")
     args = parser.parse_args()
-    model, things = Qwen(), list(THINGS)
-    out = Path(f"results/assistant_{args.split}.json")
+    model, things, meaning = Qwen(), list(THINGS), Meaning() if args.meaning else None
+    out = Path(f"results/assistant_{args.split}{'_meaning' if meaning else ''}.json")
     report = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
 
     if args.part != "memory":
@@ -61,7 +63,7 @@ def main() -> None:
         for name in ("no memory", "latest 20 entries", "memory search"):
             rows, started = [], time.time()
             for seed in range(FIRST_SEED[args.split], FIRST_SEED[args.split] + args.weeks):
-                memory, visible, questions = invent(seed, args.split)
+                memory, visible, questions = invent(seed, args.split, meaning)
                 for q in questions:
                     use = None if name == "no memory" else memory
                     shown = 20 if name == "latest 20 entries" else 0

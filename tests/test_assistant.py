@@ -71,6 +71,65 @@ def test_later_facts_come_last():
     ]
 
 
+class Topics:
+    """Stands for the language model that knows what sentences mean: here they only have a topic."""
+
+    def __init__(self, name="topics"):
+        self.name, self.read = name, []
+
+    def __call__(self, text, asked=False):
+        self.read.append(text)
+        topics = (("lily", "daughter", "little girl"), ("tim", "brother"), ("train", "station"))
+        vector = np.array([any(w in text.lower() for w in words) for words in topics] + [0.1], np.float32)
+        return vector / np.linalg.norm(vector)
+
+
+FACTS = "My daughter Lily loves circles.", "My brother Tim likes hearts.", "The train leaves at six."
+
+
+def told(meaning=None, path=":memory:", **options) -> Memory:
+    memory = Memory(path, meaning, **options)
+    for day, fact in enumerate(FACTS):
+        memory.told(NOW - timedelta(days=5 - day), fact)
+    return memory
+
+
+def test_facts_are_found_in_other_words():
+    wish = "Something for the little girl"
+    assert told().facts(wish) == []
+    assert [f.text for f in told(Topics()).facts(wish)] == [f"The user said: {FACTS[0]}"]
+    assert [f.text for f in told(Topics()).search("the little girl", limit=2)][0].endswith(FACTS[0])
+
+
+def test_what_has_nothing_to_do_with_the_request_is_left_out():
+    assert told(Topics()).facts("Nice weather") == []
+
+
+def test_words_and_meaning_together_find_what_either_finds():
+    memory = told(Topics())
+    found = [f.text.removeprefix("The user said: ") for f in memory.facts("Hearts for the little girl")]
+    assert found == [FACTS[0], FACTS[1]]
+    alone = told(Topics(), words=False).facts("Hearts for the little girl")
+    assert [f.text.removeprefix("The user said: ") for f in alone] == [FACTS[0]]
+
+
+def test_an_old_memory_learns_what_its_facts_mean(tmp_path):
+    told(path=tmp_path / "memory.db").db.close()
+    first, same, other = Topics(), Topics(), Topics("another model")
+    assert len(Memory(tmp_path / "memory.db", first).facts("the little girl")) == 1
+    assert len(first.read) == len(FACTS) + 1
+    assert len(Memory(tmp_path / "memory.db", same).facts("the little girl")) == 1
+    assert len(same.read) == 1  # only the request: the facts were stored
+    assert len(Memory(tmp_path / "memory.db", other).facts("the little girl")) == 1
+    assert len(other.read) == len(FACTS) + 1  # vectors of two models cannot be compared
+
+
+def test_where_things_lay_is_not_looked_up_by_meaning():
+    memory = Memory(meaning=Topics())
+    memory.observe(NOW, [("mouse", *LEFT)])
+    assert memory.meaning.read == []
+
+
 @pytest.mark.parametrize(
     "text, expected",
     [

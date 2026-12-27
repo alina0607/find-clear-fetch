@@ -14,6 +14,7 @@ from pathlib import Path
 
 from find_clear_fetch.assistant.brain import Brain, Qwen
 from find_clear_fetch.assistant.helper import Helper
+from find_clear_fetch.assistant.meaning import Meaning
 from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.learning.pattern import KINDS, PatternPlanner, counts
 from find_clear_fetch.sim.desk import THINGS, random_desk
@@ -120,7 +121,7 @@ def snack_desk(args: argparse.Namespace, tell):
 
 
 def talk(desk, args: argparse.Namespace, voice, talker, things=THINGS, patterns=None) -> None:
-    memory = Memory(args.memory or ":memory:")
+    memory = Memory(args.memory or ":memory:", Meaning())
     asks = {"ask_number": voice is not None, "usual": args.count}
     brain = Brain(Qwen(), list(things), memory, patterns=patterns, **asks)
     say, tell = (talker.say, talker.tell) if talker else (lambda text: print("Robot:", text), None)

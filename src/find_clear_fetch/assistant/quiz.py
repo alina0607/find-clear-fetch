@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from .memory import Memory, place
+from .memory import Meaning, Memory, place
 
 NOW = datetime(2026, 12, 16, 20, 0)
 THINGS = ("mouse", "remote", "banana", "teddy bear")
@@ -74,7 +74,9 @@ class Question:
     day: str = ""
 
 
-def invent(seed: int, split: str) -> tuple[Memory, list[tuple[str, str]], list[Question]]:
+def invent(
+    seed: int, split: str, meaning: Meaning | None = None
+) -> tuple[Memory, list[tuple[str, str]], list[Question]]:
     """A filled memory, what lies on the desk now, and questions about the past."""
     rng = np.random.default_rng(seed)
     start = NOW - timedelta(days=DAYS)
@@ -101,7 +103,7 @@ def invent(seed: int, split: str) -> tuple[Memory, list[tuple[str, str]], list[Q
     tells += [(start + timedelta(days=float(rng.uniform(0, DAYS - 0.1))), str(t)) for t in talk]
     tells.sort()
 
-    memory = Memory()
+    memory = Memory(meaning=meaning)
     for t in moments:
         # The robot looks all the time, so it also saw the desk right before this change.
         memory.observe(t - timedelta(minutes=1), [(n, *xy) for n, xy in desk.items()])

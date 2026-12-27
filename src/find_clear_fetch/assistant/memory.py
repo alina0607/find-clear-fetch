@@ -3,6 +3,9 @@
 A robot that looks at the same desk all day sees the same thing thousands of times. Only changes are stored:
 an object appears, moves, or disappears. Each sighting covers the whole time it stayed true, so "where was the
 remote last night" has one matching row instead of hundreds.
+
+What it did and was told is looked up in two ways at once: by the words (BM25), which is best for names, and
+by the meaning (vectors), which also finds what was said in other words.
 """
 
 import re
@@ -10,8 +13,13 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Protocol
+
+import numpy as np
 
 MOVED = 0.05  # metres; smaller changes are measurement noise
+ALIKE = 0.35  # cosine from which an entry counts as having to do with a request
+FUSE = 60  # how little the first places count more than the next ones when two rankings are put together
 STOPWORDS = set(
     "a an and are at be been by can could did do does for from get give has have he i in is it its last me "
     "my of on or our please robot saw see seen she that the their them they thing things this to was we were "
@@ -46,8 +54,20 @@ def place(x: float, y: float) -> str:
     return f"{side} of the desk, {'close to the robot' if x < 0.21 else 'close to the user'}"
 
 
+class Meaning(Protocol):
+    """Turns a sentence into a vector of length 1, see `meaning.Meaning`."""
+
+    name: str
+
+    def __call__(self, text: str, asked: bool = False) -> np.ndarray: ...
+
+
 class Memory:
-    def __init__(self, path: Path | str = ":memory:"):
+    def __init__(self, path: Path | str = ":memory:", meaning: Meaning | None = None, words: bool = True):
+        """`meaning` also finds what was said in other words. Without it only the words count.
+
+        `words=False` leaves the words out, to compare the two."""
+        self.meaning, self.by_words = meaning, words
         self.db = sqlite3.connect(path)
         self.db.executescript(
             """
@@ -55,7 +75,29 @@ class Memory:
                 id integer primary key, kind text, thing text, text text,
                 start text, end text, x real, y real, open integer default 0);
             create virtual table if not exists words using fts5(text, tokenize='porter unicode61');
+            create table if not exists meaning(id integer primary key, model text, vector blob);
             """
+        )
+        self._catch_up()
+
+    def _catch_up(self) -> None:
+        """Work out the meaning of what was stored without it, or with another model."""
+        if self.meaning is None:
+            return
+        missing = self.db.execute(
+            "select e.id, e.text from entry e left join meaning m on m.id = e.id and m.model = ? "
+            "where e.kind != 'seen' and m.id is null",
+            (self.meaning.name,),
+        ).fetchall()
+        for number, text in missing:
+            self._store_meaning(number, text)
+        self.db.commit()
+
+    def _store_meaning(self, number: int, text: str) -> None:
+        vector = np.asarray(self.meaning(text), np.float32).tobytes()
+        self.db.execute(
+            "insert or replace into meaning(id, model, vector) values (?, ?, ?)",
+            (number, self.meaning.name, vector),
         )
 
     def _add(self, kind, thing, text, start, end, x=None, y=None, is_open=0) -> None:
@@ -64,6 +106,8 @@ class Memory:
             (kind, thing, text, start.isoformat(), end.isoformat(), x, y, is_open),
         )
         self.db.execute("insert into words(rowid, text) values (?, ?)", (cursor.lastrowid, text))
+        if self.meaning is not None and kind != "seen":  # where things lay is looked up by object and time
+            self._store_meaning(cursor.lastrowid, text)
         self.db.commit()
 
     def observe(self, now: datetime, objects: list[tuple[str, float, float]]) -> None:
@@ -92,16 +136,44 @@ class Memory:
         return found[-1] if found else None
 
     def facts(self, request: str, limit: int = 4) -> list[Entry]:
-        """What the user once told us that shares words with `request`, oldest first."""
-        match = _match(request)
+        """What the user once told us that has to do with `request`, oldest first."""
+        rows = self._best(request, "e.kind = 'told'", [], limit)
+        return sorted((_entry(r) for r in rows), key=lambda e: e.start)
+
+    def _best(self, query: str, condition: str, values: list, limit: int) -> list[tuple]:
+        """The entries that fit `query` best, by their words and by their meaning, the best first."""
+        by_words = self._with_words(query, condition, values, limit) if self.by_words else []
+        by_meaning = self._with_meaning(query, condition, values, limit) if self.meaning else []
+        # Reciprocal rank fusion: only the places count, because the two kinds of scores cannot be compared.
+        rows, score = {}, {}
+        for ranking in (by_words, by_meaning):
+            for place, row in enumerate(ranking):
+                rows[row[0]] = row
+                score[row[0]] = score.get(row[0], 0.0) + 1 / (FUSE + place)
+        return [rows[number] for number in sorted(rows, key=lambda n: -score[n])[:limit]]
+
+    def _with_words(self, query: str, condition: str, values: list, limit: int) -> list[tuple]:
+        match = _match(query)
         if not match:
             return []
-        rows = self.db.execute(
-            f"{_SELECT} join words on words.rowid = e.id where words match ? and e.kind = 'told' "
-            "order by bm25(words) limit ?",
-            (match, limit),
+        return self.db.execute(
+            f"{_SELECT} join words on words.rowid = e.id where words match ? and {condition} "
+            "order by bm25(words), e.end desc limit ?",
+            (match, *values, limit),
         ).fetchall()
-        return sorted((_entry(r) for r in rows), key=lambda e: e.start)
+
+    def _with_meaning(self, query: str, condition: str, values: list, limit: int) -> list[tuple]:
+        if not query.strip():
+            return []
+        found = self.db.execute(
+            f"{_SELECT_MEANING} join meaning m on m.id = e.id where m.model = ? and {condition}",
+            (self.meaning.name, *values),
+        ).fetchall()
+        if not found:
+            return []
+        vectors = np.array([np.frombuffer(row[-1], np.float32) for row in found])
+        alike = vectors @ np.asarray(self.meaning(query, asked=True), np.float32)
+        return [found[i][:-1] for i in np.argsort(-alike, kind="stable")[:limit] if alike[i] >= ALIKE]
 
     def recent(self, limit: int) -> list[Entry]:
         rows = self.db.execute(f"{_SELECT} order by e.end desc, e.id desc limit ?", (limit,)).fetchall()
@@ -116,7 +188,7 @@ class Memory:
         until: datetime | None = None,
         limit: int = 8,
     ) -> list[Entry]:
-        """The best word matches (BM25) and the latest entries that fit, oldest first.
+        """The best matches for `query` and the latest entries that fit, oldest first.
 
         `thing` narrows the result to one object, and facts count if they mention it. `since` and `until` keep
         everything that was true at some point in between.
@@ -136,17 +208,12 @@ class Memory:
             values.append(until.isoformat())
         condition = " and ".join(where) or "1"
         latest = f"{_SELECT} where {condition} order by e.end desc, e.id desc limit ?"
-        match = _match(query)
-        if not match:
+        best = self._best(query, condition, values, limit)
+        if not best:
             rows = self.db.execute(latest, (*values, limit)).fetchall()
             return sorted((_entry(r) for r in rows), key=lambda e: e.end)
         # Half of the answer goes to the best matches and half to the latest, so that neither an old but exact
         # fact nor the current state of things gets lost.
-        best = self.db.execute(
-            f"{_SELECT} join words on words.rowid = e.id where words match ? and {condition} "
-            "order by bm25(words), e.end desc limit ?",
-            (match, *values, limit),
-        ).fetchall()
         picked = {r[0]: r for r in best[: limit // 2]}
         for r in [*self.db.execute(latest, (*values, limit)), *best[limit // 2 :]]:
             if len(picked) < limit:
@@ -154,7 +221,9 @@ class Memory:
         return sorted((_entry(r) for r in picked.values()), key=lambda e: e.end)
 
 
-_SELECT = "select e.id, e.kind, e.thing, e.text, e.start, e.end, e.x, e.y from entry e"
+_COLUMNS = "e.id, e.kind, e.thing, e.text, e.start, e.end, e.x, e.y"
+_SELECT = f"select {_COLUMNS} from entry e"
+_SELECT_MEANING = f"select {_COLUMNS}, m.vector from entry e"
 
 
 def _match(text: str) -> str:

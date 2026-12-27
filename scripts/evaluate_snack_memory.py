@@ -14,6 +14,7 @@ from pathlib import Path
 
 from find_clear_fetch.assistant.brain import Brain, Qwen
 from find_clear_fetch.assistant.helper import Helper
+from find_clear_fetch.assistant.meaning import Meaning
 from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.assistant.voice import LISTEN_RATE, SPEAK_RATE, Voice, resample
 from find_clear_fetch.learning.pattern import KINDS, counts
@@ -62,7 +63,7 @@ class Table:
 
 def tell(model: Qwen, sentences: list[str]) -> Memory:
     """A memory of what the robot was told, five hours apart."""
-    memory = Memory()
+    memory = Memory(meaning=Meaning())
     for k, sentence in enumerate(sentences):
         brain = Brain(model, [], memory, clock=lambda k=k: START + timedelta(hours=5 * k), patterns=PATTERNS)
         Helper(brain, memory, Table(), lambda text: None, brain.clock).hear(sentence)

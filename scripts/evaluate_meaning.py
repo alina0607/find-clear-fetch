@@ -1,9 +1,9 @@
 """Does the memory find what it was told when somebody asks in other words?
 
-Three ways to look things up are compared on the same invented facts (`benchmarks/memory.json`): by the words
-alone, by the meaning alone, and by both. "found" says whether the fact that is needed was among those shown to
-the language model, "right" whether the robot then chose the right thing. An empty memory shows what guessing
-is worth. The arm is not moved.
+Three ways to look things up are compared on the same invented facts (`benchmarks/memory.json`): by the
+words alone, by the meaning alone, and by both. "found" says whether the fact that is needed was among those
+shown to the language model, "right" whether the robot then chose the right thing. An empty memory shows what
+guessing is worth. The arm is not moved.
 
 Usage: python scripts/evaluate_meaning.py --split test
        python scripts/evaluate_meaning.py --only-find      # without the language model, in seconds

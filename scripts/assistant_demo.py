@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from find_clear_fetch.assistant.brain import Brain, Qwen
 from find_clear_fetch.assistant.helper import Helper
+from find_clear_fetch.assistant.meaning import Meaning
 from find_clear_fetch.assistant.memory import Memory
 from find_clear_fetch.assistant.voice import LISTEN_RATE, SPEAK_RATE, Voice, resample
 from find_clear_fetch.sim.desk import THINGS, random_desk
@@ -101,7 +102,7 @@ def main() -> None:
     args = parser.parse_args()
 
     layout = random_desk(args.seed, target=args.target, others=1)
-    film, voice, memory = Film(), Voice(), Memory()
+    film, voice, memory = Film(), Voice(), Memory(meaning=Meaning())
     now = datetime(2026, 12, 16, 9, 0)
     desk = SimDesk(
         layout.placements(), args.seed, make_recorder=film.watch, tell=lambda text: film.write("Arm", text)

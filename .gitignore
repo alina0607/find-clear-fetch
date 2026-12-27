@@ -31,5 +31,6 @@ results/*
 !results/snacks.json
 !results/copying.json
 !results/snack_memory.json
+!results/meaning.json
 !results/choices.json
 MUJOCO_LOG.TXT
