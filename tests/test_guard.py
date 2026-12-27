@@ -1,6 +1,8 @@
 """The arm holds still while somebody is within its reach, and only then."""
 
 import time
+from itertools import count
+from threading import Event
 
 import numpy as np
 import pytest
@@ -84,6 +86,44 @@ def test_it_goes_on_only_after_several_free_pictures(lens):
     assert guard.may_move()
 
 
+def pictures():
+    """A camera that works: no two of its pictures are alike."""
+    numbers = count()
+    return lambda: np.full((4, 4, 3), next(numbers) % 256, np.uint8)
+
+
+def wait_until(true, seconds: float = 5.0) -> bool:
+    end = time.monotonic() + seconds
+    while not true() and time.monotonic() < end:
+        time.sleep(0.005)
+    return true()
+
+
+@pytest.mark.parametrize("fault", ["no picture", "always the same picture", "no answer"])
+def test_a_camera_that_fails_stops_the_arm_until_it_works_again(lens, monkeypatch, fault):
+    monkeypatch.setattr("find_clear_fetch.robot.guard.EVERY", 0.01)
+    monkeypatch.setattr("find_clear_fetch.robot.guard.BLIND", 0.3)
+    works, told, fresh = Event(), [], pictures()
+    works.set()
+
+    def peek():
+        if works.is_set():
+            return fresh()
+        if fault == "no answer":
+            works.wait(10)
+        return np.zeros((4, 4, 3), np.uint8) if fault == "always the same picture" else None
+
+    with Guard(peek, lambda _: [], lens, told.append) as guard:
+        assert wait_until(guard.may_move)
+        works.clear()
+        assert wait_until(lambda: not guard.may_move())
+        time.sleep(0.1)
+        assert not guard.may_move()
+        assert told == ["I hold still: I get no new pictures of the table."]
+        works.set()
+        assert wait_until(guard.may_move)
+
+
 def test_a_guard_that_breaks_down_stops_the_arm(lens, monkeypatch):
     monkeypatch.setattr("find_clear_fetch.robot.guard.EVERY", 0.01)
     monkeypatch.setattr("threading.excepthook", lambda _: None)
@@ -95,7 +135,7 @@ def test_a_guard_that_breaks_down_stops_the_arm(lens, monkeypatch):
             raise RuntimeError("broken")
         return []
 
-    with Guard(lambda: np.zeros((*SIZE, 3), np.uint8), find, lens) as guard:
+    with Guard(pictures(), find, lens) as guard:
         guard._thread.join(timeout=5)
         assert not guard.may_move()
     assert guard.may_move()  # the watch is over, so the arm can lie down

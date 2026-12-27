@@ -1,6 +1,7 @@
-"""Hold the arm still while a person or an animal is within its reach."""
+"""Hold the arm still while a person or an animal is within its reach, or while nobody can tell."""
 
 import threading
+import time
 from collections.abc import Callable
 
 import numpy as np
@@ -13,6 +14,7 @@ RAISED = 0.05  # share of a person's outline in front of the arm's space that is
 LARGE = 0.05  # share of the picture
 EVERY = 0.2  # seconds
 AGREE = 3  # pictures in a row without anybody before the arm goes on
+BLIND = 1.0  # seconds without a new picture after which the arm holds still; one round takes about 0.3
 
 
 def too_close(lens: Lens, masks: Masks) -> str | None:
@@ -71,6 +73,7 @@ class Guard:
         self._clear, self._over = threading.Event(), threading.Event()
         self._thread = threading.Thread(target=self._watch, daemon=True)
         self._quiet = AGREE - 1  # one free picture is enough at the start
+        self._seen, self._blind = time.monotonic(), False  # when the last picture was taken that was checked
 
     def __enter__(self) -> "Guard":
         self._thread.start()
@@ -81,11 +84,22 @@ class Guard:
         self._thread.join(timeout=5)
 
     def may_move(self) -> bool:
-        """Also False if the guard itself has stopped working."""
-        return self._over.is_set() or (self._clear.is_set() and self._thread.is_alive())
+        """Also False if the guard itself has stopped working, or gets no new pictures."""
+        if self._over.is_set():
+            return True
+        blind = time.monotonic() - self._seen > BLIND
+        if blind:  # what it saw before no longer counts
+            self._quiet = 0
+            self._clear.clear()
+            if not self._blind:
+                self.tell("I hold still: I get no new pictures of the table.")
+        self._blind = blind
+        return self._clear.is_set() and self._thread.is_alive()
 
     def check(self, picture: np.ndarray) -> None:
+        taken = time.monotonic()
         who = too_close(self.lens, self.find(picture))
+        self._seen = taken
         self._quiet = 0 if who else self._quiet + 1
         if who and self._clear.is_set():
             self.tell(f"I hold still: there is a {who} next to me.")
@@ -94,7 +108,10 @@ class Guard:
             self._clear.set()
 
     def _watch(self) -> None:
+        before = None
         while not self._over.wait(EVERY):
             picture = self.peek()
-            if picture is not None:
+            # Two pictures are never exactly alike, unless the camera has frozen.
+            if picture is not None and (before is None or not np.array_equal(picture, before)):
                 self.check(picture)
+                before = picture
