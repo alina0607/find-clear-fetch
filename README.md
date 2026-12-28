@@ -175,7 +175,7 @@ or a fitting answer.
 - The 34 sentences of the test were spoken by a synthetic voice. Of real people only one has spoken to it. It missed that
   person's short answer "Twelve" several times before I made it listen more closely.
 - Copying a person has only been tried in simulation, with a simulated person whose hand never covers the snacks. On the real
-  table the arm would move close to your hand, and nothing in the snack program watches for hands yet. Finding a shown
+  table the arm would move close to your hand, and the snack program does not watch for hands. Finding a shown
   pattern again is not reliable either: of 8 requests that were not used while writing it, 4 went right.
 - The two later tests of the memory are small, typed, and made up by the same side that built it. Searching by meaning alone did
   as well in them as both ways together. That showing corrections leads to more right answers is not proven.
