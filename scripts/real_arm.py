@@ -6,6 +6,8 @@
 
 Keep one hand near the power plug. Ctrl-C stops the arm where it is; it keeps holding until you support it.
 With `--alone` nobody is asked, and it lies down by itself at the end. Only use it with a clear table.
+It does not stop when somebody comes near. With `--watch` it does, but the camera cannot tell how far away
+people are, so it also stops for somebody who only walks past.
 
 Usage: .venv-robot/bin/python scripts/real_arm.py look
        .venv-robot/bin/python scripts/real_arm.py hold --port /dev/cu.usbmodem...
@@ -14,6 +16,7 @@ Usage: .venv-robot/bin/python scripts/real_arm.py look
 
 import argparse
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
@@ -70,7 +73,7 @@ def hold(robot: So101Robot) -> None:
     print("The first of these turns should have gone to the arm's right, seen from behind the arm.")
 
 
-def fetch(robot: So101Robot, thing: str, setup: Setup, size: str, alone: bool) -> None:
+def fetch(robot: So101Robot, thing: str, setup: Setup, size: str, alone: bool, watch: bool) -> None:
     from find_clear_fetch.perception.table_camera import Detector, TableCamera, Webcam
     from find_clear_fetch.robot.film import Film
     from find_clear_fetch.robot.guard import Guard
@@ -80,11 +83,12 @@ def fetch(robot: So101Robot, thing: str, setup: Setup, size: str, alone: bool) -
     try:
         detector = Detector(size)
         camera = TableCamera(webcam, detector, setup.lens_now(webcam()[1]))
-        guard = Guard(webcam.peek, detector.living, camera.lens)
+        guard = Guard(webcam.peek, detector.living, camera.lens) if watch else None
         allow = (lambda _: True) if alone else allowed
         folder = RUNS / time.strftime("%m%d-%H%M%S")
-        with guard, Film(webcam, robot, folder):
-            robot.may_move = guard.may_move
+        with guard or nullcontext(), Film(webcam, robot, folder):
+            if guard:
+                robot.may_move = guard.may_move
             desk = RealDesk(robot, camera, allow, tell=print)
             ok, message = desk.fetch(thing)
         print("Recorded in", folder)
@@ -100,6 +104,7 @@ def main() -> None:
     parser.add_argument("--port")
     parser.add_argument("--pace", type=float, default=SLOW, help="share of the simulated speed")
     parser.add_argument("--alone", action="store_true", help="ask nobody, and lie down at the end")
+    parser.add_argument("--watch", action="store_true", help="hold still while somebody is near the arm")
     parser.add_argument("--size", default="medium", help="size of the detector")
     args = parser.parse_args()
     if args.what == "look":
@@ -113,7 +118,7 @@ def main() -> None:
         return
     setup = Setup.load()
     with held_arm(args.port, setup.offset, args.pace, args.alone) as robot:
-        fetch(robot, args.thing, setup, args.size, args.alone)
+        fetch(robot, args.thing, setup, args.size, args.alone, args.watch)
 
 
 if __name__ == "__main__":

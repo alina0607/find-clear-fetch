@@ -632,5 +632,7 @@ uv pip install --python .venv-robot/bin/python \
   places on the table came out 3 mm off on average and 7 mm at worst. With more play it was 5 mm and 13 mm.
 - **Movement needs a "yes"** typed by the person next to the arm, and the motors are never switched off before that
   person supports the arm. The snack programs are the exception: they start at once and the arm lies down by itself.
+- **People do not stop it by themselves.** One camera cannot tell how far away somebody is, so the arm also held still when
+  somebody only walked past. `real_arm.py` therefore watches for people only with `--watch`. Ctrl-C always stops the arm.
 - **Warm motors get a break.** At 58 degrees the arm lies down, switches its motors off and goes on at 50. Just folding
   up was not enough: after 15 minutes with the motors on they were as warm as before.
