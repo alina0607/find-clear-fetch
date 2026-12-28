@@ -148,7 +148,7 @@ class Arranger:
                 jaw = self._take(report, table, avoided, PATTERN_AREA)
             if jaw is not None:
                 if others is None:  # with the snack in the fingers, since most tables are clear already
-                    others = self._in_pile([self.hand.survey(view, "pile") for view in PILE_VIEWS])
+                    others = self._pile_while_holding()
                 put = self._put_away(others, jaw)
                 if put is None:
                     report.reason = "there is no room left for the snack I am holding"
@@ -156,6 +156,9 @@ class Arranger:
                 others = np.vstack([others, put])
             elif not self._go_on(report, before, table, PATTERN_AREA, limits):
                 return
+
+    def _pile_while_holding(self) -> np.ndarray:
+        return self._in_pile([self.hand.survey(view, "pile", holding=True) for view in PILE_VIEWS])
 
     def _put_away(self, others: np.ndarray, jaw: float) -> np.ndarray | None:
         """Lay the held snack where it has the most room, and return the place."""

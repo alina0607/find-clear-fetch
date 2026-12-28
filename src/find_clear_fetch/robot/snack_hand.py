@@ -32,6 +32,7 @@ SHAKES = 1  # what is still there afterwards shows in the next look at the table
 STUCK = 0.36  # share of that place that is snack; held ones fill 0.4 to 0.85, others in view at most 0.31
 BETWEEN = 285, 380, 70, 145  # columns and rows of the hand's picture where the fingers hold something
 AT_FINGERS = 250, 400, 30, 145  # the same with the inner sides of the fingers
+HANGS = 20  # pixels by which a held snack can stick out of that
 NEARER = 2.5  # times larger than on the table: so near to the camera that it hangs on a finger
 SOLID = 0.9  # share of its convex hull that a single snack fills
 LOW, LIFTED = 0.02, 0.042  # metres; an attempt goes down below one and ends above the other
@@ -62,6 +63,12 @@ class Attempt:
     decisions: int
     squeeze: float  # radians, the strongest during the attempt
     jaw: float
+
+
+def at_fingers(pixel) -> bool:
+    """Whether a held snack may show there. It can hang a little lower than the fingers."""
+    left, right, _, bottom = AT_FINGERS
+    return bool(left - HANGS < pixel[0] < right + HANGS and pixel[1] < bottom + HANGS)
 
 
 def in_fingers(mask: np.ndarray, usual: float) -> bool:
@@ -97,6 +104,12 @@ class Survey:
     camera: HandCamera
     hand: np.ndarray
     rot: np.ndarray
+    holding: bool = False  # the fingers held a snack, which hides a part of the table
+
+    def hides(self, spot: np.ndarray) -> bool:
+        """Whether nobody can tell from this look what lies at `spot`."""
+        pixel = self.camera.project(np.array([[*spot, MIDDLE]]), self.hand, self.rot)
+        return not in_picture(pixel)[0] or (self.holding and at_fingers(pixel[0]))
 
     def without(self, snack: Snack) -> "Survey":
         """The same look after `snack` was taken away."""
@@ -223,18 +236,24 @@ class SnackHand:
         self.pictures = [*self.pictures[-20:], (name, steady)]
         return steady
 
-    def survey(self, middle: tuple[float, float], name: str = "table") -> Survey:
-        """Look straight down on the table around `middle`, with open fingers, which hide less."""
-        self.cool_down()
+    def survey(self, middle: tuple[float, float], name: str = "table", holding: bool = False) -> Survey:
+        """Look straight down on the table around `middle`, with open fingers, which hide less.
+
+        `holding`: there is a snack between the fingers, so they stay closed."""
+        if not holding:
+            self.cool_down()
         if middle in self.views:
             self.go(self.views[middle])
         else:
             self.views[middle] = self._first_view(middle)
-        self.open_wide()
+        if not holding:
+            self.open_wide()
         self.wait_until_still()
         picture, (hand, rot) = self.picture(name), self.pose()
         snacks, mask = self.find(picture, self.camera, hand, rot)
-        return Survey(snacks, cv2.dilate(mask, np.ones((3, 3))), self.camera, hand, rot)
+        if holding:
+            snacks = [s for s in snacks if not at_fingers(s.pixel)]
+        return Survey(snacks, cv2.dilate(mask, np.ones((3, 3))), self.camera, hand, rot, holding)
 
     def wait_until_still(self) -> None:
         """A picture taken while the hand still swings shows the snacks in the wrong places."""
