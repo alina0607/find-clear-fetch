@@ -125,6 +125,61 @@ def test_words_and_meaning_together_find_what_either_finds():
     assert [f.text.removeprefix("The user said: ") for f in alone] == [FACTS[0]]
 
 
+class Boys(Topics):
+    """Noah's name says nothing about "my boy", but both facts about him are alike."""
+
+    def __call__(self, text, asked=False):
+        if asked:
+            return np.array([1, 0, 0], np.float32)
+        vector = {"son": [0.8, 0.6, 0], "Noah": [0.2, 0.98, 0]}
+        return np.array(next((v for k, v in vector.items() if k in text), [0, 0, 1]), np.float32)
+
+
+def test_a_later_correction_is_shown_with_the_fact_that_it_corrects():
+    facts = "My son Noah likes squares.", "Noah changed his mind.", "The train is late."
+    for order, found in (
+        (facts, facts[:2]),
+        (facts[1::-1], facts[:1]),
+    ):  # what was said before changes nothing
+        memory = Memory(meaning=Boys())
+        for day, fact in enumerate(order):
+            memory.told(NOW + timedelta(days=day), fact)
+        assert [f.text.removeprefix("The user said: ") for f in memory.facts("For my boy")] == list(found)
+    memory.adds_later = False
+    assert len(memory.facts("For my boy")) == 1
+
+
+def test_the_language_model_sees_a_correction_right_below_the_fact():
+    memory = Memory(meaning=Boys())
+    for day, fact in enumerate(
+        ("My son Noah likes squares.", "The son of Tim waits.", "Noah changed his mind.")
+    ):
+        memory.told(NOW - timedelta(days=9 - day), fact)
+    groups = [
+        [e.text.removeprefix("The user said: ") for e in group] for group in memory.told_about("My boy")
+    ]
+    assert groups == [["My son Noah likes squares.", "The son of Tim waits.", "Noah changed his mind."]]
+    script = Script({"action": "answer", "say": "Hello."})
+    brain(script, memory).decide("For my boy", [])
+    assert "  - said later about this: [" in script.shown[0][-1]["content"]
+
+
+def test_a_fact_still_holds_long_after_it_was_told():
+    memory = Memory()
+    memory.told(NOW - timedelta(days=9), "The plumber comes on Friday.")
+    memory.did(NOW - timedelta(days=9), "I brought the plumber a banana.")
+    assert [e.kind for e in memory.search("plumber", since=NOW, until=NOW)] == ["told"]
+    before = NOW - timedelta(days=10)
+    assert memory.search("plumber", since=before, until=before) == []
+
+
+def test_a_search_is_not_filled_up_with_facts_that_do_not_fit():
+    memory = told(Topics())
+    memory.did(NOW, "I waved.")
+    found = [e.text for e in memory.search("the little girl")]
+    assert found == [f"The user said: {FACTS[0]}", "I waved."]
+
+
 def test_an_old_memory_learns_what_its_facts_mean(tmp_path):
     told(path=tmp_path / "memory.db").db.close()
     first, same, other = Topics(), Topics(), Topics("another model")

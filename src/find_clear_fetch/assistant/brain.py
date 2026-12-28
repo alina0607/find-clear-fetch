@@ -266,8 +266,10 @@ class Brain:
             lines += ["Your latest memories:", *map(str, self.memory.recent(self.always_show))]
         elif self.can_search:
             lines += ["Last sightings:", *(self._last_sighting(t, now) for t in self.things)]
-            if facts := self.memory.facts(request):
-                lines += ["You were told, oldest first:", *map(str, facts)]
+            if facts := self.memory.told_about(request):
+                lines += ["You were told, oldest first:"]
+                for first, *later in facts:
+                    lines += [str(first), *(f"  - said later about this: {entry}" for entry in later)]
         return "\n".join([*lines, f'The user says: "{request}"'])
 
     def _last_sighting(self, thing: str, now: datetime) -> str:

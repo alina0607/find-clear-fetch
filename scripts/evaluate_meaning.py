@@ -1,6 +1,6 @@
 """Does the memory find what it was told when somebody asks in other words?
 
-Three ways to look things up are compared on the same invented facts (`benchmarks/memory.json`): by the
+Ways to look things up are compared on the same invented facts (`benchmarks/memory.json`): by the
 words alone, by the meaning alone, and by both. "found" says whether the fact that is needed was among those
 shown to the language model, "right" whether the robot then chose the right thing. An empty memory shows what
 guessing is worth. The arm is not moved.
@@ -25,8 +25,8 @@ START = datetime(2026, 12, 1, 9, 0)
 ASKED = datetime(2026, 12, 18, 18, 0)  # a Friday
 
 
-def filled(told: list[str], meaning: Meaning | None, words: bool = True) -> Memory:
-    memory = Memory(meaning=meaning, words=words)
+def filled(told: list[str], meaning: Meaning | None, **options) -> Memory:
+    memory = Memory(meaning=meaning, **options)
     for k, fact in enumerate(told):
         memory.told(START + timedelta(hours=5 * k), fact)
     return memory
@@ -51,8 +51,9 @@ def main() -> None:
     ways = {
         "empty memory": Memory(),
         "words": filled(told, None),
-        "meaning": filled(told, meaning, words=False),
-        "words and meaning": filled(told, meaning),
+        "meaning": filled(told, meaning, words=False, later=False),
+        "words and meaning": filled(told, meaning, later=False),
+        "and what was said later": filled(told, meaning),
     }
     report = {}
     for way, memory in ways.items():

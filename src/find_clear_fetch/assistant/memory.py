@@ -20,6 +20,8 @@ import numpy as np
 MOVED = 0.05  # metres; smaller changes are measurement noise
 ALIKE = 0.35  # cosine from which an entry counts as having to do with a request
 BEHIND = 0.10  # what is that much less alike than the best entry only distracts the language model
+SAME = 0.60  # cosine from which a later fact may correct an earlier one; two on the same person reach it too
+LATER = 3  # such facts that are added at most; the language model sees which of them changes something
 FUSE = 60  # how little the first places count more than the next ones when two rankings are put together
 STOPWORDS = set(
     "a an and are at be been by can could did do does for from get give has have he i in is it its last me "
@@ -64,11 +66,17 @@ class Meaning(Protocol):
 
 
 class Memory:
-    def __init__(self, path: Path | str = ":memory:", meaning: Meaning | None = None, words: bool = True):
+    def __init__(
+        self,
+        path: Path | str = ":memory:",
+        meaning: Meaning | None = None,
+        words: bool = True,
+        later: bool = True,
+    ):
         """`meaning` also finds what was said in other words. Without it only the words count.
 
-        `words=False` leaves the words out, to compare the two."""
-        self.meaning, self.by_words = meaning, words
+        `words=False` leaves the words out, and `later=False` what was said later about a fact, to compare."""
+        self.meaning, self.by_words, self.adds_later = meaning, words, later
         self.db = sqlite3.connect(path)
         self.db.executescript(
             """
@@ -138,8 +146,26 @@ class Memory:
 
     def facts(self, request: str, limit: int = 4) -> list[Entry]:
         """What the user once told us that has to do with `request`, oldest first."""
+        return sorted((e for told in self.told_about(request, limit) for e in told), key=lambda e: e.start)
+
+    def told_about(self, request: str, limit: int = 4) -> list[list[Entry]]:
+        """The facts that have to do with `request`, each followed by what was said later about the same.
+
+        Up to LATER facts are added for that, because they may correct an earlier one: "Noah changed his mind"
+        has little to do with "my boy", but much with "my son Noah likes squares"."""
         rows = self._best(request, "e.kind = 'told'", [], limit)
-        return sorted((_entry(r) for r in rows), key=lambda e: e.start)
+        if not self.meaning or not self.adds_later:
+            return [[e] for e in sorted(map(_entry, rows), key=lambda e: e.start)]
+        vectors = self._vectors_of_facts()
+        rows += self._said_later(rows, vectors)
+        groups: list[list[Entry]] = []
+        for entry in sorted(map(_entry, rows), key=lambda e: e.start):
+            alike = [max(_alike(vectors, e.id, entry.id) for e in group) for group in groups]
+            if alike and max(alike) >= SAME:
+                groups[int(np.argmax(alike))].append(entry)
+            else:
+                groups.append([entry])
+        return groups
 
     def _best(self, query: str, condition: str, values: list, limit: int) -> list[tuple]:
         """The entries that fit `query` best, by their words and by their meaning, the best first."""
@@ -152,6 +178,23 @@ class Memory:
                 rows[row[0]] = row
                 score[row[0]] = score.get(row[0], 0.0) + 1 / (FUSE + place)
         return [rows[number] for number in sorted(rows, key=lambda n: -score[n])[:limit]]
+
+    def _vectors_of_facts(self) -> dict[int, np.ndarray]:
+        found = self.db.execute(
+            "select m.id, m.vector from meaning m join entry e on e.id = m.id "
+            "where m.model = ? and e.kind = 'told'",
+            (self.meaning.name,),
+        )
+        return {number: np.frombuffer(vector, np.float32) for number, vector in found}
+
+    def _said_later(self, rows: list[tuple], vectors: dict[int, np.ndarray]) -> list[tuple]:
+        """Facts told after one of `rows` that are much like it, the most alike first."""
+        known, alike = {row[0]: row[4] for row in rows}, {}
+        for row in self.db.execute(f"{_SELECT} where e.kind = 'told'").fetchall():
+            earlier = [_alike(vectors, k, row[0]) for k, start in known.items() if start < row[4]]
+            if row[0] not in known and earlier and max(earlier) >= SAME:
+                alike[row] = max(earlier)
+        return sorted(alike, key=lambda row: -alike[row])[:LATER]
 
     def _with_words(self, query: str, condition: str, values: list, limit: int) -> list[tuple]:
         match = _match(query)
@@ -203,7 +246,7 @@ class Memory:
             where.append("e.kind = ?")
             values.append(kind)
         if since:
-            where.append("e.end >= ?")
+            where.append("(e.end >= ? or e.kind = 'told')")  # a fact holds from when it was told
             values.append(since.isoformat())
         if until:
             where.append("e.start <= ?")
@@ -217,6 +260,10 @@ class Memory:
         # Half of the answer goes to the best matches and half to the latest, so that neither an old but exact
         # fact nor the current state of things gets lost.
         picked = {r[0]: r for r in best[: limit // 2]}
+        if self.meaning:  # which facts matter is known then, and the latest ones would only distract
+            latest = (
+                f"{_SELECT} where {condition} and e.kind != 'told' order by e.end desc, e.id desc limit ?"
+            )
         for r in [*self.db.execute(latest, (*values, limit)), *best[limit // 2 :]]:
             if len(picked) < limit:
                 picked.setdefault(r[0], r)
@@ -232,6 +279,10 @@ def _match(text: str) -> str:
     """A full-text query for any of the telling words in `text`."""
     words = [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOPWORDS]
     return " OR ".join(f'"{w}"' for w in words)
+
+
+def _alike(vectors: dict[int, np.ndarray], a: int, b: int) -> float:
+    return float(vectors[a] @ vectors[b])
 
 
 def _entry(row) -> Entry:
