@@ -8,6 +8,7 @@ What it did and was told is looked up in two ways at once: by the words (BM25), 
 by the meaning (vectors), which also finds what was said in other words.
 """
 
+import json
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -85,6 +86,7 @@ class Memory:
                 start text, end text, x real, y real, open integer default 0);
             create virtual table if not exists words using fts5(text, tokenize='porter unicode61');
             create table if not exists meaning(id integer primary key, model text, vector blob);
+            create table if not exists shape(id integer primary key, spots text);
             """
         )
         self._catch_up()
@@ -109,7 +111,7 @@ class Memory:
             (number, self.meaning.name, vector),
         )
 
-    def _add(self, kind, thing, text, start, end, x=None, y=None, is_open=0) -> None:
+    def _add(self, kind, thing, text, start, end, x=None, y=None, is_open=0) -> int:
         cursor = self.db.execute(
             "insert into entry(kind, thing, text, start, end, x, y, open) values (?,?,?,?,?,?,?,?)",
             (kind, thing, text, start.isoformat(), end.isoformat(), x, y, is_open),
@@ -118,6 +120,7 @@ class Memory:
         if self.meaning is not None and kind != "seen":  # where things lay is looked up by object and time
             self._store_meaning(cursor.lastrowid, text)
         self.db.commit()
+        return cursor.lastrowid
 
     def observe(self, now: datetime, objects: list[tuple[str, float, float]]) -> None:
         """Compare one look at the desk with the last one and store what changed."""
@@ -137,8 +140,20 @@ class Memory:
     def did(self, now: datetime, text: str, thing: str = "") -> None:
         self._add("did", thing, text, now, now)
 
-    def told(self, now: datetime, fact: str) -> None:
-        self._add("told", "", f"The user said: {fact}", now, now)
+    def told(self, now: datetime, fact: str, spots: np.ndarray | None = None) -> int:
+        """`spots`: where the snacks of a pattern lie that the user showed and that `fact` is about."""
+        number = self._add("told", "", f"The user said: {fact}", now, now)
+        if spots is not None:
+            self.db.execute(
+                "insert into shape values (?, ?)", (number, json.dumps(np.asarray(spots).tolist()))
+            )
+            self.db.commit()
+        return number
+
+    def shape(self, number: int) -> np.ndarray | None:
+        """The pattern that was shown with this fact, if there was one."""
+        row = self.db.execute("select spots from shape where id = ?", (number,)).fetchone()
+        return np.array(json.loads(row[0])).reshape(-1, 2) if row else None
 
     def last_seen(self, thing: str) -> Entry | None:
         found = self.search(thing=thing, kind="seen", limit=1)

@@ -17,6 +17,11 @@ def announcement(decision: Decision) -> str:
     return decision.say
 
 
+def recalled(say: str, count: int) -> str:
+    """What the model said before it repeats a pattern of `count` snacks, unless it names another number."""
+    return "I remember that one. Here it comes!" if numbers(say) - {str(count)} else say
+
+
 class Desk(Protocol):
     """What the helper needs from the robot, simulated or physical."""
 
@@ -40,6 +45,7 @@ class Helper:
         """`say` speaks exactly these words; `tell` may put a plain fact differently."""
         self.tell = tell or say
         self.brain, self.memory, self.desk, self.say, self.clock = brain, memory, desk, say, clock
+        self.shown = None  # the pattern that the user showed last
 
     def look(self) -> list[tuple[str, float, float]]:
         seen = self.desk.look()
@@ -51,13 +57,22 @@ class Helper:
         decision = self.brain.decide(
             request, [(n, place(x, y)) for n, x, y in seen if n in self.brain.things]
         )
-        self.say(announcement(decision) if decision.action == "arrange" else decision.say)
+        said = decision.say
+        if decision.action == "arrange":
+            said = announcement(decision)
+        if decision.action == "repeat":
+            said = recalled(said, len(self.memory.shape(decision.number)))
+        self.say(said)
         if decision.action == "remember":
-            self.memory.told(self.clock(), decision.fact)
+            self.remember(request, decision.fact)
         if decision.action == "fetch":
             self.fetch(decision.thing)
         if decision.action == "arrange":
             self.arrange(decision.pattern, decision.count)
+        if decision.action == "copy":
+            self.copy()
+        if decision.action == "repeat":
+            self.repeat(decision.number)
         if decision.action == "look":
             self.brain.result = seen_now = self.desk.count()
             self.say(seen_now)
@@ -82,3 +97,27 @@ class Helper:
         self.brain.result = outcome
         self.tell(message)
         return done
+
+    def remember(self, request: str, fact: str) -> None:
+        """Keep a fact, and with it the pattern that the user showed last if the fact is about that."""
+        is_pattern = self.shown is not None and self.brain.is_about_pattern(request)
+        self.memory.told(self.clock(), fact, self.shown if is_pattern else None)
+
+    def copy(self) -> bool:
+        """Lay the same as the user, while they lay it."""
+        done, message, spots = self.desk.copy()
+        if len(spots):
+            self.shown = spots
+        self._came_of_it(message)
+        return done
+
+    def repeat(self, number: int) -> bool:
+        """Lay a pattern again that the user once showed."""
+        done, message = self.desk.repeat(self.memory.shape(number))
+        self._came_of_it(message)
+        return done
+
+    def _came_of_it(self, message: str) -> None:
+        self.memory.did(self.clock(), message)
+        self.brain.result = message
+        self.tell(message)

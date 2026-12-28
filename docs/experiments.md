@@ -556,6 +556,25 @@ shown right below it. Whether they correct it is left to the language model. Aga
 
 `scripts/evaluate_meaning.py`, `benchmarks/memory.json`, `results/meaning.json`
 
+**Copying a person, and finding the pattern again.** In simulation, 24 runs with random patterns of 4 to 7 snacks and a change
+while the arm is at work (8 runs each: one snack moved, one taken away, everything changed). The final version ran once on
+them: the copy was right in 24, the change was named correctly and once in 24, and the worst place of a copy was 4.1 mm off
+(median). A few earlier runs were used to repair three faults:
+
+- The held snack hung a little out of the fingers and was taken for a new one of the person.
+- A changed pattern was turned to fit the old one, by up to 11 mm. Now that is done only if most snacks lie as before.
+- The fingers hid a corner of the person's side. With a snack in them the arm now looks from a little farther away.
+
+Which words mean what was tried with the real language model while it was written, so this is no test. All 18 sentences used
+for that end right. Of 8 others, 4 did: "Lay the pattern I showed you for my buddy" got the wrong one of three, and
+"Something for Victor, please" a question. One more line in the prompt after that changed nothing about these 8.
+
+Two older mistakes were found on the way. When the arm cleared the table, it opened its fingers to look at the pile and
+dropped the snack there from above instead of laying it down. And a lone question to the language model, as the narrator
+asks to check its sentences, ended with the wrong role. With 32 sentences the check decides as before.
+
+`scripts/evaluate_copy.py`, `scripts/copy_demo.py`, `results/copy_person.json`
+
 **Remembering on the arm.** The robot sees an object, cups are put in front of it, and then somebody asks for it. With
 memory, the arm first moves the cup that stands in front of the remembered place. 60 new simulated desks per row,
 cups moved on average:

@@ -2,6 +2,8 @@
 
 from collections.abc import Callable
 
+import numpy as np
+
 from find_clear_fetch.sim.arm import Unreachable
 
 from .arranger import Arranger, snacks
@@ -41,3 +43,31 @@ class SnackDesk:
             took = f" It took me {report.seconds:.0f} seconds." if report.seconds else ""
             return True, f"Your {pattern} of {count} snacks is ready.{took}"
         return False, f"I laid {len(report.lying)} of {count} snacks and stopped: {report.reason}."
+
+    def copy(self) -> tuple[bool, str, np.ndarray]:
+        """Lay the same as the person beside the arm. Also returns what they laid. Needs a `Copier`."""
+        nothing = np.zeros((0, 2))
+        if not self.allow("The arm will move now, while you lay out snacks beside it."):
+            return False, "I was not allowed to move.", nothing
+        cleared = self.arranger.clear()
+        if cleared.reason != "done":
+            return False, f"I could not clear the table first: {cleared.reason}.", nothing
+        report = self.arranger.copy()
+        yours = self.arranger.yours
+        if not len(yours):
+            return False, "I saw no snacks on your side.", yours
+        if report.ok:
+            return True, f"My copy of your {snacks(len(yours))} is ready.", yours
+        return False, f"I stopped before my copy was right: {report.reason}.", yours
+
+    def repeat(self, spots: np.ndarray) -> tuple[bool, str]:
+        """Lay a pattern again that somebody showed. Needs a `Copier`."""
+        if not self.allow(f"The arm will move now to lay out a pattern of {snacks(len(spots))}."):
+            return False, "I was not allowed to move."
+        cleared = self.arranger.clear()
+        if cleared.reason != "done":
+            return False, f"I could not clear the table first: {cleared.reason}."
+        report = self.arranger.repeat(spots)
+        if report.ok:
+            return True, f"The pattern of {snacks(len(spots))} is ready."
+        return False, f"I stopped before the pattern was right: {report.reason}."

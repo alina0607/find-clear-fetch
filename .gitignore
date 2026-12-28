@@ -30,6 +30,7 @@ results/*
 !results/snack_labels.json
 !results/snacks.json
 !results/copying.json
+!results/copy_person.json
 !results/snack_memory.json
 !results/meaning.json
 !results/choices.json

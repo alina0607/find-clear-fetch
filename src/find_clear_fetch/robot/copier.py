@@ -37,14 +37,24 @@ YOUR_AREA = YOURS[0] - 0.10, YOURS[0] + 0.10, YOURS[1] - 0.10, YOURS[1] + 0.10
 SPOT = 0.012  # metres within which two snacks count as in the same place
 SURE = 4  # snacks that must lie as before to tell from them how far a look is shifted
 LOOKS = 10  # at most, until two in a row show the same: a hand may still be in the way
-PATIENCE = 3  # looks without any change until the arm takes the pattern for finished
+PATIENCE = 4  # looks without any change until the arm takes the pattern for finished
+WAIT = 20  # looks until it gives up if nobody lays anything
 PAUSE = 1.5  # seconds between two of them
 CLUMSY = 3  # snacks in a row for which there was no place
 
 
 class Copier(Arranger):
-    def __init__(self, hand: SnackHand, policy, note: Callable[[str], None] = print):
-        super().__init__(hand, policy, planner=None, note=note)
+    """An `Arranger` that can also copy. It needs a planner only for the patterns it has learned."""
+
+    def __init__(
+        self,
+        hand: SnackHand,
+        policy,
+        planner=None,
+        note: Callable[[str], None] = print,
+        from_behind: bool = False,
+    ):
+        super().__init__(hand, policy, planner, note, from_behind)
         self.yours = np.zeros((0, 2))  # what the person laid, metres around the middle of their side
 
     def copy(self, patience: int = PATIENCE) -> Report:
@@ -85,7 +95,7 @@ class Copier(Arranger):
             report.spoiler = int(extra[0]) if len(extra) else None
             self.on_change(report)
             if not len(missing) and not len(extra):
-                if patience is None or quiet >= patience:
+                if patience is None or quiet >= (patience if len(self.yours) else WAIT):
                     return
                 quiet = 0 if self._watch() else quiet + 1
                 if quiet:

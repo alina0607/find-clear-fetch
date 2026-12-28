@@ -1,0 +1,314 @@
+[
+ {
+  "seed": 0,
+  "change": "moves one",
+  "snacks": 4,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You moved one snack! I move mine, too."
+  ],
+  "worst_mm": 5.7,
+  "seconds": 73,
+  "reason": "done"
+ },
+ {
+  "seed": 1,
+  "change": "takes one away",
+  "snacks": 6,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You took one snack away. I take mine away, too."
+  ],
+  "worst_mm": 4.6,
+  "seconds": 98,
+  "reason": "done"
+ },
+ {
+  "seed": 2,
+  "change": "changes everything",
+  "snacks": 6,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You changed the whole pattern! I change mine, too."
+  ],
+  "worst_mm": 7.5,
+  "seconds": 120,
+  "reason": "done"
+ },
+ {
+  "seed": 3,
+  "change": "moves one",
+  "snacks": 5,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You moved one snack! I move mine, too."
+  ],
+  "worst_mm": 2.9,
+  "seconds": 84,
+  "reason": "done"
+ },
+ {
+  "seed": 4,
+  "change": "takes one away",
+  "snacks": 5,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You took one snack away. I take mine away, too."
+  ],
+  "worst_mm": 1.8,
+  "seconds": 85,
+  "reason": "done"
+ },
+ {
+  "seed": 5,
+  "change": "changes everything",
+  "snacks": 5,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You changed the whole pattern! I change mine, too."
+  ],
+  "worst_mm": 3.7,
+  "seconds": 99,
+  "reason": "done"
+ },
+ {
+  "seed": 6,
+  "change": "moves one",
+  "snacks": 6,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You moved one snack! I move mine, too."
+  ],
+  "worst_mm": 7.5,
+  "seconds": 99,
+  "reason": "done"
+ },
+ {
+  "seed": 7,
+  "change": "takes one away",
+  "snacks": 3,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You took one snack away. I take mine away, too."
+  ],
+  "worst_mm": 2.4,
+  "seconds": 60,
+  "reason": "done"
+ },
+ {
+  "seed": 8,
+  "change": "changes everything",
+  "snacks": 5,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You changed the whole pattern! I change mine, too."
+  ],
+  "worst_mm": 2.6,
+  "seconds": 98,
+  "reason": "done"
+ },
+ {
+  "seed": 9,
+  "change": "moves one",
+  "snacks": 6,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You moved one snack! I move mine, too."
+  ],
+  "worst_mm": 5.3,
+  "seconds": 97,
+  "reason": "done"
+ },
+ {
+  "seed": 10,
+  "change": "takes one away",
+  "snacks": 5,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You took one snack away. I take mine away, too."
+  ],
+  "worst_mm": 3.1,
+  "seconds": 97,
+  "reason": "done"
+ },
+ {
+  "seed": 11,
+  "change": "changes everything",
+  "snacks": 5,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You changed the whole pattern! I change mine, too."
+  ],
+  "worst_mm": 5.0,
+  "seconds": 123,
+  "reason": "done"
+ },
+ {
+  "seed": 12,
+  "change": "moves one",
+  "snacks": 6,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You moved one snack! I move mine, too."
+  ],
+  "worst_mm": 4.2,
+  "seconds": 99,
+  "reason": "done"
+ },
+ {
+  "seed": 13,
+  "change": "takes one away",
+  "snacks": 3,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You took one snack away. I take mine away, too."
+  ],
+  "worst_mm": 4.0,
+  "seconds": 77,
+  "reason": "done"
+ },
+ {
+  "seed": 14,
+  "change": "changes everything",
+  "snacks": 6,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You changed the whole pattern! I change mine, too."
+  ],
+  "worst_mm": 3.8,
+  "seconds": 133,
+  "reason": "done"
+ },
+ {
+  "seed": 15,
+  "change": "moves one",
+  "snacks": 6,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You moved one snack! I move mine, too."
+  ],
+  "worst_mm": 3.1,
+  "seconds": 97,
+  "reason": "done"
+ },
+ {
+  "seed": 16,
+  "change": "takes one away",
+  "snacks": 5,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You took one snack away. I take mine away, too."
+  ],
+  "worst_mm": 4.5,
+  "seconds": 87,
+  "reason": "done"
+ },
+ {
+  "seed": 17,
+  "change": "changes everything",
+  "snacks": 7,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You changed the whole pattern! I change mine, too."
+  ],
+  "worst_mm": 11.4,
+  "seconds": 168,
+  "reason": "done"
+ },
+ {
+  "seed": 18,
+  "change": "moves one",
+  "snacks": 7,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You moved one snack! I move mine, too."
+  ],
+  "worst_mm": 6.6,
+  "seconds": 120,
+  "reason": "done"
+ },
+ {
+  "seed": 19,
+  "change": "takes one away",
+  "snacks": 4,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You took one snack away. I take mine away, too."
+  ],
+  "worst_mm": 2.1,
+  "seconds": 71,
+  "reason": "done"
+ },
+ {
+  "seed": 20,
+  "change": "changes everything",
+  "snacks": 7,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You changed the whole pattern! I change mine, too."
+  ],
+  "worst_mm": 3.4,
+  "seconds": 156,
+  "reason": "done"
+ },
+ {
+  "seed": 21,
+  "change": "moves one",
+  "snacks": 4,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You moved one snack! I move mine, too."
+  ],
+  "worst_mm": 2.7,
+  "seconds": 83,
+  "reason": "done"
+ },
+ {
+  "seed": 22,
+  "change": "takes one away",
+  "snacks": 6,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You took one snack away. I take mine away, too."
+  ],
+  "worst_mm": 4.5,
+  "seconds": 101,
+  "reason": "done"
+ },
+ {
+  "seed": 23,
+  "change": "changes everything",
+  "snacks": 5,
+  "right": true,
+  "noticed": true,
+  "reactions": [
+   "You changed the whole pattern! I change mine, too."
+  ],
+  "worst_mm": 7.5,
+  "seconds": 107,
+  "reason": "done"
+ }
+]

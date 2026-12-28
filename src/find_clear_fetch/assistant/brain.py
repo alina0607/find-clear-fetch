@@ -14,12 +14,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
-from .memory import Memory, when
+from .memory import Entry, Memory, when
 from .numbers import numbers
 
 MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
 KEEP_INSTRUCTIONS = 12  # different sets of instructions kept in memory
-ACTIONS = ("fetch", "arrange", "look", "search_memory", "remember", "answer", "ask")
+ACTIONS = ("fetch", "arrange", "look", "copy", "repeat", "search_memory", "remember", "answer", "ask")
 MAX_STEPS = 4
 ASK_FOR = 8, 12  # numbers of snacks that are offered
 USUAL_COUNT = 8  # snacks in a pattern when the user names no number
@@ -59,6 +59,24 @@ ARRANGE_RULES = """- Small snacks lie on the desk. You can lay them out, but onl
   use "look". Never name a number yourself.
 - A wish such as "something romantic" or "cheer me up" can be served by a pattern that fits it.
 """
+COPY_ACTIONS = """{"action": "copy", "say": "<short sentence: that you watch and lay the same>"}
+{"action": "repeat", "number": <number of a shown pattern>, "say": "<short sentence>"}
+"""
+COPY_RULES = """- The user can lay out any shape beside you, and you copy it while they do.
+  Use "copy" when they want you to watch, follow, imitate or join in.
+- Things you were told can end with "shown pattern" and a number. To lay such a pattern again, use "repeat"
+  with this number. A request that a shown pattern fits gets a "repeat", not an "arrange".
+"""
+ABOUT_PATTERN = """A person laid out a pattern of snacks and a robot copied it.
+Now it is asked to remember something.
+Is it about this pattern (what it is or shows, whose it is, when it is made), or a fact of its own?
+"Don't lose this, it's how my uncle signs his letters." yes
+"It's the letter M, for my cousin Mia." yes
+"That is our sign for a free afternoon." yes
+"My cousin Mia likes hearts." no
+"The post comes at noon." no
+"{request}"
+Answer with yes or no."""
 MEMORY_ACTION = (
     '{"action": "search_memory", "object": "<object or empty>", "query": "<key words or empty>", '
     '"at": "<weekday or YYYY-MM-DD, then HH:MM, or empty>"}\n'
@@ -118,9 +136,10 @@ class Qwen:
     def __call__(self, messages: list[dict[str, str]]) -> str:
         from mlx_lm import generate
 
-        prompt = self._tokens(messages)
-        prefix, cache = self._instructions(messages[0])
-        prompt = prompt[len(prefix) :]
+        prompt, cache = self._tokens(messages), None
+        if messages[0]["role"] == "system":  # a lone question has no instructions to reuse
+            prefix, cache = self._instructions(messages[0])
+            prompt = prompt[len(prefix) :]
         return generate(
             self.model,
             self.tokenizer,
@@ -172,13 +191,14 @@ class Qwen:
 
 @dataclass
 class Decision:
-    action: str  # fetch, arrange, look, remember, answer or ask
+    action: str  # one of ACTIONS except search_memory
     say: str
     thing: str = ""
     fact: str = ""
     searches: list[dict] = field(default_factory=list)
     pattern: str = ""
     count: int = 0
+    number: int = 0  # of a pattern that the user once showed
 
 
 class Mistake(ValueError):
@@ -196,8 +216,11 @@ class Brain:
         patterns: dict[str, list[int]] | None = None,
         ask_number: bool = False,
         usual: int = 0,
+        copies: bool = False,
     ):
         """`ask_number`: ask how many snacks a pattern gets when no number was heard, unless `usual` says it.
+
+        `copies`: the arm can copy a pattern that the user lays, and lay it again later. Needs a `memory`.
 
         `patterns`: what the arm can lay snacks out as, with the possible numbers of snacks.
 
@@ -206,7 +229,7 @@ class Brain:
         self.model, self.things, self.memory, self.clock = model, things, memory, clock
         self.always_show, self.patterns = always_show, patterns or {}
         self.can_search = memory is not None and not always_show
-        self.ask_number, self.usual = ask_number, usual
+        self.ask_number, self.usual, self.copies = ask_number, usual, copies and self.can_search
         self.history: list[dict[str, str]] = []
         self.result = ""  # what really came of the last action; announcing it does not make it happen
 
@@ -240,6 +263,7 @@ class Brain:
                     searches,
                     action.get("pattern", ""),
                     action.get("count", 0),
+                    action.get("number", 0),
                 )
             searches.append(action)
             result = self._search(action, now)
@@ -247,11 +271,18 @@ class Brain:
             turn += [_said(reply), {"role": "user", "content": f"Memory:\n{result}\n{hint}"}]
         return Decision("ask", "Sorry, I did not get that. Could you say it another way?", searches=searches)
 
+    def is_about_pattern(self, request: str) -> bool:
+        """Whether `request`, a thing to remember, is about the pattern that was just copied."""
+        question = ABOUT_PATTERN.format(request=request)
+        return self.model([{"role": "user", "content": question}]).strip().lower().startswith("yes")
+
     def _instructions(self) -> str:
         actions, rules = "", ""
         if self.patterns:
             patterns = ", ".join(self.patterns)
             actions, rules = ARRANGE_ACTION.format(patterns=patterns), ARRANGE_RULES.format(patterns=patterns)
+        if self.copies:
+            actions, rules = actions + COPY_ACTIONS, rules + COPY_RULES
         if self.can_search:
             actions, rules = actions + MEMORY_ACTION, rules + MEMORY_RULES
         things = ", ".join(self.things).replace("mouse", "mouse (for a computer)") or "none"
@@ -261,6 +292,8 @@ class Brain:
         seen = "; ".join(f"{thing} ({spot})" for thing, spot in visible) or "nothing"
         if self.patterns and not visible:
             seen = "you have not looked at the table just now"
+            if self.copies:
+                seen += ", but there are always enough snacks in the pile"
         lines = [f"Now: {when(now)}", f"In plain sight right now: {seen}"]
         if self.memory and self.always_show:
             lines += ["Your latest memories:", *map(str, self.memory.recent(self.always_show))]
@@ -269,8 +302,21 @@ class Brain:
             if facts := self.memory.told_about(request):
                 lines += ["You were told, oldest first:"]
                 for first, *later in facts:
-                    lines += [str(first), *(f"  - said later about this: {entry}" for entry in later)]
+                    lines.append(self._told(first))
+                    lines += [f"  - said later about this: {self._told(entry)}" for entry in later]
+                shown = [e for group in facts for e in group if self._is_shown(e)]
+                if shown:
+                    lines += [
+                        "Patterns the user showed you. If one is meant, repeat it, never arrange another:"
+                    ]
+                    lines += [f'- {{"action": "repeat", "number": {e.id}}}: {e.text}' for e in shown]
         return "\n".join([*lines, f'The user says: "{request}"'])
+
+    def _told(self, entry: Entry) -> str:
+        return f"{entry} (shown pattern, number {entry.id})" if self._is_shown(entry) else str(entry)
+
+    def _is_shown(self, entry: Entry) -> bool:
+        return self.copies and self.memory.shape(entry.id) is not None
 
     def _last_sighting(self, thing: str, now: datetime) -> str:
         entry = self.memory.last_seen(thing)
@@ -286,7 +332,7 @@ class Brain:
             found = self.memory.search(thing=thing, kind="seen", since=at, until=at, limit=1)
             return f"At {when(at)}: {found[0].text if found else f'the {thing} was not in sight.'}"
         found = self.memory.search(action["query"], thing, since=at, until=at)
-        return "\n".join(["Oldest first:", *map(str, found)]) if found else "Nothing found."
+        return "\n".join(["Oldest first:", *map(self._told, found)]) if found else "Nothing found."
 
     def check(self, reply: str, request: str = "") -> dict:
         """The action in a reply to `request`, with every field present and valid."""
@@ -296,6 +342,8 @@ class Brain:
             "search_memory": self.can_search,
             "arrange": bool(self.patterns),
             "look": bool(self.patterns),
+            "copy": self.copies,
+            "repeat": self.copies,
         }
         if kind not in ACTIONS or not possible.get(kind, True):
             raise Mistake(f"{kind!r} is not an action you can use")
@@ -310,6 +358,7 @@ class Brain:
         if not str(action.get("say") or "").strip():
             raise Mistake('"say" is missing')
         checks = {"fetch": self._check_object, "arrange": self._check_pattern, "look": self._check_look}
+        checks["repeat"] = self._check_shown
         if kind in checks:
             checks[kind](action, request)
         if kind == "remember" and not str(action.get("fact") or "").strip():
@@ -320,6 +369,14 @@ class Brain:
         action["object"] = str(action.get("object") or "").lower()
         if action["object"] not in self.things:
             raise Mistake(f"{action['object']!r} is not an object you can fetch")
+
+    def _check_shown(self, action: dict, _: str) -> None:
+        try:
+            action["number"] = int(action.get("number") or 0)
+        except (TypeError, ValueError) as e:
+            raise Mistake('"number" is not a number') from e
+        if self.memory.shape(action["number"]) is None:
+            raise Mistake("you were never shown a pattern with this number")
 
     def _check_look(self, action: dict, request: str) -> None:
         wanted = [p for p in self.patterns if p in request.lower()]

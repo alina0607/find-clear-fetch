@@ -31,9 +31,10 @@ The same problems appear wherever robots handle mixed, delicate goods.
 
 ## Task
 
-Build an arm that takes a spoken wish and carries it out alone: understand it, remember what it was told, find the snacks, pick them up gently, lay
-them out as a pattern, check the result and repair it. The skills should be **learned, not programmed step by step**, and
-each one had to be compared with a simple hand-written rule on the same test.
+Build an arm that takes a spoken wish and carries it out alone: understand it, remember what it was told, find the snacks,
+pick them up gently, lay them out as a pattern, check the result and repair it. It should also work *with* a person: watch
+what they lay, join in, and notice when they change their mind. The skills should be **learned, not programmed step by
+step**, and each one had to be compared with a simple hand-written rule on the same test.
 
 ## Action
 
@@ -96,6 +97,16 @@ arm. Before it answers, it is shown the facts it was told that fit the request (
 
 Where things lay is not RAG but an ordinary database lookup.
 
+**8. Let it copy a person, and remember what they showed.** You lay snacks beside the arm and it lays the same, whatever the
+shape. With every snack in its fingers it first looks over to your side. If you moved, added or took away something, it says
+so and changes its own pattern. Say "Remember this one, my grandma always makes it at Christmas", and the places of the
+snacks are stored together with that sentence. Later, "Make the one my granny does for the holidays" finds the sentence by its
+meaning, and the arm lays the pattern again. This is ordinary code around the learned grasping, not a new network.
+
+![The simulated arm copies a pattern, notices the change and follows](docs/films/copy_demo.gif)
+
+*Simulation, sped up. [The whole film](docs/films/copy_demo.mp4), with the pattern laid again from memory.*
+
 ## Result
 
 **On the real arm**
@@ -145,6 +156,10 @@ measures, with about 30 facts in the memory:
 instead of 12, and the outdated pattern was laid once instead of three times. But the number of right answers stayed the
 same: with the right fact in front of it, the small language model still asks back or mixes up fetching and laying out.
 
+**Does it notice a change of mind?** In 24 simulated runs with random patterns of 4 to 7 snacks, the person moved one snack,
+took one away or changed everything while the arm was at work. The copy was right in **24 of 24** runs, in the middle
+run the worst snack was 4 mm off, and every change was named correctly and only once.
+
 **Did it understand?** 33 of 34 spoken sentences were written down exactly, and 21 of 30 typed wishes led to the right pattern
 or a fitting answer.
 
@@ -159,6 +174,9 @@ or a fitting answer.
   better than that.
 - The 34 sentences of the test were spoken by a synthetic voice. Of real people only one has spoken to it. It missed that
   person's short answer "Twelve" several times before I made it listen more closely.
+- Copying a person has only been tried in simulation, with a simulated person whose hand never covers the snacks. On the real
+  table the arm would move close to your hand, and nothing in the snack program watches for hands yet. Finding a shown
+  pattern again is not reliable either: of 8 requests that were not used while writing it, 4 went right.
 - The two later tests of the memory are small, typed, and made up by the same side that built it. Searching by meaning alone did
   as well in them as both ways together. That showing corrections leads to more right answers is not proven.
 - The snacks in the simulation are round discs of different sizes, simpler than real ones.
@@ -182,6 +200,7 @@ uv pip install -e ".[perception,learning,assistant,video,dev]"
 .venv/bin/python scripts/fetch_arm_model.py              # SO-101 model, 18 MB
 .venv/bin/pytest
 .venv/bin/python scripts/snack_demo.py                   # film of the simulated arm laying a heart
+.venv/bin/python scripts/copy_demo.py                    # film: it copies you, follows a change, remembers
 .venv/bin/python scripts/talk.py --snacks                # type a wish
 .venv/bin/python scripts/talk.py --snacks --voice        # or say it
 ```

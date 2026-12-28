@@ -3,6 +3,7 @@
 Usage: python scripts/talk.py            # type, read
        python scripts/talk.py --voice    # speak, listen
        python scripts/talk.py --snacks   # "Lay out a heart for me, please."
+       python scripts/talk.py --snacks --copy   # "Watch me and lay the same."
        .venv-robot/bin/python scripts/talk.py --port /dev/cu.usbmodem...    # with the physical arm
 """
 
@@ -39,6 +40,9 @@ def main() -> None:
         "--memory", type=Path, help="file to keep the memory in; forgotten at the end without"
     )
     parser.add_argument("--snacks", action="store_true", help="snacks lie on the desk, to be laid out")
+    parser.add_argument(
+        "--copy", action="store_true", help="with --snacks: also copy what you lay beside the arm"
+    )
     parser.add_argument(
         "--from-behind", action="store_true", help="patterns stand upright for a person behind the arm"
     )
@@ -91,7 +95,7 @@ def snack_desk(args: argparse.Namespace, tell):
     from find_clear_fetch.learning.pick_net import Learned
     from find_clear_fetch.perception.hand_camera import HandCamera
     from find_clear_fetch.perception.snack_net import WEIGHTS
-    from find_clear_fetch.robot.arranger import Arranger
+    from find_clear_fetch.robot.copier import Copier
     from find_clear_fetch.robot.snack_desk import SnackDesk
     from find_clear_fetch.robot.snack_hand import SnackHand, snack_arm
 
@@ -113,7 +117,7 @@ def snack_desk(args: argparse.Namespace, tell):
         hand = SnackHand(snack_arm(robot, camera, keep_off), camera, look, tell, **nets)
         hand.speed = args.travel or hand.speed
         policy, planner = Learned.load(Path("models/pick_net.pt")), PatternPlanner.load(PATTERN_NET)
-        arranger = Arranger(hand, policy, planner, tell, args.from_behind)
+        arranger = Copier(hand, policy, planner, tell, args.from_behind)
         if args.port:
             args.out.mkdir(parents=True, exist_ok=True)
             arranger.on_change = lambda report: keep(args.out, hand, report)
@@ -122,7 +126,7 @@ def snack_desk(args: argparse.Namespace, tell):
 
 def talk(desk, args: argparse.Namespace, voice, talker, things=THINGS, patterns=None) -> None:
     memory = Memory(args.memory or ":memory:", Meaning())
-    asks = {"ask_number": voice is not None, "usual": args.count}
+    asks = {"ask_number": voice is not None, "usual": args.count, "copies": args.copy}
     brain = Brain(Qwen(), list(things), memory, patterns=patterns, **asks)
     say, tell = (talker.say, talker.tell) if talker else (lambda text: print("Robot:", text), None)
     helper = Helper(brain, memory, desk, say, tell=tell)
