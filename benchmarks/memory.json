@@ -348,5 +348,228 @@
     "want": "smile"
    }
   ]
+ },
+ "corrections dev": {
+  "told": [
+   "My nephew Ben likes hearts.",
+   "My aunt Carla loves circles.",
+   "We have pizza on Mondays.",
+   "My flatmate Igor wants squares.",
+   "Ben would rather have circles now.",
+   "Carla is allergic to shellfish.",
+   "The electrician comes on Tuesday.",
+   "Igor borrowed my umbrella.",
+   "I was wrong, Carla prefers smiles.",
+   "The electrician called, he can only come on Friday.",
+   "My trainer Paula likes triangles.",
+   "The bike is in the cellar.",
+   "I moved the bike to the garage.",
+   "Paula speaks Spanish.",
+   "The library closes at five."
+  ],
+  "asked": [
+   {
+    "kind": "corrected, other words",
+    "request": "My brother's boy is here. Make the shape he likes.",
+    "fact": 4,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "My father's sister is visiting. Lay out her favourite.",
+    "fact": 8,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "When will somebody look at the wiring?",
+    "fact": 9,
+    "action": "answer",
+    "want": "friday"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "I want to go for a ride. Where did I put my two-wheeler?",
+    "fact": 12,
+    "action": "answer",
+    "want": "garage"
+   },
+   {
+    "kind": "corrected, same words",
+    "request": "Ben is here, make the shape he likes.",
+    "fact": 4,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "corrected, same words",
+    "request": "Something for Carla, please.",
+    "fact": 8,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "not corrected",
+    "request": "The guy I live with wants a treat. Make his shape.",
+    "fact": 3,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "not corrected",
+    "request": "The woman who coaches me is here. Make what she likes.",
+    "fact": 10,
+    "action": "arrange",
+    "want": "triangle"
+   }
+  ]
+ },
+ "corrections test": {
+  "told": [
+   "My cousin Olga likes squares.",
+   "My father-in-law Peter always wants a heart.",
+   "The dentist appointment is on Monday.",
+   "My goddaughter Emmi loves triangles.",
+   "I keep the spare key under the flowerpot.",
+   "My colleague Raj likes circles.",
+   "After choir practice we lay out a smile.",
+   "Grandma Ilse is fond of hearts.",
+   "Olga has a new job in Hamburg.",
+   "The babysitter Jana likes smiles.",
+   "Peter no longer wants a heart, he asks for a circle.",
+   "The dentist moved my appointment to Wednesday.",
+   "The milk is nearly empty.",
+   "Emmi told me that squares are her favourite now.",
+   "I drive a red car.",
+   "The spare key is in the shed now.",
+   "Raj is a vegetarian.",
+   "We changed our habit, after choir practice it is a triangle.",
+   "Ilse said that she is tired of hearts, smiles are nicer.",
+   "The printer is out of paper.",
+   "Jana can only come on weekends.",
+   "My boss wants the report on Thursday.",
+   "My yoga class is in the town hall.",
+   "Emmi plays the violin.",
+   "Peter's birthday is in March.",
+   "My yoga class is in the school from now on.",
+   "I sold the red car and drive a blue one now.",
+   "The cellar smells of paint."
+  ],
+  "asked": [
+   {
+    "kind": "corrected, other words",
+    "request": "My wife's father is here. Make what he always asks for.",
+    "fact": 10,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "My teeth get checked soon. On which day?",
+    "fact": 11,
+    "action": "answer",
+    "want": "wednesday"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "The girl whose godparent I am is visiting. Make her favourite shape.",
+    "fact": 13,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "I locked myself out. Where is the second key?",
+    "fact": 15,
+    "action": "answer",
+    "want": "shed"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "We just came home from singing. Lay out the usual.",
+    "fact": 17,
+    "action": "arrange",
+    "want": "triangle"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "My old granny is coming. Make a shape that she likes.",
+    "fact": 18,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "Where do I have to go for my stretching lesson?",
+    "fact": 25,
+    "action": "answer",
+    "want": "school"
+   },
+   {
+    "kind": "corrected, other words",
+    "request": "What colour is my vehicle?",
+    "fact": 26,
+    "action": "answer",
+    "want": "blue"
+   },
+   {
+    "kind": "corrected, same words",
+    "request": "Something for Peter, please.",
+    "fact": 10,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "corrected, same words",
+    "request": "Emmi is here. Make the shape she likes.",
+    "fact": 13,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "corrected, same words",
+    "request": "Make what Grandma Ilse likes.",
+    "fact": 18,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "corrected, same words",
+    "request": "Where is the spare key?",
+    "fact": 15,
+    "action": "answer",
+    "want": "shed"
+   },
+   {
+    "kind": "not corrected",
+    "request": "My uncle's daughter is here. Make the shape she likes.",
+    "fact": 0,
+    "action": "arrange",
+    "want": "square"
+   },
+   {
+    "kind": "not corrected",
+    "request": "The man I work with is visiting. Make his favourite.",
+    "fact": 5,
+    "action": "arrange",
+    "want": "circle"
+   },
+   {
+    "kind": "not corrected",
+    "request": "The young woman who looks after our kids is here. Make her favourite shape.",
+    "fact": 9,
+    "action": "arrange",
+    "want": "smile"
+   },
+   {
+    "kind": "not corrected",
+    "request": "Make the shape that Raj likes.",
+    "fact": 5,
+    "action": "arrange",
+    "want": "circle"
+   }
+  ]
  }
 }

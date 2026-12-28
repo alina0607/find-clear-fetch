@@ -42,7 +42,7 @@ def is_right(asked: dict, action: str, pattern: str, say: str) -> bool:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("--split", choices=("dev", "test"), default="dev")
+    p.add_argument("--split", default="dev", help="dev, test, corrections dev or corrections test")
     p.add_argument("--only-find", action="store_true", help="do not ask the language model")
     p.add_argument("--out", type=Path)
     args = p.parse_args()
