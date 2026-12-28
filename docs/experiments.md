@@ -528,6 +528,32 @@ that the language model then chose the right pattern or gave the right answer:
 - One of the three misses is a real weakness: "Noah likes squares" was found, its later correction was not. In another, two
   people fitted "my sibling" and it asked which one.
 
+**Facts that were corrected later.** "Noah changed his mind" has little to do with "my boy", so it was not found. Now up to
+three facts are added that were told later and are much like a fact that was found (cosine of at least 0.60), and they are
+shown right below it. Whether they correct it is left to the language model. Again the test was committed first: 28 facts,
+16 requests, of which 12 are about something that was corrected. It ran once.
+
+| | Words | Words and meaning | And what was said later |
+|---|---|---|---|
+| Right, corrected facts, in other words | 3/8 | 6/8 | 5/8 |
+| Right, corrected facts, in the same words | 0/4 | 1/4 | 3/4 |
+| Right, facts that were not corrected | 1/4 | 2/4 | 1/4 |
+| Right, all | 4/16 | 9/16 | 9/16 |
+| The needed fact was among those shown | 7/16 | 12/16 | 15/16 |
+| The outdated pattern was laid | | 3 | 1 |
+
+- **The right fact is found more often, but there are no more right answers.** With the right fact in front of it, the language
+  model still says "I don't have any circles to fetch", or asks who is meant.
+- On 24 requests made by a program for development it had looked better: 8 instead of 1 of 16 corrected facts, 5 instead
+  of 6 of 8 others. The test did not confirm a gain of that size.
+- Tried and given up: letting the language model rewrite a fact as soon as it is corrected. It got 6 of the 16 right and
+  spoiled facts: "Hugo likes hearts" and "Hugo is on holiday" became "Hugo was on holiday".
+- A mistake was found on the way: a search with a time only found what was told at that very minute. Now a fact holds from
+  when it was told. This also counts for the first two columns.
+- The test in other words above, repeated with this version: 26 of 29 right again, in other words 15 instead of
+  14 of 17. The needed fact was now shown for all 23 requests. "My boy" got the corrected triangle; "Make what Grandpa Joe
+  always wants" was lost, because the model wanted to fetch triangles.
+
 `scripts/evaluate_meaning.py`, `benchmarks/memory.json`, `results/meaning.json`
 
 **Remembering on the arm.** The robot sees an object, cups are put in front of it, and then somebody asks for it. With

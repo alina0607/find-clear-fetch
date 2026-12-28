@@ -15,7 +15,7 @@ Once the models are downloaded, everything runs on one laptop, without the inter
 | **Learned by practice** | Reinforcement learning taught it how to move and how far to close the fingers. Only copying a program was clearly worse |
 | **Five trained networks** | For seeing, choosing, grasping and arranging snacks, and for searching behind clutter |
 | **From simulation to a real arm** | Learned in simulation, then corrected with records of the real arm |
-| **Speaks and remembers** | Voice, a local language model, and a memory that it looks things up in (RAG) |
+| **Speaks and remembers** | Voice, a local language model, and a memory that is searched by meaning and by words (RAG) |
 
 ## Situation
 
@@ -25,12 +25,13 @@ Robots are good at picking up sturdy boxes that are all alike. Snacks are harder
 - **No two are alike.** One fixed movement does not fit them all.
 - **They lie in a crowded pile,** 17 mm small, between fingers hardly wider than the gaps.
 - **A cheap arm is inexact.** Its motors arrive late, have play and sag when the arm is stretched.
+- **People do not talk like a database.** It is "Lily" today and "my little girl" tomorrow, and they change their minds.
 
 The same problems appear wherever robots handle mixed, delicate goods.
 
 ## Task
 
-Build an arm that takes a spoken wish and carries it out alone: understand it, find the snacks, pick them up gently, lay
+Build an arm that takes a spoken wish and carries it out alone: understand it, remember what it was told, find the snacks, pick them up gently, lay
 them out as a pattern, check the result and repair it. The skills should be **learned, not programmed step by step**, and
 each one had to be compared with a simple hand-written rule on the same test.
 
@@ -83,11 +84,17 @@ anew by the pattern network, from what really lies there. It says that it is don
 [The exact rules](docs/experiments.md#how-it-corrects-itself)
 
 **7. Gave it ears, a voice and a memory.** Speech recognition (Qwen3-ASR) and a speaking voice (Kokoro) surround a language
-model (Qwen3.5 9B). Before it answers, it is shown what it was told that fits the request (retrieval-augmented generation,
-RAG). That is found in two ways at once: by meaning, with vectors from an embedding model (Qwen3-Embedding), and by words
-(BM25 in SQLite). Told once that "My daughter Lily loves circles", it knows what to do for "my little girl". Where things
-lay is an ordinary database lookup. The model only chooses *what* to do. Ordinary code checks its choice, and the trained
-networks move the arm.
+model (Qwen3.5 9B). The model only chooses *what* to do. Ordinary code checks its choice, and the trained networks move the
+arm. Before it answers, it is shown the facts it was told that fit the request (retrieval-augmented generation, RAG):
+
+- **Searched by words, at first.** "Emma likes hearts made of ten snacks" was found for "Surprise Emma", but "My daughter Lily
+  loves circles" was not found for "my little girl".
+- **Then by meaning, too.** An embedding model (Qwen3-Embedding) turns facts and requests into vectors, and both rankings are
+  put together. Facts that fit much worse than the best one are left out, because they distracted the language model.
+- **With what was said later.** "Noah changed his mind" is shown right below "My son Noah likes squares", so that the model can
+  follow the newer one.
+
+Where things lay is not RAG but an ordinary database lookup.
 
 ## Result
 
@@ -124,13 +131,19 @@ demonstration**. Records of the real arm then left that number as it was (88.5%)
 | Spoken wishes such as "Lay out the pattern Nora likes" | 3 of 10 | **10 of 10** |
 | Questions about two weeks of invented events | 15 of 105 | **87 of 105** |
 
-These two were measured when the memory still searched by words only. Looking things up by meaning as well helps when people
-do not repeat the words they used before:
+These two were measured when the memory still searched by words only. Two later tests, each written before the change that it
+measures, with about 30 facts in the memory:
 
-| Test, 30 facts in the memory | Without memory | By words only | By words and meaning |
+| Right pattern or answer | By words only | By words and meaning | And what was said later |
 |---|---|---|---|
-| Requests in other words, such as "the man next door" for "our neighbour" | 3 of 17 | 4 of 17 | **14 of 17** |
-| All requests of this test | 9 of 29 | 16 of 29 | **26 of 29** |
+| Asked in other words, such as "the man next door" for "our neighbour" | 4 of 17 | **14 of 17** | 15 of 17 (repeated) |
+| All requests of that test | 16 of 29 | **26 of 29** | 26 of 29 (repeated) |
+| Facts that were corrected later | 3 of 12 | 7 of 12 | 8 of 12 |
+| All requests of that test, corrected or not | 4 of 16 | 9 of 16 | 9 of 16 |
+
+**Searching by meaning helped a lot, showing the corrections only a little.** The needed fact was now found in 15 of 16 cases
+instead of 12, and the outdated pattern was laid once instead of three times. But the number of right answers stayed the
+same: with the right fact in front of it, the small language model still asks back or mixes up fetching and laying out.
 
 **Did it understand?** 33 of 34 spoken sentences were written down exactly, and 21 of 30 typed wishes led to the right pattern
 or a fitting answer.
@@ -146,8 +159,8 @@ or a fitting answer.
   better than that.
 - The 34 sentences of the test were spoken by a synthetic voice. Of real people only one has spoken to it. It missed that
   person's short answer "Twelve" several times before I made it listen more closely.
-- The test in other words is small, typed, and made up by the same side that built the memory. The meaning alone did as well in
-  it as both ways together. If a fact was corrected later, the old one may still be found without the new one.
+- The two later tests of the memory are small, typed, and made up by the same side that built it. Searching by meaning alone did
+  as well in them as both ways together. That showing corrections leads to more right answers is not proven.
 - The snacks in the simulation are round discs of different sizes, simpler than real ones.
 
 Every number, how it was measured and the failed tries: **[all experiments in detail](docs/experiments.md)**.
