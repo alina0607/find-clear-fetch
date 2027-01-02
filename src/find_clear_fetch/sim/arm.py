@@ -186,7 +186,7 @@ class Arm:
         self.follow(path[:fast], seconds * fast / len(path))
         self.step(0.6)
         tilt = path[-1][1]
-        deeper = self.plan_line(end, end - [0, 0, TOUCH_BELOW], yaw, tool_x, tilt)
+        deeper = self._deeper(end, yaw, tool_x, tilt)
         slow, taken, gaps = [*path[fast:], *deeper], path[:fast], []
         for q, tilt in slow:
             begin = self.robot.commanded.copy()
@@ -197,6 +197,15 @@ class Arm:
                     return [*taken, (self.robot.commanded.copy(), tilt)]
             taken.append((q, tilt))
         return taken
+
+    def _deeper(self, end: np.ndarray, yaw: float, tool_x: float, tilt: float) -> list:
+        """The way on below `end`, as far as the arm can reach. Giving up here would drop what it holds."""
+        for below in np.arange(TOUCH_BELOW, 0, -0.0025):
+            try:
+                return self.plan_line(end, end - [0, 0, below], yaw, tool_x, tilt)
+            except Unreachable:
+                continue
+        return []
 
     def height_error(self) -> float:
         """How much higher the fingertips are than they were told to be."""

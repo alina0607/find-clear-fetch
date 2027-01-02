@@ -24,7 +24,14 @@ from find_clear_fetch.robot.real_desk import (
 )
 from find_clear_fetch.robot.sim import SimRobot
 from find_clear_fetch.robot.so101 import Mapping, So101Robot
-from find_clear_fetch.sim.arm import GRIPPER_CLOSED, REST
+from find_clear_fetch.sim.arm import (
+    FIXED_TIP_X,
+    GRIPPER_CLOSED,
+    REST,
+    TOUCH_BELOW,
+    Unreachable,
+    tangent,
+)
 from find_clear_fetch.sim.scene import ARM_XML, CAMERA, Placement, build_model
 
 pytestmark = pytest.mark.skipif(not ARM_XML.exists(), reason="run scripts/fetch_arm_model.py first")
@@ -98,6 +105,17 @@ def test_it_sees_and_fetches_through_the_real_programs(desk):
     ok, message = real.fetch("mouse")
     assert ok, message
     assert data.body("mouse").xpos[:2] == pytest.approx(DELIVERY, abs=0.04)
+
+
+def test_it_puts_things_down_where_it_cannot_reach_below_the_table(desk):
+    """Feeling for the table goes on a little below it, which is out of reach here."""
+    arm = desk[0].arm
+    spot, tool = np.array([*DELIVERY, 0.0161]), FIXED_TIP_X + 0.029
+    yaw, travel = arm._best_yaw(spot, tangent(DELIVERY), tool)
+    lean = arm.least_tilt(spot, yaw, tool)
+    with pytest.raises(Unreachable):
+        arm.plan_line(spot, spot - [0, 0, TOUCH_BELOW], yaw, tool, lean)
+    assert arm.place(DELIVERY, tangent(DELIVERY), 0.058, 0.0161)
 
 
 def test_nothing_moves_without_permission(desk):
