@@ -10,7 +10,7 @@ from find_clear_fetch.learning.pattern import UNIT, misfit
 from find_clear_fetch.perception.overlay import together
 from find_clear_fetch.sim.arm import Unreachable
 
-from .snack_hand import CRUMB, Attempt, SnackHand, Survey
+from .snack_hand import CRUMB, Attempt, Lost, SnackHand, Survey
 
 CENTRE = 0.235, 0.105  # of the pattern, metres from the arm's base
 Area = tuple[float, float, float, float]
@@ -28,6 +28,7 @@ EDGE = 1.15  # units of the pattern; what lies farther out does not belong to it
 TAKEN = 0.018  # metres around a place in which nothing else may lie
 TWICE = 0.016  # metres within which two views show the same snack
 REPAIRS = 5  # snacks that may be laid again because they spoil the pattern
+LOST = "I lost the snack. I get another one."
 MISSED, OUT_OF_PLACE = "I missed it. I try again.", "One snack is out of place. I lay it again."
 AGAIN = 2  # snacks that may be taken without looking at the pile again
 SAME = 0.012  # metres within which a snack is the one that was just laid
@@ -41,6 +42,8 @@ class Report:
     attempts: list[Attempt] = field(default_factory=list)
     landed: list[float] = field(default_factory=list)  # metres from the wanted place
     pushes: int = 0
+    lost: list[str] = field(default_factory=list)  # how snacks got lost between the pile and their place
+    lost_lately: int = 0  # in a row
     fruitless: int = 0  # pushes since the last snack was picked up
     spoiler: int | None = None  # which of `lying` spoils the pattern
     repairs: int = 0
@@ -149,10 +152,17 @@ class Arranger:
             if jaw is not None:
                 if others is None:  # with the snack in the fingers, since most tables are clear already
                     others = self._pile_while_holding()
-                put = self._put_away(others, jaw)
+                try:
+                    put = self._put_away(others, jaw)
+                except Lost as e:
+                    others = None  # it may lie anywhere now
+                    if not self._go_on_without(report, e, limits):
+                        return
+                    continue
                 if put is None:
                     report.reason = "there is no room left for the snack I am holding"
                     return
+                report.lost_lately = 0
                 others = np.vstack([others, put])
             elif not self._go_on(report, before, table, PATTERN_AREA, limits):
                 return
@@ -193,7 +203,13 @@ class Arranger:
                 spots = spots[np.linalg.norm(spots - spoiler, axis=1) > 0.001]
             jaw = self._take(report, seen, avoided, area)
             if jaw is not None:
-                wanted = self._lay(report, spots, jaw)
+                try:
+                    wanted = self._lay(report, spots, jaw)
+                except Lost as e:
+                    if not self._go_on_without(report, e, limits):
+                        return
+                    continue
+                report.lost_lately = 0
                 if wanted is None:
                     self.hand.close_gently()
                     report.reason = "I found no free place for the snack I am holding"
@@ -256,6 +272,17 @@ class Arranger:
             return False
         report.pushes += 1
         report.fruitless += 1
+        return True
+
+    def _go_on_without(self, report: Report, lost: Lost, limits: Limits) -> bool:
+        """After a snack got lost: whether there is a point in taking another one."""
+        report.lost.append(str(lost))
+        report.lost_lately += 1
+        self.pile = None  # it may have fallen back there
+        if report.lost_lately > limits.misses:
+            report.reason = "I lost too many snacks on the way"
+            return False
+        self.note(LOST)
         return True
 
     def _take(self, report: Report, pile: Survey, avoided: list[np.ndarray], area: Area) -> float | None:

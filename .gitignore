@@ -35,4 +35,5 @@ results/*
 !results/meaning.json
 !results/choices.json
 !results/motors.json
+!results/losses.json
 MUJOCO_LOG.TXT

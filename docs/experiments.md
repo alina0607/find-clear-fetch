@@ -232,7 +232,9 @@ Otherwise it takes a second one from another side, because the fingers hide a pa
 
 - The network does not go back to the first plan. It sees where the snacks really lie and shifts the missing places to fit them.
 - If snacks keep landing off to the same side, 30% of the last error is taken into account next time, 5 mm at most.
-- A snack in the open fingers after letting go is shaken off, once at most. Crumbs are told apart by their size.
+- Above the place, before going down, the jaw makes sure that it still holds something. If not, the arm gets another snack.
+- After letting go, one picture tells whether the snack lies there, sticks to the fingers, or is not to be seen. In the last
+  two cases the hand is shaken on the table, once at most, and looks again. Crumbs are told apart by their size.
 - A missed snack is tried again; one missed twice is left alone.
 - After five snacks laid again it stops and says that the pattern did not become neat, instead of going on for ever.
 
@@ -247,6 +249,30 @@ What happened in the heart of 12, from its records and pictures:
 
 So it laid three snacks again and replaced two. The pictures do not show where those two went; the person filming saw snacks
 jump away.
+
+**Noticing a loss at once.** The two lost snacks of that evening were noticed only at the next look at the whole pattern. In an
+earlier run the room's camera shows what happened to two others: they hung on one finger after the hand had opened, where the
+hand's camera did not recognise them, and fell off when the arm turned back. The jaw had felt them all the way. So there are
+two checks now, one for each way to lose a snack:
+
+- *Jaw.* In 121 recorded carries it held the snack at -0.049 radians or wider; closed on nothing it reads about -0.133. In 88
+  of them it would not have had to move for the check, and on average the check would have taken 0.03 seconds.
+- *Picture.* It is the one that was taken anyway. Tried on real pictures of the pattern, from the usual viewpoint and with the
+  trained detector: an empty place was recognised in 97 of 97 cases, a snack at most 10 mm off was called missing in 1 of 1104.
+
+On 20 simulated tables with a heart of 8, where one snack in ten falls out on the way and one in ten hangs unseen on a finger:
+
+| | Finished | Mean time |
+|---|---|---|
+| Without the checks | 17 of 20 | 132 s |
+| With them | 19 of 20 | 115 s |
+
+They save 17 s per table (95% interval 7 to 29). If nothing gets lost they cost 0.4 s. The rates were chosen, not measured, and
+**the checks have not run on the real arm yet**. They also do not say why a snack falls.
+
+```bash
+.venv/bin/python scripts/evaluate_losses.py
+```
 
 ### From simulation to the real arm: what stood in the way
 

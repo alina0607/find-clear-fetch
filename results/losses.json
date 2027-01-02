@@ -1,0 +1,518 @@
+{
+ "rate": 0.1,
+ "count": 8,
+ "runs": [
+  {
+   "seed": 0,
+   "checks": true,
+   "ok": true,
+   "seconds": 106.4,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 0
+   },
+   "noticed": [
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 0,
+   "checks": false,
+   "ok": true,
+   "seconds": 108.2,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 1,
+   "checks": true,
+   "ok": true,
+   "seconds": 98.6,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 1,
+   "checks": false,
+   "ok": true,
+   "seconds": 119.1,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 2,
+   "checks": true,
+   "ok": true,
+   "seconds": 122.6,
+   "lost": {
+    "on the way": 2,
+    "on a finger": 2
+   },
+   "noticed": [
+    "on the way",
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 2,
+   "checks": false,
+   "ok": true,
+   "seconds": 131.0,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 2
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 3,
+   "checks": true,
+   "ok": true,
+   "seconds": 134.5,
+   "lost": {
+    "on the way": 2,
+    "on a finger": 2
+   },
+   "noticed": [
+    "on the way",
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 3,
+   "checks": false,
+   "ok": true,
+   "seconds": 144.5,
+   "lost": {
+    "on the way": 2,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 4,
+   "checks": true,
+   "ok": true,
+   "seconds": 108.2,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 1
+   },
+   "noticed": [
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 4,
+   "checks": false,
+   "ok": true,
+   "seconds": 118.0,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 5,
+   "checks": true,
+   "ok": true,
+   "seconds": 116.8,
+   "lost": {
+    "on the way": 2,
+    "on a finger": 0
+   },
+   "noticed": [
+    "on the way",
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 5,
+   "checks": false,
+   "ok": true,
+   "seconds": 119.5,
+   "lost": {
+    "on the way": 2,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 6,
+   "checks": true,
+   "ok": true,
+   "seconds": 96.1,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 6,
+   "checks": false,
+   "ok": true,
+   "seconds": 95.6,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 7,
+   "checks": true,
+   "ok": true,
+   "seconds": 127.4,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 0
+   },
+   "noticed": [
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 7,
+   "checks": false,
+   "ok": true,
+   "seconds": 127.5,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 8,
+   "checks": true,
+   "ok": true,
+   "seconds": 131.3,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 8,
+   "checks": false,
+   "ok": true,
+   "seconds": 152.2,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 2
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 9,
+   "checks": true,
+   "ok": true,
+   "seconds": 96.2,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 9,
+   "checks": false,
+   "ok": true,
+   "seconds": 95.9,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 10,
+   "checks": true,
+   "ok": true,
+   "seconds": 102.3,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 2
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 10,
+   "checks": false,
+   "ok": true,
+   "seconds": 107.5,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 11,
+   "checks": true,
+   "ok": true,
+   "seconds": 120.8,
+   "lost": {
+    "on the way": 2,
+    "on a finger": 1
+   },
+   "noticed": [
+    "on the way",
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 11,
+   "checks": false,
+   "ok": true,
+   "seconds": 163.2,
+   "lost": {
+    "on the way": 2,
+    "on a finger": 2
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 12,
+   "checks": true,
+   "ok": true,
+   "seconds": 105.0,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 3
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 12,
+   "checks": false,
+   "ok": true,
+   "seconds": 175.4,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 3
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 13,
+   "checks": true,
+   "ok": true,
+   "seconds": 125.4,
+   "lost": {
+    "on the way": 3,
+    "on a finger": 0
+   },
+   "noticed": [
+    "on the way",
+    "on the way",
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 13,
+   "checks": false,
+   "ok": true,
+   "seconds": 130.3,
+   "lost": {
+    "on the way": 3,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 14,
+   "checks": true,
+   "ok": true,
+   "seconds": 96.3,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 14,
+   "checks": false,
+   "ok": true,
+   "seconds": 95.9,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 15,
+   "checks": true,
+   "ok": false,
+   "seconds": 160.6,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 0
+   },
+   "noticed": [
+    "on the way"
+   ],
+   "reason": "the pattern did not become neat"
+  },
+  {
+   "seed": 15,
+   "checks": false,
+   "ok": false,
+   "seconds": 160.7,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "the pattern did not become neat"
+  },
+  {
+   "seed": 16,
+   "checks": true,
+   "ok": true,
+   "seconds": 132.4,
+   "lost": {
+    "on the way": 3,
+    "on a finger": 1
+   },
+   "noticed": [
+    "on the way",
+    "on the way",
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 16,
+   "checks": false,
+   "ok": false,
+   "seconds": 221.4,
+   "lost": {
+    "on the way": 3,
+    "on a finger": 3
+   },
+   "noticed": [],
+   "reason": "the pattern did not become neat"
+  },
+  {
+   "seed": 17,
+   "checks": true,
+   "ok": true,
+   "seconds": 99.5,
+   "lost": {
+    "on the way": 0,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 17,
+   "checks": false,
+   "ok": false,
+   "seconds": 141.0,
+   "lost": {
+    "on the way": 4,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "I cannot get my fingers around any more snacks"
+  },
+  {
+   "seed": 18,
+   "checks": true,
+   "ok": true,
+   "seconds": 111.2,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 1
+   },
+   "noticed": [
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 18,
+   "checks": false,
+   "ok": true,
+   "seconds": 120.0,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 1
+   },
+   "noticed": [],
+   "reason": "done"
+  },
+  {
+   "seed": 19,
+   "checks": true,
+   "ok": true,
+   "seconds": 106.2,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 0
+   },
+   "noticed": [
+    "on the way"
+   ],
+   "reason": "done"
+  },
+  {
+   "seed": 19,
+   "checks": false,
+   "ok": true,
+   "seconds": 106.9,
+   "lost": {
+    "on the way": 1,
+    "on a finger": 0
+   },
+   "noticed": [],
+   "reason": "done"
+  }
+ ]
+}

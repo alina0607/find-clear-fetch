@@ -17,7 +17,7 @@ from scipy.optimize import least_squares
 from find_clear_fetch.learning.grasp_score import describe
 from find_clear_fetch.learning.pick_env import OPEN, follow
 from find_clear_fetch.perception.hand_camera import HandCamera, in_picture, snack_mask
-from find_clear_fetch.perception.snacks import MIDDLE, Snack, find_snacks, usual_size
+from find_clear_fetch.perception.snacks import MIDDLE, USUAL_RADIUS, Snack, find_snacks, usual_size
 from find_clear_fetch.sim.arm import FIXED_TIP_X, GRIPPER_CLOSED, REST, SHOULDER_X, Arm, Unreachable
 from find_clear_fetch.sim.scene import Placement, build_model
 
@@ -28,12 +28,14 @@ GAP = 0.028  # metres between the open fingers
 HIGH = 0.055  # fingertips above the table while the hand travels
 FINGER = 0.009  # half the breadth of a fingertip, and its thickness
 TIP = 0.008  # half the width of the closed fingertips
-SHAKES = 1  # what is still there afterwards shows in the next look at the table
+SHAKES = 1  # more would hardly help
 STUCK = 0.36  # share of that place that is snack; held ones fill 0.4 to 0.85, others in view at most 0.31
 BETWEEN = 285, 380, 70, 145  # columns and rows of the hand's picture where the fingers hold something
 AT_FINGERS = 250, 400, 30, 145  # the same with the inner sides of the fingers
 HANGS = 20  # pixels by which a held snack can stick out of that
 NEARER = 2.5  # times larger than on the table: so near to the camera that it hangs on a finger
+BESIDE = 0.020  # metres from its place at which a snack still counts as laid
+PIECE = 0.3  # share of a snack's usual size that is enough to see that something lies there
 SOLID = 0.9  # share of its convex hull that a single snack fills
 LOW, LIFTED = 0.02, 0.042  # metres; an attempt goes down below one and ends above the other
 CRUMB = 0.0035  # metres, radius below which a piece is left alone; a snack on its edge has about 0.005
@@ -54,6 +56,17 @@ Way = list[tuple[np.ndarray, float]]  # joint angles and lean
 
 class Missed(Exception):
     """The fingers closed on nothing."""
+
+
+class Lost(Exception):
+    """The snack that was in the hand did not get to its place. The message is one of the three below."""
+
+
+ON_THE_WAY, STUCK_ON, GONE = "on the way", "stuck to the fingers", "gone"
+LIES = "lies there"
+PICTURE = {LIES: "laid", STUCK_ON: "sticks", GONE: "gone"}
+STICKS = "The snack sticks to my fingers. I shake it off."
+NOT_THERE = "The snack is not where I put it. I shake my fingers."
 
 
 @dataclass(frozen=True)
@@ -93,6 +106,16 @@ def lies_at(mask: np.ndarray, pixel: np.ndarray, usual: float) -> bool:
         if away < 0.6 * np.sqrt(usual / np.pi) and 0.5 < cv2.contourArea(shape) / usual < 1.6:
             return True
     return False
+
+
+def is_bare(mask: np.ndarray, pixel: np.ndarray, usual: float) -> bool:
+    """Whether nothing that could be a snack lies on the table around `pixel`."""
+    wide = BESIDE * np.sqrt(usual / np.pi) / USUAL_RADIUS
+    for shape in cv2.findContours((mask > 0).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
+        near = -cv2.pointPolygonTest(shape, (float(pixel[0]), float(pixel[1])), True) < wide
+        if near and cv2.contourArea(shape) > PIECE * usual:
+            return False
+    return True
 
 
 @dataclass
@@ -184,14 +207,24 @@ def snack_arm(robot: Robot, camera: HandCamera, keep_off: Sequence[tuple[float, 
 
 class SnackHand:
     def __init__(
-        self, arm: Arm, camera: HandCamera, look: Callable[[], np.ndarray], note=print, eye=None, scorer=None
+        self,
+        arm: Arm,
+        camera: HandCamera,
+        look: Callable[[], np.ndarray],
+        note=print,
+        eye=None,
+        scorer=None,
+        checks: bool = True,
     ):
         """`look` returns the newest picture of the hand camera.
 
         `eye`: a `SnackNet` that finds the snacks, otherwise they are found by colour.
         `scorer`: a `GraspScore` that chooses the grasps, otherwise the closest snack is taken, with the
         hand as upright as possible.
+        `checks`: make sure that a snack is still there before and after laying it down. Without, the arm
+        trusts that it was, and finds out at the next look at the table: a baseline to compare with.
         """
+        self.checks = checks
         self.arm, self.camera, self.look, self.note = arm, camera, look, note
         self.find, self.mask = eye or find_snacks, eye.mask if eye else snack_mask
         self.scorer = scorer
@@ -491,7 +524,9 @@ class SnackHand:
     # --- laying down and pushing -------------------------------------------------------------------
 
     def lay(self, xy: np.ndarray, others: np.ndarray, jaw: float) -> bool:
-        """Lay the held snack down at `xy` without touching the `others`. False: there is no way."""
+        """Lay the held snack down at `xy` without touching the `others`. False: there is no way.
+
+        Raises `Lost` if it is no longer in the hand above its place, or does not lie there afterwards."""
         grip, ways = Grip(jaw), []
         for yaw in AROUND:
             points = under_fingers(yaw, xy, grip.width + 0.008, grip.width / 2 + 0.004)
@@ -503,37 +538,54 @@ class SnackHand:
         way = self._start_first([w for _, _, w in ways], 0.3)
         if way is None:
             return False
+        if self.checks and not self.close_gently():  # no time lost: a held one resists
+            self.pictures = [*self.pictures[-20:], ("lost", self.look())]
+            raise Lost(ON_THE_WAY)
         yaw = next(y for _, y, w in ways if w is way)
         taken = self.lower(way)
         self.arm.step(0.2)
         self.let_go(xy, yaw, taken[-1][1], grip)
         self.arm.follow(taken[:-1][::-1], 0.6)
+        where = self.outcome(xy, others)
         for _ in range(SHAKES):
-            if not self.sticks(xy, others):
+            if where == LIES:
                 break
-            self.note("The snack sticks to my fingers. I shake it off.")
+            # It was in the hand just before. If it is not on the table, it hangs where nobody sees it.
+            self.note(STICKS if where == STUCK_ON else NOT_THERE)
             self.arm.follow(taken[1:], 0.8)
             self.shake()
             self.arm.follow(taken[:-1][::-1], 0.8)
+            where = self.outcome(xy, others)
         self.open_wide()
+        if self.checks and where != LIES:
+            raise Lost(where)
         return True
 
-    def sticks(self, spot: np.ndarray, others: np.ndarray) -> bool:
-        """Whether a snack hangs between the raised, open fingers instead of lying at `spot`.
+    def outcome(self, spot: np.ndarray, others: np.ndarray) -> str:
+        """LIES, STUCK_ON or GONE: what one picture from above tells about the snack just laid at `spot`.
 
         Crumbs on the fingertips are so near to the camera that they look like a snack, and `others` that lie
-        on the table can be seen between the fingers."""
+        on the table can be seen between the fingers. In doubt it lies there;
+        the next look at the table shows."""
         self.arm.step(0.3)
         picture, (hand, rot) = self.look(), self.pose()
-        mask = self.mask(picture).astype(np.uint8)
+        where = self._judge(self.mask(picture).astype(np.uint8), spot, others, hand, rot)
+        self.pictures = [*self.pictures[-20:], (PICTURE[where], picture)]
+        return where
+
+    def _judge(self, mask: np.ndarray, spot, others: np.ndarray, hand: np.ndarray, rot: np.ndarray) -> str:
         there = self.camera.project(np.array([[*spot, MIDDLE]]), hand, rot)[0]
+        seen = bool(in_picture(there[None])[0])
+        usual = usual_size(self.camera, hand, rot, there) if seen else 0.0
         self._leave_out(mask, others, hand, rot)
-        if in_picture(there[None])[0] and lies_at(mask, there, usual_size(self.camera, hand, rot, there)):
-            return False
-        hangs = in_fingers(mask, usual_size(self.camera, hand, rot))
-        if hangs:
-            self.pictures = [*self.pictures[-20:], ("sticks", picture)]
-        return hangs
+        if seen and lies_at(mask, there, usual):
+            return LIES
+        if in_fingers(mask, usual_size(self.camera, hand, rot)):
+            return STUCK_ON
+        alone = min((np.linalg.norm(o - spot) for o in others), default=1.0) > BESIDE + USUAL_RADIUS
+        if self.checks and seen and alone and not at_fingers(there) and is_bare(mask, there, usual):
+            return GONE
+        return LIES
 
     def _leave_out(self, mask: np.ndarray, others: np.ndarray, hand: np.ndarray, rot: np.ndarray) -> None:
         for spot in others:
