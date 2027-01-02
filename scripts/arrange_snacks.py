@@ -62,6 +62,7 @@ def summary(report: Report) -> dict:
     told = {"kind": report.kind, "count": report.count, "laid": len(report.lying), "pushes": report.pushes}
     told |= {"repairs": report.repairs, "ok": report.ok, "seconds": round(report.seconds, 1)}
     told |= {"attempts": [vars(a) for a in report.attempts], "reason": report.reason}
+    told |= {"lost": report.lost}
     told |= {"landed_mm": [round(1000 * x, 1) for x in report.landed], "lying": report.lying.tolist()}
     if report.count and len(report.lying) == report.count:
         told |= {"error_mm": round(1000 * error(report.kind, report.lying[: report.count]), 1)}

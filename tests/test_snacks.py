@@ -16,6 +16,7 @@ from find_clear_fetch.perception.snack_net import SeenColours, single_snacks, wi
 from find_clear_fetch.perception.snacks import MIDDLE, find_snacks, middles, usual_size
 from find_clear_fetch.robot.arranger import (
     CENTRE,
+    LOST,
     PILE,
     PILE_AREA,
     VIEWS,
@@ -31,7 +32,12 @@ from find_clear_fetch.robot.arranger import (
 from find_clear_fetch.robot.pick_real import RealPick
 from find_clear_fetch.robot.snack_desk import SnackDesk
 from find_clear_fetch.robot.snack_hand import (
+    GONE,
+    LIES,
+    ON_THE_WAY,
+    STUCK_ON,
     Attempt,
+    Lost,
     SnackHand,
     in_fingers,
     lies_at,
@@ -300,14 +306,100 @@ def test_a_snack_that_sticks_to_the_fingers_is_shaken_off(monkeypatch):
     survey = hand.survey(PILE)
     assert hand.hover(first_ways(hand, survey))
     attempt, _ = hand.attempt(Rule())
-    assert attempt.held and hand.sticks(
-        np.array(CENTRE), np.zeros((0, 2))
-    )  # held or sticking, it looks the same
-    looks, shaken = iter([True, True, True]), []
-    monkeypatch.setattr(hand, "sticks", lambda *_: next(looks))
+    nothing = np.zeros((0, 2))
+    assert attempt.held and hand.outcome(np.array(CENTRE), nothing) == STUCK_ON  # held looks the same
+    shaken = []
+    monkeypatch.setattr(hand, "outcome", lambda *_: STUCK_ON)
     monkeypatch.setattr(hand, "shake", lambda: shaken.append(hand.arm.robot.commanded_gripper))
-    assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
+    with pytest.raises(Lost, match=STUCK_ON):
+        hand.lay(np.array(CENTRE), nothing, attempt.jaw)
     assert len(shaken) == 1  # not again and again
+
+
+def with_a_snack(spot=(0.16, -0.31)):
+    table, hand = make_hand([spot])
+    hand.get_ready()
+    assert hand.hover(first_ways(hand, hand.survey(PILE)))
+    attempt, _ = hand.attempt(Rule())
+    assert attempt.held
+    return table, hand, attempt.jaw
+
+
+def lose(table, hand, monkeypatch, turns):
+    """Lose the snack in the hand during the turns with these numbers, counted from 0."""
+    go, count = hand.go, iter(range(1000))
+
+    def careless(q):
+        far = abs(q[0] - hand.arm.robot.commanded[0]) > 0.8  # from the pile to the pattern
+        held = [i for i, s in enumerate(table.spots()) if s[2] > 0.03]
+        if far and held and next(count) in turns:
+            table.put(held[0], (0.20, -0.10))  # between the two
+        go(q)
+
+    monkeypatch.setattr(hand, "go", careless)
+
+
+def test_a_snack_lost_on_the_way_is_noticed_before_it_is_laid_down(monkeypatch):
+    table, hand, jaw = with_a_snack()
+    lose(table, hand, monkeypatch, {0})
+    lowered = []
+    monkeypatch.setattr(hand, "lower", lambda way: lowered.append(way))
+    with pytest.raises(Lost, match=ON_THE_WAY):
+        hand.lay(np.array(CENTRE), np.zeros((0, 2)), jaw)
+    assert not lowered
+
+
+def test_a_held_snack_is_checked_in_no_time():
+    _, hand, _ = with_a_snack()
+    before = hand.arm.robot.now()
+    assert hand.close_gently()
+    assert hand.arm.robot.now() - before < 0.3
+
+
+def test_one_picture_tells_whether_the_snack_lies_there():
+    table, hand, jaw = with_a_snack()
+    spot, nothing = np.array(CENTRE), np.zeros((0, 2))
+    assert hand.lay(spot, nothing, jaw)
+    assert hand.outcome(spot, nothing) == LIES
+    table.put(0, spot + [0.011, 0.0])  # not exact, but laid
+    assert hand.outcome(spot, nothing) == LIES
+    table.put(0, (0.16, -0.31))
+    assert hand.outcome(spot, nothing) == GONE
+    assert hand.outcome(spot, spot[None] + [0.0, 0.022]) == LIES  # so close to another one nobody can tell
+
+
+def test_what_is_not_there_is_shaken_off_and_looked_for_again(monkeypatch):
+    """A snack hung on one finger once, seen neither there nor missed on the table, and fell off elsewhere."""
+    _, hand, jaw = with_a_snack()
+    seen, shaken = iter([GONE, LIES]), []
+    monkeypatch.setattr(hand, "outcome", lambda *_: next(seen))
+    monkeypatch.setattr(hand, "shake", lambda: shaken.append(1))
+    assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), jaw)
+    assert len(shaken) == 1
+
+
+def arrange_two(monkeypatch, turns, most_misses=3):
+    table, hand = make_hand(scattered(5, seed=2))
+    lose(table, hand, monkeypatch, turns)
+    goals = np.array([[0.0, 0.3], [0.0, -0.3]])
+
+    def planner(kind, count, lying):
+        return np.array([g for g in goals if all(np.linalg.norm(g - x) > 0.15 for x in lying)])
+
+    monkeypatch.setattr("find_clear_fetch.robot.arranger.misfit", lambda kind, count, lying: None)
+    said = []
+    return table, Arranger(hand, Rule(), planner, said.append).arrange("circle", 2, most_misses), said
+
+
+def test_a_lost_snack_is_replaced(monkeypatch):
+    table, report, said = arrange_two(monkeypatch, {0})
+    assert report.ok and report.lost == [ON_THE_WAY] and said.count(LOST) == 1
+    assert len(report.landed) == 2 and max(report.landed) < 0.012  # nothing is learned from the lost one
+
+
+def test_it_stops_if_it_loses_every_snack(monkeypatch):
+    _, report, _ = arrange_two(monkeypatch, range(1000), most_misses=1)
+    assert not report.ok and "lost too many" in report.reason and len(report.lost) == 2
 
 
 def test_shaking_leaves_a_loose_snack_in_place():
@@ -316,11 +408,11 @@ def test_shaking_leaves_a_loose_snack_in_place():
     survey = hand.survey(PILE)
     assert hand.hover(first_ways(hand, survey))
     attempt, _ = hand.attempt(Rule())
-    real, looks = hand.sticks, iter([True, False])
-    hand.sticks = lambda *_: next(looks)
+    real, looks = hand.outcome, iter([STUCK_ON, LIES])
+    hand.outcome = lambda *_: next(looks)
     assert hand.lay(np.array(CENTRE), np.zeros((0, 2)), attempt.jaw)
     assert np.linalg.norm(table.spots()[0, :2] - CENTRE) < 0.012
-    assert not real(np.array(CENTRE), np.zeros((0, 2)))
+    assert real(np.array(CENTRE), np.zeros((0, 2))) == LIES
 
 
 class LikesFar:
@@ -518,8 +610,8 @@ def test_snacks_on_the_table_behind_the_fingers_do_not_stick():
         cv2.circle(mask, tuple(int(p) for p in pixel), 24, 1, -1)
     hand.mask, hand.look = lambda picture: mask, lambda: None
     away = np.array([0.3, 0.2])
-    assert hand.sticks(away, np.zeros((0, 2)))
-    assert not hand.sticks(away, behind)
+    assert hand.outcome(away, np.zeros((0, 2))) == STUCK_ON
+    assert hand.outcome(away, behind) == LIES
 
 
 def test_what_is_put_away_gets_room():

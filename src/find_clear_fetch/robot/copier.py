@@ -29,7 +29,7 @@ from .arranger import (
     snacks,
     within,
 )
-from .snack_hand import CRUMB, SnackHand, Survey
+from .snack_hand import CRUMB, Lost, SnackHand, Survey
 
 YOURS = 0.16, 0.35  # middle of the person's side; the arm only looks there and never reaches down
 ASIDE = YOURS[0], YOURS[1] - 0.045  # from here a snack in the fingers hides nothing of that side
@@ -116,11 +116,17 @@ class Copier(Arranger):
                 mine = np.delete(mine, extra[0], axis=0)
             if patience is not None:
                 self._watch(holding=True)  # it may have changed while the arm was busy
-            laid = self._lay_missing(mine, jaw)
-            clumsy = 0 if laid is not None else clumsy + 1
-            if laid is None and self._put_away(self._pile_while_holding(), jaw) is None:
-                report.reason = "there is no room left for the snack I am holding"
-                return
+            try:
+                laid = self._lay_missing(mine, jaw)
+                clumsy = 0 if laid is not None else clumsy + 1
+                if laid is None and self._put_away(self._pile_while_holding(), jaw) is None:
+                    report.reason = "there is no room left for the snack I am holding"
+                    return
+            except Lost as e:
+                if not self._go_on_without(report, e, limits):
+                    return
+                continue
+            report.lost_lately = 0
             if clumsy >= CLUMSY:
                 report.reason = "I cannot get my fingers to where the next snack goes"
                 return

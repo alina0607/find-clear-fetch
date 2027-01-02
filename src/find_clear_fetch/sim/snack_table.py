@@ -29,6 +29,12 @@ class SnackTable:
     def spots(self) -> np.ndarray:
         return np.array([self.data.body(n).xpos.copy() for n in self.names])
 
+    def put(self, i: int, spot: np.ndarray) -> None:
+        """Snack number `i` lies at this place now, as if it had fallen there."""
+        a, v = self.model.joint(self.names[i]).qposadr[0], self.model.joint(self.names[i]).dofadr[0]
+        self.data.qpos[a : a + 7] = [*spot, 0.0056, 1, 0, 0, 0]
+        self.data.qvel[v : v + 6] = 0
+
     def look(self) -> np.ndarray:
         """What the hand camera shows: every snack as a dark disc."""
         hand = self.data.body("gripper")
