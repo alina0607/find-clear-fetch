@@ -85,3 +85,15 @@ A person has to be next to the arm and agree before any command that moves it.
 - Voice is English only.
 - The warehouse project (ARMBench, RF-DETR training) is separate and not part of this repository.
 - Pictures of the real table stay on the computer and are not part of this repository.
+
+## Simulated and real motors (2027-01-01)
+
+- `scripts/pack_motor_logs.py` made `benchmarks/motors` from the joint records in `results/runs`: angles and times only. The
+  runs with the newest correction are the test. Nothing may be fitted to them or chosen by them from now on.
+- `scripts/identify_motors.py fit`, `report` and `check`. CI runs `check` against `benchmarks/motors/limits.json`.
+- The fitted motors in `models/motors.json` are **not** used for training yet. `sim/motors.py` keeps the numbers that
+  `pick_net.pt` was trained with; changing them means training again.
+- The old recordings have 4 records per second. That is too few to tell a late motor from a slow one: without the delay the
+  fitted model is as good as with it. `scripts/record_motors.py` records 50 per second, with movements made for this.
+- `record_motors.py` has run only on a simulated arm so far (`--dry-run`). That gains and payloads change the motors as
+  springs would is a guess until it has run on the real one.

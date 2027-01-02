@@ -79,11 +79,19 @@ def gripper_span(bus: "SerialMotorsBus") -> float:
     return (c.range_max - c.range_min) / STEPS_PER_TURN * 2 * np.pi
 
 
-def switch_on(bus: "SerialMotorsBus", wait: Callable[[float], None] = time.sleep) -> None:
-    """Make the motors hold the arm exactly where it is, or leave them off and say why."""
+def switch_on(
+    bus: "SerialMotorsBus",
+    wait: Callable[[float], None] = time.sleep,
+    gain: int = CONTROL["P_Coefficient"],
+) -> None:
+    """Make the motors hold the arm exactly where it is, or leave them off and say why.
+
+    `gain` is the P coefficient of the arm's joints; the gripper keeps the usual one.
+    """
     bus.disable_torque()
     _check_supply(bus)
     _configure(bus)
+    set_gain(bus, gain)
     before = _position_within_limits(bus)
     try:
         _hold(bus, before, wait)
@@ -109,6 +117,13 @@ def _configure(bus: "SerialMotorsBus") -> None:
         bus.write(register, name, value, normalize=False)
     for register, value in GRIPPER_PROTECTION.items():
         bus.write(register, "gripper", value, normalize=False)
+
+
+def set_gain(bus: "SerialMotorsBus", gain: int) -> None:
+    """Only while the motors are off. They remember it, also without power."""
+    for name in bus.motors:
+        if name != "gripper":
+            bus.write("P_Coefficient", name, gain, normalize=False)
 
 
 def _position_within_limits(bus: "SerialMotorsBus") -> dict[str, int]:
@@ -276,15 +291,25 @@ class So101Robot:
         if self.lie_down is None:
             return
         self.lie_down()
-        self._holds = False
-        self.follower.bus.disable_torque(num_retry=5)
+        self.switch_off()
         until = time.monotonic() + LONGEST_BREAK
         while self.temperature() > COOL and time.monotonic() < until:
             time.sleep(5)
-        switch_on(self.follower.bus)
+        self.switch_on_again()
+
+    def switch_off(self) -> None:
+        """Only when the arm lies down or is held."""
+        self._holds = False
+        self.follower.bus.disable_torque(num_retry=5)
+
+    def switch_on_again(self) -> None:
+        self._power()
         self._holds = True
         self.accept()
         self._correction = Correction(self._measured, self.period / self.pace)
+
+    def _power(self) -> None:
+        switch_on(self.follower.bus)
 
     def now(self) -> float:
         return time.monotonic() - self._start
