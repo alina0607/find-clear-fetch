@@ -639,7 +639,9 @@ environment, because LeRobot asks for an older torch:
 
 ```bash
 uv venv --python 3.12 .venv-robot
-uv pip install --python .venv-robot/bin/python -e ".[robot,perception,assistant,video,dev]"
+# the versions in the file are those the arm has run with, on a Mac
+uv pip install --python .venv-robot/bin/python -c constraints-robot.txt \
+  -e ".[robot,perception,assistant,video,report,dev]"
 # only for --voice: the language data that the speaking voice needs
 uv pip install --python .venv-robot/bin/python \
   https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
@@ -650,6 +652,23 @@ uv pip install --python .venv-robot/bin/python \
 .venv-robot/bin/python scripts/real_arm.py hold    # first movement: 5 degrees each way
 .venv-robot/bin/python scripts/real_arm.py fetch mouse
 ```
+
+Still to be done with the real arm:
+
+```bash
+.venv-robot/bin/python scripts/check_arm.py                       # prints the port, moves nothing
+# Lost snacks: take one out of the hand while the arm turns to the pattern. It should fetch another at once.
+.venv-robot/bin/python scripts/arrange_snacks.py --kind heart --count 8 --film-room \
+  --out results/runs/lost-1 --port /dev/...
+# Success, losses and seconds per snack: the same twice, without touching anything.
+.venv-robot/bin/python scripts/arrange_snacks.py --kind heart --count 12 --film-room \
+  --out results/runs/bench-1 --port /dev/...
+# Other gains and weights, about 36 minutes. Read the top of the script first.
+.venv-robot/bin/python scripts/record_motors.py --out results/motors/gains-1 --port /dev/...
+```
+
+`--film-room` also logs the joints and the jaw. Its pictures show the whole room and stay in `results/runs/`, which Git
+ignores. `report.json` there counts the losses (`lost`).
 
 - **No jump when switched on.** Each motor's target is set to where the joint already is, and read back, before the
   motors get power. If anything moves more than 3 degrees, they are switched off again.
