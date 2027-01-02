@@ -90,7 +90,13 @@ def allowed(what: str) -> bool:
 
 
 @contextmanager
-def held_arm(port: str, offset: np.ndarray, pace: float = SLOW, alone: bool = False) -> Iterator[So101Robot]:
+def held_arm(
+    port: str,
+    offset: np.ndarray,
+    pace: float = SLOW,
+    alone: bool = False,
+    kind: type[So101Robot] = So101Robot,
+) -> Iterator[So101Robot]:
     """Switch the motors on, and never switch them off while the arm could fall.
 
     Normally somebody stands next to it, says yes, and supports it at the end. With `alone` nobody is asked,
@@ -98,7 +104,7 @@ def held_arm(port: str, offset: np.ndarray, pace: float = SLOW, alone: bool = Fa
     """
     if not alone and not allowed("The motors will be switched on now."):
         raise SystemExit("Nothing was switched on.")
-    robot = So101Robot.connect(port, offset, pace)
+    robot = kind.connect(port, offset, pace)
     lying, stopped = robot.joints(), False
     if alone:
         robot.lie_down = lambda: lie_down(robot, lying)

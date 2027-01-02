@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_TORCH_BACKEND: cpu
+  MUJOCO_GL: egl
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[perception,learning,report,dev]"
+      - run: .venv/bin/ruff check . && .venv/bin/ruff format --check .
+      - run: .venv/bin/python scripts/fetch_arm_model.py
+      - run: .venv/bin/pytest -q
+
+  motors:
+    # How far the simulated motors are from recordings of the real arm. Fails if they get worse.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[perception,learning,report]"
+      - run: .venv/bin/python scripts/fetch_arm_model.py
+      - name: Errors on the test recordings are within their limits
+        run: .venv/bin/python scripts/identify_motors.py check
+      - name: Recording, fit and report work from end to end, on a simulated arm
+        run: |
+          .venv/bin/python scripts/record_motors.py --dry-run --out dry
+          .venv/bin/python scripts/identify_motors.py fit --data dry --refits 2
+          .venv/bin/python scripts/identify_motors.py report --data dry
+      - name: Write the report
+        if: always()
+        run: |
+          .venv/bin/python scripts/identify_motors.py report
+          cat docs/motors.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: motor-report
+          path: |
+            docs/motors.md
+            docs/motors.png
+            results/motors.json

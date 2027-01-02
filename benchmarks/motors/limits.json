@@ -1,0 +1,4 @@
+{
+ "in use": {"mae_deg": 0.41, "rmse_percent_of_span": 0.45, "tip_median_mm": 3.4},
+ "fitted": {"mae_deg": 0.355, "rmse_percent_of_span": 0.41, "tip_median_mm": 2.75}
+}

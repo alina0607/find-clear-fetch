@@ -69,6 +69,11 @@ breaking point. Later, records of successful real grasps were mixed into the tra
 | Chocolate sticks and crumbles | A snack hangs on a finger, or a crumb looks like one | Look at the open fingers after letting go, shake once if needed |
 | Laid snacks jump away or get pushed | The pattern is spoiled although every step went well | Never trust the plan: look again after each snack (see 6) |
 
+How close the simulated motors are to the real ones is measured, not guessed: given only the goals of 22 minutes of
+recordings that nothing was fitted to, fitted motors predict each joint to within 0.34° on average, against 0.95° without a motor
+model. [The report](docs/motors.md) has every joint, the 95% intervals and what each part of the model adds. CI repeats
+the comparison for every change.
+
 **3. Learned which snack to take.** A second network predicts how likely each possible grasp is to work and takes the best
 one. It learned from 20,000 simulated attempts. The idea is that of Dex-Net.
 
@@ -214,6 +219,7 @@ set up the real arm: [the physical arm](docs/experiments.md#the-physical-arm).
 | `src/find_clear_fetch/perception` | detector, cameras, positions on the table |
 | `src/find_clear_fetch/robot` | driver of the real arm, picking and arranging |
 | `src/find_clear_fetch/sim` | MuJoCo simulation with the real arm's errors |
+| `src/find_clear_fetch/identify` | fits the simulated motors to recordings of the real ones and tests them |
 | `src/find_clear_fetch/assistant` | voice, language model, memory |
 | `models`, `results` | trained networks, all measured results |
 
