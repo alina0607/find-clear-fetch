@@ -1,0 +1,59 @@
+{
+ "runs": [
+  {
+   "name": "compare-d",
+   "split": "fit",
+   "controller": "simple, 7 degrees"
+  },
+  {
+   "name": "compare-e",
+   "split": "fit",
+   "controller": "simple, 7 degrees"
+  },
+  {
+   "name": "compare-g",
+   "split": "fit",
+   "controller": "simple, 7 degrees"
+  },
+  {
+   "name": "compare-h",
+   "split": "fit",
+   "controller": "simple, 7 degrees"
+  },
+  {
+   "name": "compare-final",
+   "split": "fit",
+   "controller": "simple, 7 degrees"
+  },
+  {
+   "name": "compare-fixed",
+   "split": "fit",
+   "controller": "simple, 10 degrees"
+  },
+  {
+   "name": "compare-new",
+   "split": "test",
+   "controller": "expects delay"
+  },
+  {
+   "name": "compare-new2",
+   "split": "test",
+   "controller": "expects delay"
+  },
+  {
+   "name": "choices-1",
+   "split": "test",
+   "controller": "expects delay"
+  },
+  {
+   "name": "nets-1",
+   "split": "test",
+   "controller": "expects delay"
+  },
+  {
+   "name": "choices-2",
+   "split": "test",
+   "controller": "expects delay"
+  }
+ ]
+}

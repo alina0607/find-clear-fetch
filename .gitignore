@@ -34,4 +34,5 @@ results/*
 !results/snack_memory.json
 !results/meaning.json
 !results/choices.json
+!results/motors.json
 MUJOCO_LOG.TXT

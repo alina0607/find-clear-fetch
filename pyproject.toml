@@ -24,6 +24,7 @@ assistant = [
     "soundfile",
     "sounddevice",
 ]
+report = ["matplotlib"]
 video = ["imageio", "imageio-ffmpeg"]
 dev = ["pytest", "ruff"]
 
